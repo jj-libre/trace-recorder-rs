@@ -1,0 +1,3 @@
+[submodule "trace-recorder-sys/vendor/TraceRecorderSource"]
+	path = trace-recorder-sys/vendor/TraceRecorderSource
+	url = https://github.com/percepio/TraceRecorderSource.git

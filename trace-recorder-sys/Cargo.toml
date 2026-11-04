@@ -1,0 +1,13 @@
+[package]
+name = "trace-recorder-sys"
+description = "Raw FFI bindings to Percepio TraceRecorder"
+links = "tracerecorder"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+categories.workspace = true
+keywords.workspace = true
+
+[lints]
+workspace = true

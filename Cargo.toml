@@ -1,0 +1,21 @@
+[workspace]
+resolver = "3"
+members = ["trace-recorder-sys", "trace-recorder"]
+
+[workspace.package]
+version = "0.0.0"
+edition = "2024"
+rust-version = "1.85"
+license = "MIT OR Apache-2.0"
+categories = ["embedded", "no-std", "development-tools::debugging"]
+keywords = ["tracealyzer", "tracerecorder", "trace", "rtos", "embedded"]
+
+[workspace.dependencies]
+trace-recorder-sys = { path = "trace-recorder-sys", version = "0.0.0" }
+
+[workspace.lints.rust]
+unsafe_op_in_unsafe_fn = "deny"
+missing_docs = "warn"
+
+[workspace.lints.clippy]
+undocumented_unsafe_blocks = "warn"
