@@ -1,0 +1,43 @@
+/*
+ * Stream port backed by Rust: trace data and host commands are passed to
+ * symbols that the Rust side defines.
+ */
+
+#ifndef TRC_STREAM_PORT_H
+#define TRC_STREAM_PORT_H
+
+#if (TRC_USE_TRACEALYZER_RECORDER == 1)
+
+#include <stdbool.h>
+#include <stdint.h>
+#include <trcTypes.h>
+#include <trcStreamPortConfig.h>
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+bool trc_rs_stream_port_write(uint32_t channel, const void* data, uint32_t size);
+uint32_t trc_rs_stream_port_read(void* data, uint32_t size);
+
+typedef struct TraceStreamPortBuffer
+{
+	TraceUnsignedBaseType_t reserved;
+} TraceStreamPortBuffer_t;
+
+traceResult xTraceStreamPortInitialize(TraceStreamPortBuffer_t* pxBuffer);
+traceResult xTraceStreamPortWriteData(void* pvData, uint32_t uiSize, uint32_t uiChannel, int32_t* piBytesWritten);
+traceResult xTraceStreamPortReadData(void* pvData, uint32_t uiSize, int32_t* piBytesRead);
+
+#define xTraceStreamPortOnEnable(uiStartOption) ((void)(uiStartOption), TRC_SUCCESS)
+#define xTraceStreamPortOnDisable() (TRC_SUCCESS)
+#define xTraceStreamPortOnTraceBegin() (TRC_SUCCESS)
+#define xTraceStreamPortOnTraceEnd() (TRC_SUCCESS)
+
+#ifdef __cplusplus
+}
+#endif
+
+#endif /* (TRC_USE_TRACEALYZER_RECORDER == 1) */
+
+#endif /* TRC_STREAM_PORT_H */

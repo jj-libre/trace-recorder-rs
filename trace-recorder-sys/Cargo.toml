@@ -9,5 +9,12 @@ license.workspace = true
 categories.workspace = true
 keywords.workspace = true
 
+[lib]
+doctest = false
+
+[build-dependencies]
+bindgen = "0.73"
+cc = "1.2"
+
 [lints]
 workspace = true

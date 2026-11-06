@@ -9,7 +9,11 @@ categories.workspace = true
 keywords.workspace = true
 
 [dependencies]
+critical-section = "1.2"
 trace-recorder-sys.workspace = true
+
+[dev-dependencies]
+critical-section = { version = "1.2", features = ["std"] }
 
 [lints]
 workspace = true
