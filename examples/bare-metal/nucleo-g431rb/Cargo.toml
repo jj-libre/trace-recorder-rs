@@ -1,0 +1,19 @@
+[package]
+name = "nucleo-g431rb"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[workspace]
+
+[dependencies]
+cortex-m = { version = "0.7", features = ["critical-section-single-core"] }
+cortex-m-rt = "0.7"
+critical-section = "1.2"
+panic-halt = "1.0"
+rtt-target = "0.6"
+trace-recorder = { path = "../../../trace-recorder" }
+
+[profile.release]
+debug = true
+opt-level = "s"
