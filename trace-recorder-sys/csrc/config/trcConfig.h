@@ -1,6 +1,8 @@
 /*
- * Default TraceRecorder configuration. The options below can be overridden
- * by defining them before this header is processed.
+ * Default TraceRecorder configuration. Every option can be overridden by
+ * defining it before this header is processed.
+ *
+ * Only options that have an effect with the BareMetal kernel port are listed.
  */
 
 #ifndef TRC_CONFIG_H
@@ -9,6 +11,7 @@
 #include <stdint.h>
 #include <trc_rs_port.h>
 
+/* 0: a lower number means a higher priority (e.g. Cortex-M). */
 #ifndef TRC_IRQ_PRIORITY_ORDER
 #define TRC_IRQ_PRIORITY_ORDER 0
 #endif
@@ -20,12 +23,13 @@
 #define TRC_UNSIGNED_BASE_TYPE uint64_t
 #endif
 
-#ifndef TRC_CFG_SCHEDULING_ONLY
-#define TRC_CFG_SCHEDULING_ONLY 0
+#ifndef TRC_CFG_CORE_COUNT
+#define TRC_CFG_CORE_COUNT 1
 #endif
 
-#ifndef TRC_CFG_INCLUDE_MEMMANG_EVENTS
-#define TRC_CFG_INCLUDE_MEMMANG_EVENTS 1
+/* The index of the core that runs the caller. */
+#ifndef TRC_CFG_GET_CURRENT_CORE
+#define TRC_CFG_GET_CURRENT_CORE() 0
 #endif
 
 #ifndef TRC_CFG_INCLUDE_USER_EVENTS
@@ -40,52 +44,13 @@
 #define TRC_CFG_INCLUDE_READY_EVENTS 1
 #endif
 
-#ifndef TRC_CFG_INCLUDE_OSTICK_EVENTS
-#define TRC_CFG_INCLUDE_OSTICK_EVENTS 1
-#endif
-
+/* Tasks, ISRs, objects, strings and channels each take a slot. */
 #ifndef TRC_CFG_ENTRY_SLOTS
-#define TRC_CFG_ENTRY_SLOTS 50
+#define TRC_CFG_ENTRY_SLOTS 32
 #endif
 
 #ifndef TRC_CFG_ENTRY_SYMBOL_MAX_LENGTH
 #define TRC_CFG_ENTRY_SYMBOL_MAX_LENGTH 28
-#endif
-
-#ifndef TRC_CFG_ENABLE_TASK_MONITOR
-#define TRC_CFG_ENABLE_TASK_MONITOR 0
-#endif
-
-#ifndef TRC_CFG_TASK_MONITOR_MAX_TASKS
-#define TRC_CFG_TASK_MONITOR_MAX_TASKS 10
-#endif
-
-#ifndef TRC_CFG_ENABLE_STACK_MONITOR
-#define TRC_CFG_ENABLE_STACK_MONITOR 0
-#endif
-
-#ifndef TRC_CFG_STACK_MONITOR_MAX_TASKS
-#define TRC_CFG_STACK_MONITOR_MAX_TASKS 10
-#endif
-
-#ifndef TRC_CFG_STACK_MONITOR_MAX_REPORTS
-#define TRC_CFG_STACK_MONITOR_MAX_REPORTS 1
-#endif
-
-#ifndef TRC_CFG_CTRL_TASK_PRIORITY
-#define TRC_CFG_CTRL_TASK_PRIORITY 1
-#endif
-
-#ifndef TRC_CFG_CTRL_TASK_DELAY
-#define TRC_CFG_CTRL_TASK_DELAY 10
-#endif
-
-#ifndef TRC_CFG_CTRL_TASK_STACK_SIZE
-#define TRC_CFG_CTRL_TASK_STACK_SIZE 256
-#endif
-
-#ifndef TRC_CFG_RECORDER_BUFFER_ALLOCATION
-#define TRC_CFG_RECORDER_BUFFER_ALLOCATION TRC_RECORDER_BUFFER_ALLOCATION_STATIC
 #endif
 
 #ifndef TRC_CFG_MAX_ISR_NESTING
@@ -94,6 +59,10 @@
 
 #ifndef TRC_CFG_ISR_TAILCHAINING_THRESHOLD
 #define TRC_CFG_ISR_TAILCHAINING_THRESHOLD 0
+#endif
+
+#ifndef TRC_CFG_RECORDER_BUFFER_ALLOCATION
+#define TRC_CFG_RECORDER_BUFFER_ALLOCATION TRC_RECORDER_BUFFER_ALLOCATION_STATIC
 #endif
 
 #ifndef TRC_CFG_RECORDER_DATA_INIT
@@ -106,6 +75,10 @@
 
 #ifndef TRC_CFG_USE_TRACE_ASSERT
 #define TRC_CFG_USE_TRACE_ASSERT 0
+#endif
+
+#ifndef TRC_CFG_USE_GCC_STATEMENT_EXPR
+#define TRC_CFG_USE_GCC_STATEMENT_EXPR 0
 #endif
 
 #endif /* TRC_CONFIG_H */
