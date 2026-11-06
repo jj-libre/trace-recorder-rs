@@ -21,17 +21,22 @@ fn main() {
         );
     }
 
-    let kernel_port = vendor.join("kernelports").join("BareMetal");
+    let upstream_kernel_port = vendor.join("kernelports").join("BareMetal");
+    let custom_kernel_port = csrc.join("kernelports").join("baremetal");
+    let custom_stream_port = csrc.join("streamports").join("rust");
     let include_dirs = [
         csrc.join("config"),
+        custom_kernel_port.join("config"),
+        custom_stream_port.join("config"),
         csrc.join("include"),
+        custom_stream_port.join("include"),
         vendor.join("include"),
-        kernel_port.join("include"),
+        upstream_kernel_port.join("include"),
     ];
 
     let mut sources = c_files(&vendor);
-    sources.push(kernel_port.join("trcKernelPort.c"));
-    sources.push(csrc.join("src").join("trcStreamPort.c"));
+    sources.push(upstream_kernel_port.join("trcKernelPort.c"));
+    sources.push(custom_stream_port.join("trcStreamPort.c"));
 
     let mut build = cc::Build::new();
     build.files(&sources).includes(&include_dirs);
