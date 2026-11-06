@@ -5,11 +5,16 @@
  * Only options that have an effect with the BareMetal kernel port are listed.
  */
 
-#ifndef TRC_CONFIG_H
-#define TRC_CONFIG_H
+#ifndef TRC_RS_CONFIG_H
+#define TRC_RS_CONFIG_H
 
 #include <stdint.h>
 #include <trc_rs_port.h>
+
+/* The header named by TRACE_RECORDER_CONFIG, if any. */
+#ifdef TRC_RS_CONFIG_HEADER
+#include TRC_RS_CONFIG_HEADER
+#endif
 
 /* 0: a lower number means a higher priority (e.g. Cortex-M). */
 #ifndef TRC_IRQ_PRIORITY_ORDER
@@ -81,4 +86,4 @@
 #define TRC_CFG_USE_GCC_STATEMENT_EXPR 0
 #endif
 
-#endif /* TRC_CONFIG_H */
+#endif /* TRC_RS_CONFIG_H */

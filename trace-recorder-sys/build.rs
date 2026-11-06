@@ -2,7 +2,10 @@
 
 use std::env;
 use std::path::{Path, PathBuf};
-use std::process::Command;
+use std::process::{self, Command};
+
+/// Names the user's configuration header.
+const CONFIG_VAR: &str = "TRACE_RECORDER_CONFIG";
 
 fn main() {
     let manifest_dir = PathBuf::from(env::var_os("CARGO_MANIFEST_DIR").unwrap());
@@ -13,6 +16,7 @@ fn main() {
     println!("cargo::rerun-if-changed=build.rs");
     println!("cargo::rerun-if-changed={}", csrc.display());
     println!("cargo::rerun-if-changed={}", vendor.display());
+    println!("cargo::rerun-if-env-changed={CONFIG_VAR}");
 
     if !vendor.join("include").join("trcRecorder.h").exists() {
         panic!(
@@ -38,8 +42,36 @@ fn main() {
     sources.push(upstream_kernel_port.join("trcKernelPort.c"));
     sources.push(custom_stream_port.join("trcStreamPort.c"));
 
+    // trcConfig.h includes the user's header through this macro.
+    let config_header = env::var_os(CONFIG_VAR).map(|header| {
+        let header = PathBuf::from(header);
+        if !header.is_absolute() {
+            fail(&format!(
+                "{CONFIG_VAR}={}: must be an absolute path; in .cargo/config.toml, use \
+                 `{{ value = \"...\", relative = true }}`",
+                header.display()
+            ));
+        }
+        let Some(path) = header.to_str().filter(|path| !path.contains('"')) else {
+            fail(&format!(
+                "{CONFIG_VAR}={}: the path must be valid UTF-8 without `\"`",
+                header.display()
+            ));
+        };
+        println!("cargo::rerun-if-changed={path}");
+        let path = if cfg!(windows) {
+            path.replace('\\', "/")
+        } else {
+            path.to_owned()
+        };
+        format!("\"{path}\"")
+    });
+
     let mut build = cc::Build::new();
     build.files(&sources).includes(&include_dirs);
+    if let Some(header) = &config_header {
+        build.define("TRC_RS_CONFIG_HEADER", header.as_str());
+    }
     let compiler = build.get_compiler();
     build.compile("tracerecorder");
 
@@ -49,6 +81,11 @@ fn main() {
             include_dirs
                 .iter()
                 .map(|dir| format!("-I{}", dir.display())),
+        )
+        .clang_args(
+            config_header
+                .iter()
+                .map(|header| format!("-DTRC_RS_CONFIG_HEADER={header}")),
         )
         .use_core()
         .ctypes_prefix("core::ffi")
@@ -98,4 +135,9 @@ fn gnu_sysroot(compiler: &cc::Tool) -> Option<PathBuf> {
     let sysroot = String::from_utf8(output.stdout).ok()?;
     let sysroot = sysroot.trim();
     (!sysroot.is_empty()).then(|| PathBuf::from(sysroot))
+}
+
+fn fail(message: &str) -> ! {
+    eprintln!("error: {message}");
+    process::exit(1);
 }

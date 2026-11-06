@@ -1,5 +1,5 @@
-#ifndef TRC_STREAM_PORT_CONFIG_H
-#define TRC_STREAM_PORT_CONFIG_H
+#ifndef TRC_RS_STREAM_PORT_CONFIG_H
+#define TRC_RS_STREAM_PORT_CONFIG_H
 
 /* With the internal buffer, events are buffered in RAM and handed to the
  * stream port by xTraceTzCtrl(). */
@@ -27,4 +27,4 @@
 #define TRC_CFG_STREAM_PORT_INTERNAL_BUFFER_CHUNK_TRANSFER_AGAIN_COUNT_LIMIT 5
 #endif
 
-#endif /* TRC_STREAM_PORT_CONFIG_H */
+#endif /* TRC_RS_STREAM_PORT_CONFIG_H */

@@ -1,4 +1,23 @@
 //! Raw FFI bindings to Percepio TraceRecorder.
+//!
+//! # Configuration
+//!
+//! `TRACE_RECORDER_CONFIG` names a C header that sets TraceRecorder options,
+//! like a C project's `trcConfig.h`, e.g. in `.cargo/config.toml`:
+//!
+//! ```toml
+//! [env]
+//! TRACE_RECORDER_CONFIG = { value = "trc_config.h", relative = true }
+//! ```
+//!
+//! ```c
+//! #define TRC_CFG_ENTRY_SLOTS 16
+//! ```
+//!
+//! The header is included before the default configuration headers under
+//! `csrc/`, which set every option it leaves out. Timestamps and critical
+//! sections come from Rust, so it must not define the hardware port macros of
+//! `trc_rs_port.h`.
 
 #![no_std]
 #![allow(
