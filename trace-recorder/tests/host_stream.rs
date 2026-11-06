@@ -1,4 +1,5 @@
 //! Records a short trace on the host and checks the emitted stream.
+//! Needs user events, which the default configuration includes.
 
 mod psf;
 
