@@ -6,6 +6,7 @@ mod psf;
 use std::sync::{Mutex, OnceLock};
 use std::time::Instant;
 
+use trace_recorder::Start;
 use trace_recorder::stream_port::StreamPort;
 use trace_recorder::sys;
 use trace_recorder::timestamp::TimestampSource;
@@ -30,8 +31,8 @@ static STREAM: Mutex<Vec<u8>> = Mutex::new(Vec::new());
 
 struct VecStreamPort;
 
-// SAFETY: `STREAM` is only locked here and after recording has finished, so
-// the lock never blocks while the recorder holds its critical section.
+// SAFETY: `STREAM` is only locked here and after the last event, so the lock
+// never blocks while the recorder holds its critical section.
 unsafe impl StreamPort for VecStreamPort {
     fn write(_channel: u32, data: &[u8]) -> bool {
         STREAM.lock().unwrap().extend_from_slice(data);
@@ -46,24 +47,13 @@ unsafe impl StreamPort for VecStreamPort {
 trace_recorder::stream_port!(VecStreamPort);
 
 #[test]
-fn test_records_user_event() {
-    let success = sys::TRC_SUCCESS as sys::traceResult;
-
-    // SAFETY: Single-threaded use of the recorder, initialized before use;
-    // all strings are NUL-terminated and outlive the calls.
-    unsafe {
-        assert_eq!(sys::xTraceInitialize(), success);
-        assert_eq!(sys::xTraceEnable(sys::TRC_START), success);
-
-        let mut channel = core::ptr::null_mut();
-        assert_eq!(
-            sys::xTraceStringRegister(c"host".as_ptr(), &mut channel),
-            success
-        );
-        assert_eq!(sys::xTracePrint(channel, c"hello".as_ptr()), success);
-
-        assert_eq!(sys::xTraceDisable(), success);
-    }
+fn test_records_user_events() {
+    let mut recorder = trace_recorder::init().unwrap();
+    let early = recorder.channel(c"early").unwrap();
+    recorder.enable(Start::Now).unwrap();
+    let late = recorder.channel(c"late").unwrap();
+    early.print(c"hello");
+    late.print(c"world");
 
     let stream = STREAM.lock().unwrap().clone();
     std::fs::write(
@@ -86,6 +76,8 @@ fn test_records_user_event() {
 
     let main = trace.entries.iter().find(|entry| entry.symbol == "main");
     let main = main.expect("no entry for the startup task").address;
+    let early = trace.entries.iter().find(|entry| entry.symbol == "early");
+    let early = early.expect("no entry for the early channel").address;
 
     for pair in trace.events.windows(2) {
         assert_eq!(
@@ -106,14 +98,17 @@ fn test_records_user_event() {
             sys::PSF_EVENT_TRACE_START,
             sys::PSF_EVENT_OBJ_NAME,
             sys::PSF_EVENT_USER_EVENT + 1,
+            sys::PSF_EVENT_USER_EVENT + 1,
         ]
     );
 
-    let [start, name, print] = &trace.events[..] else {
+    let [start, name, hello, world] = &trace.events[..] else {
         unreachable!()
     };
     assert_eq!(start.word(0), main);
-    assert_eq!(name.string(1), "host");
-    assert_eq!(print.word(0), name.word(0));
-    assert_eq!(print.string(1), "hello");
+    assert_eq!(name.string(1), "late");
+    assert_eq!(hello.word(0), early);
+    assert_eq!(hello.string(1), "hello");
+    assert_eq!(world.word(0), name.word(0));
+    assert_eq!(world.string(1), "world");
 }
