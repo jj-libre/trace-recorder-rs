@@ -1,0 +1,92 @@
+//! Initializing and enabling the recorder.
+
+use core::cell::Cell;
+
+use critical_section::Mutex;
+
+use crate::sys;
+
+static INITIALIZED: Mutex<Cell<bool>> = Mutex::new(Cell::new(false));
+
+/// Initializes the recorder.
+///
+/// Succeeds only once per program; a failed initialization can't be retried,
+/// because the recorder may be left partly initialized.
+///
+/// With `TRC_RECORDER_BUFFER_ALLOCATION_CUSTOM`, call `sys::xTraceSetBuffer`
+/// first; otherwise this fails.
+pub fn init() -> Result<Recorder, Error> {
+    if critical_section::with(|cs| INITIALIZED.borrow(cs).replace(true)) {
+        return Err(Error::AlreadyInitialized);
+    }
+    // SAFETY: Called once, before any other recorder function.
+    check(unsafe { sys::trc_rs_initialize() })?;
+    Ok(Recorder { enabled: false })
+}
+
+/// The initialized recorder. There is only one, returned by [`init`].
+#[derive(Debug)]
+pub struct Recorder {
+    enabled: bool,
+}
+
+impl Recorder {
+    /// Enables tracing.
+    ///
+    /// Can only be called once; afterwards, the host starts and stops tracing
+    /// through [`poll`](Self::poll).
+    pub fn enable(&mut self, start: Start) -> Result<(), Error> {
+        if self.enabled {
+            return Err(Error::AlreadyEnabled);
+        }
+        self.enabled = true;
+        let start = match start {
+            Start::Now => sys::TRC_START,
+            Start::FromHost => sys::TRC_START_FROM_HOST,
+            Start::AwaitHost => sys::TRC_START_AWAIT_HOST,
+        };
+        // SAFETY: The recorder is initialized.
+        check(unsafe { sys::trc_rs_enable(start) })
+    }
+
+    /// Handles commands from the host, such as starting and stopping tracing.
+    /// Call it regularly.
+    pub fn poll(&mut self) -> Result<(), Error> {
+        // SAFETY: The recorder is initialized.
+        check(unsafe { sys::trc_rs_poll() })
+    }
+}
+
+/// When tracing starts after [`Recorder::enable`].
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Start {
+    /// Immediately, without waiting for the host.
+    Now,
+    /// When the host starts it, which [`Recorder::poll`] handles. Doesn't block.
+    FromHost,
+    /// Blocks until the host starts it, so that the trace includes everything
+    /// from this point on.
+    AwaitHost,
+}
+
+/// A failed recorder call.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, thiserror::Error)]
+pub enum Error {
+    /// [`init`] was already called.
+    #[error("the recorder is already initialized")]
+    AlreadyInitialized,
+    /// [`Recorder::enable`] was already called.
+    #[error("the recorder is already enabled")]
+    AlreadyEnabled,
+    /// The recorder reported a failure.
+    #[error("the recorder reported a failure")]
+    Failed,
+}
+
+fn check(result: sys::traceResult) -> Result<(), Error> {
+    if result == sys::TRC_SUCCESS as sys::traceResult {
+        Ok(())
+    } else {
+        Err(Error::Failed)
+    }
+}

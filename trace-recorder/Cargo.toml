@@ -10,6 +10,7 @@ keywords.workspace = true
 
 [dependencies]
 critical-section = "1.2"
+thiserror = { version = "2", default-features = false }
 trace-recorder-sys.workspace = true
 
 [dev-dependencies]

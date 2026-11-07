@@ -41,6 +41,7 @@ fn main() {
     let mut sources = c_files(&vendor);
     sources.push(upstream_kernel_port.join("trcKernelPort.c"));
     sources.push(custom_stream_port.join("trcStreamPort.c"));
+    sources.push(csrc.join("src").join("trc_rs_shim.c"));
 
     // trcConfig.h includes the user's header through this macro.
     let config_header = env::var_os(CONFIG_VAR).map(|header| {
@@ -94,6 +95,7 @@ fn main() {
         .clang_macro_fallback()
         .clang_macro_fallback_build_dir(&out_dir)
         .allowlist_function("xTrace.*")
+        .allowlist_file(".*trc_rs_shim.h")
         .allowlist_type("Trace.*|traceResult")
         .allowlist_var("TRC_.*|TRACE_KERNEL_VERSION|PSF_EVENT_.*")
         .parse_callbacks(Box::new(bindgen::CargoCallbacks::new()));

@@ -6,9 +6,13 @@
 ///
 /// # Safety
 ///
-/// Both methods are called inside the recorder's critical section, possibly
-/// from interrupt handlers. They must not panic, block, allocate, or call into
-/// the recorder, directly or through traced code.
+/// [`write`](Self::write) is called inside the recorder's critical section,
+/// possibly from interrupt handlers. [`read`](Self::read) is called outside of
+/// it, when the recorder checks for host commands, so a `write` can interrupt
+/// it; state shared between the two must be synchronized.
+///
+/// Neither method may panic, block, allocate, or call into the recorder,
+/// directly or through traced code.
 pub unsafe trait StreamPort {
     /// Writes `data` completely and returns `true`, or writes nothing and
     /// returns `false`. Partial writes corrupt the stream.
