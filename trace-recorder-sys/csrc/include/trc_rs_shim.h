@@ -1,7 +1,7 @@
 /*
- * Functions that the Rust side calls instead of upstream's API. Depending on
- * the configuration, upstream's API consists partly of macros, which bindgen
- * can't see; these functions exist in every configuration.
+ * Functions that the Rust side calls instead of upstream's API. They exist in
+ * every configuration and guard against upstream behavior that safe Rust can't
+ * allow.
  */
 
 #ifndef TRC_RS_SHIM_H
@@ -17,6 +17,8 @@ extern "C" {
 traceResult trc_rs_initialize(void);
 traceResult trc_rs_enable(uint32_t start);
 traceResult trc_rs_poll(void);
+traceResult trc_rs_channel_register(const char* name, TraceStringHandle_t* channel);
+void trc_rs_print(TraceStringHandle_t channel, const char* message);
 
 #ifdef __cplusplus
 }

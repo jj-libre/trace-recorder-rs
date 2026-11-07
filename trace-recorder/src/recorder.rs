@@ -83,7 +83,7 @@ pub enum Error {
     Failed,
 }
 
-fn check(result: sys::traceResult) -> Result<(), Error> {
+pub(crate) fn check(result: sys::traceResult) -> Result<(), Error> {
     if result == sys::TRC_SUCCESS as sys::traceResult {
         Ok(())
     } else {

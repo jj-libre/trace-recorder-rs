@@ -26,3 +26,73 @@ traceResult trc_rs_poll(void)
 	return TRC_SUCCESS;
 #endif
 }
+
+#if (TRC_USE_TRACEALYZER_RECORDER == 1) && (TRC_CFG_INCLUDE_USER_EVENTS == 1)
+
+/* The most characters xTracePrint takes from a message. */
+#define TRC_RS_PRINT_MAX_LENGTH 128u
+
+/* Words that hold a string of the given length and its terminator. */
+#define TRC_RS_STRING_WORDS(length) \
+	(((length) + sizeof(TraceUnsignedBaseType_t)) / sizeof(TraceUnsignedBaseType_t))
+
+/*
+ * Upstream copies strings in whole words, reading past the terminator, so it
+ * gets a word-aligned, zero-padded copy instead.
+ */
+static void _copy_string(TraceUnsignedBaseType_t* buffer, uint32_t size, const char* string)
+{
+	char* copy = (char*)buffer;
+	uint32_t i;
+
+	for (i = 0u; (i + 1u < size) && (string[i] != '\0'); i++)
+	{
+		copy[i] = string[i];
+	}
+	for (; i < size; i++)
+	{
+		copy[i] = '\0';
+	}
+}
+
+#endif
+
+/* Upstream checks whether tracing is enabled outside its critical section. */
+
+traceResult trc_rs_channel_register(const char* name, TraceStringHandle_t* channel)
+{
+	*channel = 0;
+#if (TRC_USE_TRACEALYZER_RECORDER == 1) && (TRC_CFG_INCLUDE_USER_EVENTS == 1)
+	TraceUnsignedBaseType_t buffer[TRC_RS_STRING_WORDS(TRC_ENTRY_TABLE_SLOT_SYMBOL_SIZE)];
+	TRACE_ALLOC_CRITICAL_SECTION();
+
+	_copy_string(buffer, sizeof(buffer), name);
+
+	TRACE_ENTER_CRITICAL_SECTION();
+	/* Upstream fails until tracing starts, but registers the name anyway. */
+	(void)xTraceStringRegister((const char*)buffer, channel);
+	TRACE_EXIT_CRITICAL_SECTION();
+
+	return (*channel != 0) ? TRC_SUCCESS : TRC_FAIL;
+#else
+	(void)name;
+	return TRC_SUCCESS;
+#endif
+}
+
+void trc_rs_print(TraceStringHandle_t channel, const char* message)
+{
+#if (TRC_USE_TRACEALYZER_RECORDER == 1) && (TRC_CFG_INCLUDE_USER_EVENTS == 1)
+	TraceUnsignedBaseType_t buffer[TRC_RS_STRING_WORDS(TRC_RS_PRINT_MAX_LENGTH)];
+	TRACE_ALLOC_CRITICAL_SECTION();
+
+	_copy_string(buffer, sizeof(buffer), message);
+
+	TRACE_ENTER_CRITICAL_SECTION();
+	(void)xTracePrint(channel, (const char*)buffer);
+	TRACE_EXIT_CRITICAL_SECTION();
+#else
+	(void)channel;
+	(void)message;
+#endif
+}
