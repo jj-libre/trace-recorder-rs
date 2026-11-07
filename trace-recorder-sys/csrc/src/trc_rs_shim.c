@@ -37,15 +37,15 @@ traceResult trc_rs_poll(void)
 	(((length) + sizeof(TraceUnsignedBaseType_t)) / sizeof(TraceUnsignedBaseType_t))
 
 /*
- * Upstream copies strings in whole words, reading past the terminator, so it
- * gets a word-aligned, zero-padded copy instead.
+ * Upstream takes NUL-terminated strings and copies them in whole words,
+ * reading past the terminator, so it gets a word-aligned, zero-padded copy.
  */
-static void _copy_string(TraceUnsignedBaseType_t* buffer, uint32_t size, const char* string)
+static void _copy_string(TraceUnsignedBaseType_t* buffer, size_t size, const char* string, size_t length)
 {
 	char* copy = (char*)buffer;
-	uint32_t i;
+	size_t i;
 
-	for (i = 0u; (i + 1u < size) && (string[i] != '\0'); i++)
+	for (i = 0u; (i + 1u < size) && (i < length) && (string[i] != '\0'); i++)
 	{
 		copy[i] = string[i];
 	}
@@ -59,14 +59,14 @@ static void _copy_string(TraceUnsignedBaseType_t* buffer, uint32_t size, const c
 
 /* Upstream checks whether tracing is enabled outside its critical section. */
 
-traceResult trc_rs_channel_register(const char* name, TraceStringHandle_t* channel)
+traceResult trc_rs_channel_register(const char* name, size_t length, TraceStringHandle_t* channel)
 {
 	*channel = 0;
 #if (TRC_USE_TRACEALYZER_RECORDER == 1) && (TRC_CFG_INCLUDE_USER_EVENTS == 1)
 	TraceUnsignedBaseType_t buffer[TRC_RS_STRING_WORDS(TRC_ENTRY_TABLE_SLOT_SYMBOL_SIZE)];
 	TRACE_ALLOC_CRITICAL_SECTION();
 
-	_copy_string(buffer, sizeof(buffer), name);
+	_copy_string(buffer, sizeof(buffer), name, length);
 
 	TRACE_ENTER_CRITICAL_SECTION();
 	/* Upstream fails until tracing starts, but registers the name anyway. */
@@ -76,17 +76,18 @@ traceResult trc_rs_channel_register(const char* name, TraceStringHandle_t* chann
 	return (*channel != 0) ? TRC_SUCCESS : TRC_FAIL;
 #else
 	(void)name;
+	(void)length;
 	return TRC_SUCCESS;
 #endif
 }
 
-void trc_rs_print(TraceStringHandle_t channel, const char* message)
+void trc_rs_print(TraceStringHandle_t channel, const char* message, size_t length)
 {
 #if (TRC_USE_TRACEALYZER_RECORDER == 1) && (TRC_CFG_INCLUDE_USER_EVENTS == 1)
 	TraceUnsignedBaseType_t buffer[TRC_RS_STRING_WORDS(TRC_RS_PRINT_MAX_LENGTH)];
 	TRACE_ALLOC_CRITICAL_SECTION();
 
-	_copy_string(buffer, sizeof(buffer), message);
+	_copy_string(buffer, sizeof(buffer), message, length);
 
 	TRACE_ENTER_CRITICAL_SECTION();
 	(void)xTracePrint(channel, (const char*)buffer);
@@ -94,5 +95,6 @@ void trc_rs_print(TraceStringHandle_t channel, const char* message)
 #else
 	(void)channel;
 	(void)message;
+	(void)length;
 #endif
 }

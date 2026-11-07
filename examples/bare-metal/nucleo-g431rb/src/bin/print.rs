@@ -11,11 +11,11 @@ fn main() -> ! {
     let mut delay = nucleo_g431rb::init();
 
     let mut recorder = trace_recorder::init().unwrap();
-    let channel = recorder.channel(c"main").unwrap();
+    let channel = recorder.channel("main").unwrap();
     recorder.enable(Start::FromHost).unwrap();
 
     loop {
-        channel.print(c"tick");
+        channel.print("tick");
         // Without a kernel, the application has to poll for host commands
         // itself.
         recorder.poll().unwrap();

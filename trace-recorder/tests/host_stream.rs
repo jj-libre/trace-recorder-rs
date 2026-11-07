@@ -49,11 +49,11 @@ trace_recorder::stream_port!(VecStreamPort);
 #[test]
 fn test_records_user_events() {
     let mut recorder = trace_recorder::init().unwrap();
-    let early = recorder.channel(c"early").unwrap();
+    let early = recorder.channel("early").unwrap();
     recorder.enable(Start::Now).unwrap();
-    let late = recorder.channel(c"late").unwrap();
-    early.print(c"hello");
-    late.print(c"world");
+    let late = recorder.channel("late").unwrap();
+    early.print("hello");
+    late.print("world");
 
     let stream = STREAM.lock().unwrap().clone();
     std::fs::write(
