@@ -3,13 +3,14 @@
 
 mod psf;
 
+use std::ops::Bound;
 use std::sync::{Mutex, OnceLock};
 use std::time::Instant;
 
-use trace_recorder::Start;
 use trace_recorder::stream_port::StreamPort;
 use trace_recorder::sys;
 use trace_recorder::timestamp::TimestampSource;
+use trace_recorder::{Error, Start};
 
 struct HostClock;
 
@@ -47,13 +48,24 @@ unsafe impl StreamPort for VecStreamPort {
 trace_recorder::stream_port!(VecStreamPort);
 
 #[test]
-fn test_records_user_events() {
+fn test_records_events() {
     let mut recorder = trace_recorder::init().unwrap();
     let early = recorder.channel("early").unwrap();
+    let limits = (Bound::Excluded(-11), Bound::Excluded(11));
+    let level = recorder.counter("level", -5, limits).unwrap();
+    recorder.counter("unlimited", 0, ..).unwrap();
+    assert_eq!(
+        recorder.counter("invalid", 11, -10..=10).unwrap_err(),
+        Error::InvalidLimits
+    );
     recorder.enable(Start::Now).unwrap();
     let late = recorder.channel("late").unwrap();
     early.print("hello");
     late.print("world");
+    level.set(-7);
+    level.set(i32::MAX);
+    level.add(1);
+    assert_eq!(level.get(), i32::MIN);
 
     let stream = STREAM.lock().unwrap().clone();
     std::fs::write(
@@ -78,6 +90,20 @@ fn test_records_user_events() {
     let main = main.expect("no entry for the startup task").address;
     let early = trace.entries.iter().find(|entry| entry.symbol == "early");
     let early = early.expect("no entry for the early channel").address;
+    let level = trace.entries.iter().find(|entry| entry.symbol == "level");
+    let level = level.expect("no entry for the counter");
+    let word = |value: i32| match trace.header.word_size {
+        8 => value as i64 as u64,
+        _ => u64::from(value as u32),
+    };
+    assert_eq!(level.states, [word(-5), word(-10), word(10)]);
+    assert_ne!(level.options & sys::TRC_ENTRY_OPTION_COUNTER, 0);
+    let unlimited = trace
+        .entries
+        .iter()
+        .find(|entry| entry.symbol == "unlimited");
+    let unlimited = unlimited.expect("no entry for the unlimited counter");
+    assert_eq!(unlimited.states, [word(0), word(i32::MIN), word(i32::MAX)]);
 
     for pair in trace.events.windows(2) {
         assert_eq!(
@@ -99,10 +125,26 @@ fn test_records_user_events() {
             sys::PSF_EVENT_OBJ_NAME,
             sys::PSF_EVENT_USER_EVENT + 1,
             sys::PSF_EVENT_USER_EVENT + 1,
+            sys::PSF_EVENT_COUNTER_CHANGE,
+            sys::PSF_EVENT_COUNTER_CHANGE,
+            sys::PSF_EVENT_COUNTER_LIMIT_EXCEEDED,
+            sys::PSF_EVENT_COUNTER_CHANGE,
+            sys::PSF_EVENT_COUNTER_LIMIT_EXCEEDED,
         ]
     );
 
-    let [start, name, hello, world] = &trace.events[..] else {
+    let [
+        start,
+        name,
+        hello,
+        world,
+        low,
+        max,
+        max_exceeded,
+        min,
+        min_exceeded,
+    ] = &trace.events[..]
+    else {
         unreachable!()
     };
     assert_eq!(start.word(0), main);
@@ -111,4 +153,12 @@ fn test_records_user_events() {
     assert_eq!(hello.string(1), "hello");
     assert_eq!(world.word(0), name.word(0));
     assert_eq!(world.string(1), "world");
+    for change in [low, max, min] {
+        assert_eq!(change.word(0), level.address);
+    }
+    assert_eq!(low.word(1), word(-7));
+    assert_eq!(max.word(1), word(i32::MAX));
+    assert_eq!(min.word(1), word(i32::MIN));
+    assert_eq!(max_exceeded.word(0), level.address);
+    assert_eq!(min_exceeded.word(0), level.address);
 }

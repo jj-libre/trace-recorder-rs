@@ -27,7 +27,7 @@ traceResult trc_rs_poll(void)
 #endif
 }
 
-#if (TRC_USE_TRACEALYZER_RECORDER == 1) && (TRC_CFG_INCLUDE_USER_EVENTS == 1)
+#if (TRC_USE_TRACEALYZER_RECORDER == 1)
 
 /* The most characters xTracePrint takes from a message. */
 #define TRC_RS_PRINT_MAX_LENGTH 128u
@@ -96,5 +96,58 @@ void trc_rs_print(TraceStringHandle_t channel, const char* message, size_t lengt
 	(void)channel;
 	(void)message;
 	(void)length;
+#endif
+}
+
+traceResult trc_rs_counter_create(const char* name, size_t length, int32_t initial, int32_t lower, int32_t upper, TraceCounterHandle_t* counter)
+{
+	*counter = 0;
+#if (TRC_USE_TRACEALYZER_RECORDER == 1)
+	TraceUnsignedBaseType_t buffer[TRC_RS_STRING_WORDS(TRC_ENTRY_TABLE_SLOT_SYMBOL_SIZE)];
+	traceResult result;
+	TRACE_ALLOC_CRITICAL_SECTION();
+
+	_copy_string(buffer, sizeof(buffer), name, length);
+
+	TRACE_ENTER_CRITICAL_SECTION();
+	result = xTraceCounterCreate((const char*)buffer, initial, lower, upper, counter);
+	TRACE_EXIT_CRITICAL_SECTION();
+
+	return result;
+#else
+	(void)name;
+	(void)length;
+	(void)initial;
+	(void)lower;
+	(void)upper;
+	return TRC_SUCCESS;
+#endif
+}
+
+void trc_rs_counter_set(TraceCounterHandle_t counter, int32_t value)
+{
+#if (TRC_USE_TRACEALYZER_RECORDER == 1)
+	TRACE_ALLOC_CRITICAL_SECTION();
+
+	TRACE_ENTER_CRITICAL_SECTION();
+	(void)xTraceCounterSet(counter, value);
+	TRACE_EXIT_CRITICAL_SECTION();
+#else
+	(void)counter;
+	(void)value;
+#endif
+}
+
+int32_t trc_rs_counter_get(TraceCounterHandle_t counter)
+{
+#if (TRC_USE_TRACEALYZER_RECORDER == 1)
+	TraceBaseType_t value = 0;
+
+	(void)xTraceCounterGet(counter, &value);
+
+	return (int32_t)value;
+#else
+	(void)counter;
+	return 0;
 #endif
 }

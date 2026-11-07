@@ -33,6 +33,8 @@ pub struct TimestampInfo {
 /// A used slot of the entry table.
 pub struct Entry {
     pub address: u64,
+    pub states: Vec<u64>,
+    pub options: u32,
     pub symbol: String,
 }
 
@@ -95,10 +97,15 @@ pub fn decode(stream: &[u8]) -> Trace {
     let entries = (0..entry_count)
         .map(|_| {
             let address = r.word();
-            r.bytes(state_count * r.word_size);
-            let _options = r.u32();
+            let states = (0..state_count).map(|_| r.word()).collect();
+            let options = r.u32();
             let symbol = c_str(r.bytes(symbol_size)).to_owned();
-            Entry { address, symbol }
+            Entry {
+                address,
+                states,
+                options,
+                symbol,
+            }
         })
         .collect();
 

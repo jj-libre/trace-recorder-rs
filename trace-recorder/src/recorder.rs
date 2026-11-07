@@ -71,6 +71,7 @@ pub enum Start {
 
 /// A failed recorder call.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, thiserror::Error)]
+#[non_exhaustive]
 pub enum Error {
     /// [`init`] was already called.
     #[error("the recorder is already initialized")]
@@ -78,6 +79,10 @@ pub enum Error {
     /// [`Recorder::enable`] was already called.
     #[error("the recorder is already enabled")]
     AlreadyEnabled,
+    /// The limits passed to [`Recorder::counter`] don't contain its initial
+    /// value.
+    #[error("the counter's limits don't contain its initial value")]
+    InvalidLimits,
     /// The recorder reported a failure.
     #[error("the recorder reported a failure")]
     Failed,
