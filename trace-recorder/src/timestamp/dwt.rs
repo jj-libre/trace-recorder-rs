@@ -16,9 +16,11 @@ static FREQUENCY_HZ: AtomicU32 = AtomicU32::new(0);
 /// The DWT cycle counter, which counts at the core clock.
 ///
 /// ```ignore
-/// trace_recorder::timestamp_source!(trace_recorder::timestamp::Dwt);
+/// use trace_recorder::timestamp::dwt::Dwt;
 ///
-/// trace_recorder::timestamp::Dwt::enable(clocks.sysclk().raw());
+/// trace_recorder::timestamp_source!(Dwt);
+///
+/// Dwt::enable(clocks.sysclk().raw());
 /// ```
 ///
 /// Needs the feature `cortex-m-dwt`. Each core has its own counter, so this

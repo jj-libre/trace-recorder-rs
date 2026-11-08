@@ -1,9 +1,10 @@
 //! Nests ISRs deeper than the recorder allows and checks that the nesting
 //! stays balanced. Needs the recorder enabled, as in the default configuration.
 
+use trace_recorder::isr::Isr;
 use trace_recorder::stream_port::StreamPort;
 use trace_recorder::timestamp::TimestampSource;
-use trace_recorder::{Isr, Start, sys};
+use trace_recorder::{Start, sys};
 
 struct ZeroClock;
 

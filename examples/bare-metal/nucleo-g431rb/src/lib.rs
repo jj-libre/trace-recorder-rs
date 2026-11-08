@@ -5,8 +5,8 @@
 use cortex_m::peripheral::SYST;
 use panic_halt as _;
 use rtt_target::rtt_init;
-use trace_recorder::stream_port::Rtt;
-use trace_recorder::timestamp::Dwt;
+use trace_recorder::stream_port::rtt::Rtt;
+use trace_recorder::timestamp::dwt::Dwt;
 
 /// Core clock after reset (HSI16).
 pub const CORE_CLOCK_HZ: u32 = 16_000_000;

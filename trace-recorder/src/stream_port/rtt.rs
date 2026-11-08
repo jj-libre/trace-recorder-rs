@@ -17,9 +17,9 @@ static CHANNELS: Mutex<RefCell<Option<(UpChannel, DownChannel)>>> = Mutex::new(R
 ///     up: { 1: { size: 2048, name: "TzData" } }
 ///     down: { 1: { size: 32, name: "TzCtrl" } }
 /// };
-/// trace_recorder::stream_port::Rtt::init(channels.up.1, channels.down.1);
+/// trace_recorder::stream_port::rtt::Rtt::init(channels.up.1, channels.down.1);
 ///
-/// trace_recorder::stream_port!(trace_recorder::stream_port::Rtt);
+/// trace_recorder::stream_port!(trace_recorder::stream_port::rtt::Rtt);
 /// ```
 ///
 /// Needs the feature `rtt`. Tracealyzer expects the channels at index 1 by

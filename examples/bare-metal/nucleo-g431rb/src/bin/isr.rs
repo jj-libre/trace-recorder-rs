@@ -9,7 +9,8 @@ use core::sync::atomic::{AtomicU32, Ordering};
 use cortex_m::peripheral::syst::SystClkSource;
 use cortex_m_rt::{entry, exception};
 use nucleo_g431rb::CORE_CLOCK_HZ;
-use trace_recorder::{Isr, Start};
+use trace_recorder::Start;
+use trace_recorder::isr::Isr;
 
 /// SysTick has priority 0 after reset.
 static SYSTICK: Isr = Isr::new("SysTick", 0);

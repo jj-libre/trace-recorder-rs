@@ -1,10 +1,7 @@
 //! Stream port that carries the trace to the host and its commands back.
 
 #[cfg(feature = "rtt")]
-mod rtt;
-
-#[cfg(feature = "rtt")]
-pub use rtt::Rtt;
+pub mod rtt;
 
 /// Receives trace data from the recorder and returns host commands to it.
 ///

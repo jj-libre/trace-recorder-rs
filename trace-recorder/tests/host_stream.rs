@@ -7,10 +7,11 @@ use std::ops::Bound;
 use std::sync::{Mutex, OnceLock};
 use std::time::Instant;
 
+use trace_recorder::isr::Isr;
 use trace_recorder::stream_port::StreamPort;
 use trace_recorder::sys;
 use trace_recorder::timestamp::TimestampSource;
-use trace_recorder::{Error, Isr, Start};
+use trace_recorder::{Error, Start};
 
 struct HostClock;
 

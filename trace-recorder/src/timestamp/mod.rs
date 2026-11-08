@@ -20,15 +20,7 @@ compile_error!("feature `cortex-m-dwt` needs a DWT cycle counter, which ARMv6-M 
     target_os = "none",
     target_has_atomic = "32"
 ))]
-mod dwt;
-
-#[cfg(all(
-    feature = "cortex-m-dwt",
-    target_arch = "arm",
-    target_os = "none",
-    target_has_atomic = "32"
-))]
-pub use dwt::Dwt;
+pub mod dwt;
 
 /// A free-running, up-counting 32-bit counter.
 ///
