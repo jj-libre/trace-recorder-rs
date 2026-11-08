@@ -151,3 +151,64 @@ int32_t trc_rs_counter_get(TraceCounterHandle_t counter)
 	return 0;
 #endif
 }
+
+traceResult trc_rs_isr_register(const char* name, size_t length, uint32_t priority, TraceISRHandle_t* isr)
+{
+	*isr = 0;
+#if (TRC_USE_TRACEALYZER_RECORDER == 1)
+	TraceUnsignedBaseType_t buffer[TRC_RS_STRING_WORDS(TRC_ENTRY_TABLE_SLOT_SYMBOL_SIZE)];
+	TRACE_ALLOC_CRITICAL_SECTION();
+
+	_copy_string(buffer, sizeof(buffer), name, length);
+
+	TRACE_ENTER_CRITICAL_SECTION();
+	/* Upstream fails until tracing starts, but registers the ISR anyway. */
+	(void)xTraceISRRegister((const char*)buffer, priority, isr);
+	TRACE_EXIT_CRITICAL_SECTION();
+
+	return (*isr != 0) ? TRC_SUCCESS : TRC_FAIL;
+#else
+	(void)name;
+	(void)length;
+	(void)priority;
+	return TRC_SUCCESS;
+#endif
+}
+
+int32_t trc_rs_isr_begin(TraceISRHandle_t isr)
+{
+#if (TRC_USE_TRACEALYZER_RECORDER == 1)
+	int32_t core = -1;
+	TRACE_ALLOC_CRITICAL_SECTION();
+
+	/* Upstream reports a nesting overflow outside its critical section. */
+	TRACE_ENTER_CRITICAL_SECTION();
+	if (xTraceISRBegin(isr) == TRC_SUCCESS)
+	{
+		core = (int32_t)TRC_CFG_GET_CURRENT_CORE();
+	}
+	TRACE_EXIT_CRITICAL_SECTION();
+
+	return core;
+#else
+	(void)isr;
+	return -1;
+#endif
+}
+
+void trc_rs_isr_end(int32_t core)
+{
+#if (TRC_USE_TRACEALYZER_RECORDER == 1)
+	TRACE_ALLOC_CRITICAL_SECTION();
+
+	/* Upstream ends on the current core, whose nesting may not match. */
+	TRACE_ENTER_CRITICAL_SECTION();
+	if (core == (int32_t)TRC_CFG_GET_CURRENT_CORE())
+	{
+		(void)xTraceISREnd(0);
+	}
+	TRACE_EXIT_CRITICAL_SECTION();
+#else
+	(void)core;
+#endif
+}

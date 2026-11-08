@@ -23,6 +23,9 @@ void trc_rs_print(TraceStringHandle_t channel, const char* message, size_t lengt
 traceResult trc_rs_counter_create(const char* name, size_t length, int32_t initial, int32_t lower, int32_t upper, TraceCounterHandle_t* counter);
 void trc_rs_counter_set(TraceCounterHandle_t counter, int32_t value);
 int32_t trc_rs_counter_get(TraceCounterHandle_t counter);
+traceResult trc_rs_isr_register(const char* name, size_t length, uint32_t priority, TraceISRHandle_t* isr);
+int32_t trc_rs_isr_begin(TraceISRHandle_t isr);
+void trc_rs_isr_end(int32_t core);
 
 #ifdef __cplusplus
 }

@@ -10,7 +10,7 @@ use std::time::Instant;
 use trace_recorder::stream_port::StreamPort;
 use trace_recorder::sys;
 use trace_recorder::timestamp::TimestampSource;
-use trace_recorder::{Error, Start};
+use trace_recorder::{Error, Isr, Start};
 
 struct HostClock;
 
@@ -47,6 +47,10 @@ unsafe impl StreamPort for VecStreamPort {
 
 trace_recorder::stream_port!(VecStreamPort);
 
+static TIMER: Isr = Isr::new("timer", 2);
+static UART: Isr = Isr::new("uart", 5);
+static UNREGISTERED: Isr = Isr::new("unregistered", 7);
+
 #[test]
 fn test_records_events() {
     let mut recorder = trace_recorder::init().unwrap();
@@ -58,6 +62,7 @@ fn test_records_events() {
         recorder.counter("invalid", 11, -10..=10).unwrap_err(),
         Error::InvalidLimits
     );
+    recorder.register_isr(&TIMER).unwrap();
     recorder.enable(Start::Now).unwrap();
     let late = recorder.channel("late").unwrap();
     early.print("hello");
@@ -66,6 +71,13 @@ fn test_records_events() {
     level.set(i32::MAX);
     level.add(1);
     assert_eq!(level.get(), i32::MIN);
+    recorder.register_isr(&TIMER).unwrap();
+    recorder.register_isr(&UART).unwrap();
+    drop(UNREGISTERED.enter());
+    {
+        let _timer = TIMER.enter();
+        let _uart = UART.enter();
+    }
 
     let stream = STREAM.lock().unwrap().clone();
     std::fs::write(
@@ -98,6 +110,9 @@ fn test_records_events() {
     };
     assert_eq!(level.states, [word(-5), word(-10), word(10)]);
     assert_ne!(level.options & sys::TRC_ENTRY_OPTION_COUNTER, 0);
+    let timer = trace.entries.iter().find(|entry| entry.symbol == "timer");
+    let timer = timer.expect("no entry for the timer ISR");
+    assert_eq!(timer.states[0], 2);
     let unlimited = trace
         .entries
         .iter()
@@ -130,8 +145,14 @@ fn test_records_events() {
             sys::PSF_EVENT_COUNTER_LIMIT_EXCEEDED,
             sys::PSF_EVENT_COUNTER_CHANGE,
             sys::PSF_EVENT_COUNTER_LIMIT_EXCEEDED,
+            sys::PSF_EVENT_DEFINE_ISR,
+            sys::PSF_EVENT_ISR_BEGIN,
+            sys::PSF_EVENT_ISR_BEGIN,
+            sys::PSF_EVENT_ISR_RESUME,
+            sys::PSF_EVENT_TASK_ACTIVATE,
         ]
     );
+    let (events, isr_events) = trace.events.split_at(9);
 
     let [
         start,
@@ -143,7 +164,7 @@ fn test_records_events() {
         max_exceeded,
         min,
         min_exceeded,
-    ] = &trace.events[..]
+    ] = events
     else {
         unreachable!()
     };
@@ -161,4 +182,14 @@ fn test_records_events() {
     assert_eq!(min.word(1), word(i32::MIN));
     assert_eq!(max_exceeded.word(0), level.address);
     assert_eq!(min_exceeded.word(0), level.address);
+
+    let [uart, begin_timer, begin_uart, resume, activate] = isr_events else {
+        unreachable!()
+    };
+    assert_eq!(uart.word(1), 5);
+    assert_eq!(uart.string(2), "uart");
+    assert_eq!(begin_timer.word(0), timer.address);
+    assert_eq!(begin_uart.word(0), uart.word(0));
+    assert_eq!(resume.word(0), timer.address);
+    assert_eq!(activate.word(0), main);
 }
