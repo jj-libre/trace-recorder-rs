@@ -1,5 +1,11 @@
 //! Stream port that carries the trace to the host and its commands back.
 
+#[cfg(feature = "rtt")]
+mod rtt;
+
+#[cfg(feature = "rtt")]
+pub use rtt::Rtt;
+
 /// Receives trace data from the recorder and returns host commands to it.
 ///
 /// Install exactly one implementation with [`stream_port!`](macro@crate::stream_port).

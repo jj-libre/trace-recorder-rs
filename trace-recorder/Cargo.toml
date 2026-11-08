@@ -10,10 +10,12 @@ keywords.workspace = true
 
 [features]
 cortex-m-dwt = ["dep:cortex-m"]
+rtt = ["dep:rtt-target"]
 
 [dependencies]
 cortex-m = { version = "0.7", optional = true }
 critical-section = "1.2"
+rtt-target = { version = "0.6", optional = true }
 thiserror = { version = "2", default-features = false }
 trace-recorder-sys.workspace = true
 

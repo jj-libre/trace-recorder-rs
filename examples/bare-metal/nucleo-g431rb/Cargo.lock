@@ -232,7 +232,6 @@ version = "0.0.0"
 dependencies = [
  "cortex-m",
  "cortex-m-rt",
- "critical-section",
  "panic-halt",
  "rtt-target",
  "trace-recorder",
@@ -402,6 +401,7 @@ version = "0.0.0"
 dependencies = [
  "cortex-m",
  "critical-section",
+ "rtt-target",
  "thiserror",
  "trace-recorder-sys",
 ]

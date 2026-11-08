@@ -1,0 +1,71 @@
+//! A stream port over RTT channels from `rtt-target`.
+
+use core::cell::RefCell;
+
+use critical_section::Mutex;
+use rtt_target::{ChannelMode, DownChannel, UpChannel};
+
+use super::StreamPort;
+
+static CHANNELS: Mutex<RefCell<Option<(UpChannel, DownChannel)>>> = Mutex::new(RefCell::new(None));
+
+/// A stream port over the RTT channels the application creates with
+/// `rtt-target`.
+///
+/// ```ignore
+/// let channels = rtt_target::rtt_init! {
+///     up: { 1: { size: 2048, name: "TzData" } }
+///     down: { 1: { size: 32, name: "TzCtrl" } }
+/// };
+/// trace_recorder::stream_port::Rtt::init(channels.up.1, channels.down.1);
+///
+/// trace_recorder::stream_port!(trace_recorder::stream_port::Rtt);
+/// ```
+///
+/// Needs the feature `rtt`. Tracealyzer expects the channels at index 1 by
+/// default. Only supports a single core.
+///
+/// Every time tracing starts, the recorder writes the trace header and its
+/// entry table, retrying until the up channel takes them. With
+/// [`Start::FromHost`](crate::Start::FromHost), that happens when Tracealyzer
+/// starts recording, so the probe drains the channel; it still stalls if the
+/// probe stops reading. With [`Start::Now`](crate::Start::Now) and no probe
+/// reading, all of it has to fit into the channel.
+///
+/// Writes never block as long as the probe leaves the up channel in
+/// `NoBlockSkip` mode; if it switches to a blocking mode, writes wait for it.
+#[derive(Debug)]
+pub struct Rtt;
+
+impl Rtt {
+    /// Hands the channels to the stream port. Call it before
+    /// [`init`](crate::init); writes fail until then.
+    pub fn init(up: UpChannel, down: DownChannel) {
+        critical_section::with(|cs| {
+            CHANNELS.replace(cs, Some((up, down)));
+        });
+    }
+}
+
+// SAFETY: The channels are only accessed inside a critical section, and the
+// RTT calls don't block, panic, or call into the recorder.
+unsafe impl StreamPort for Rtt {
+    fn write(_channel: u32, data: &[u8]) -> bool {
+        critical_section::with(|cs| {
+            CHANNELS.borrow_ref_mut(cs).as_mut().is_some_and(|(up, _)| {
+                // Only this mode writes all or nothing, and a probe may change it.
+                up.set_mode(ChannelMode::NoBlockSkip);
+                up.write(data) == data.len()
+            })
+        })
+    }
+
+    fn read(buf: &mut [u8]) -> usize {
+        critical_section::with(|cs| {
+            CHANNELS
+                .borrow_ref_mut(cs)
+                .as_mut()
+                .map_or(0, |(_, down)| down.read(buf))
+        })
+    }
+}
