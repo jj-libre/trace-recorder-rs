@@ -3,12 +3,14 @@
 #![no_std]
 #![no_main]
 
+use cortex_m::delay::Delay;
 use cortex_m_rt::entry;
+use nucleo_g431rb::CORE_CLOCK_HZ;
 use trace_recorder::Start;
 
 #[entry]
 fn main() -> ! {
-    let mut delay = nucleo_g431rb::init();
+    let mut delay = Delay::new(nucleo_g431rb::init(), CORE_CLOCK_HZ);
 
     let mut recorder = trace_recorder::init().unwrap();
     let channel = recorder.channel("main").unwrap();

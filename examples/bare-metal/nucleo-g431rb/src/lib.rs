@@ -4,8 +4,7 @@
 
 use core::cell::RefCell;
 
-use cortex_m::delay::Delay;
-use cortex_m::peripheral::{DCB, DWT};
+use cortex_m::peripheral::{DCB, DWT, SYST};
 use critical_section::Mutex;
 use panic_halt as _;
 use rtt_target::{ChannelMode, DownChannel, UpChannel, rtt_init};
@@ -71,12 +70,12 @@ unsafe impl StreamPort for Rtt {
 trace_recorder::stream_port!(Rtt);
 
 /// Starts the cycle counter, sets up the RTT channels Tracealyzer streams over
-/// (up and down channel 1), and returns a SysTick delay.
+/// (up and down channel 1), and returns the SysTick timer.
 ///
 /// # Panics
 ///
 /// Panics if called more than once.
-pub fn init() -> Delay {
+pub fn init() -> SYST {
     let mut cp = cortex_m::Peripherals::take().unwrap();
     cp.DCB.enable_trace();
     cp.DWT.enable_cycle_counter();
@@ -95,5 +94,5 @@ pub fn init() -> Delay {
         RTT.replace(cs, Some((channels.up.1, channels.down.1)));
     });
 
-    Delay::new(cp.SYST, CORE_CLOCK_HZ)
+    cp.SYST
 }
