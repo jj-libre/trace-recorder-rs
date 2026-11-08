@@ -8,7 +8,11 @@ license.workspace = true
 categories.workspace = true
 keywords.workspace = true
 
+[features]
+cortex-m-dwt = ["dep:cortex-m"]
+
 [dependencies]
+cortex-m = { version = "0.7", optional = true }
 critical-section = "1.2"
 thiserror = { version = "2", default-features = false }
 trace-recorder-sys.workspace = true

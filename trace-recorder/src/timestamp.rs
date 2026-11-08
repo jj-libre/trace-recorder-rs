@@ -1,5 +1,35 @@
 //! Timestamp source for the recorder.
 
+#[cfg(all(
+    feature = "cortex-m-dwt",
+    not(all(target_arch = "arm", target_os = "none"))
+))]
+compile_error!("feature `cortex-m-dwt` needs a bare-metal Cortex-M target");
+
+#[cfg(all(
+    feature = "cortex-m-dwt",
+    target_arch = "arm",
+    target_os = "none",
+    not(target_has_atomic = "32")
+))]
+compile_error!("feature `cortex-m-dwt` needs a DWT cycle counter, which ARMv6-M lacks");
+
+#[cfg(all(
+    feature = "cortex-m-dwt",
+    target_arch = "arm",
+    target_os = "none",
+    target_has_atomic = "32"
+))]
+mod dwt;
+
+#[cfg(all(
+    feature = "cortex-m-dwt",
+    target_arch = "arm",
+    target_os = "none",
+    target_has_atomic = "32"
+))]
+pub use dwt::Dwt;
+
 /// A free-running, up-counting 32-bit counter.
 ///
 /// Install exactly one implementation with [`timestamp_source!`](crate::timestamp_source).

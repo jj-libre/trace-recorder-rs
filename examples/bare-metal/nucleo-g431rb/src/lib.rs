@@ -4,42 +4,15 @@
 
 use core::cell::RefCell;
 
-use cortex_m::peripheral::{DCB, DWT, SYST};
+use cortex_m::peripheral::SYST;
 use critical_section::Mutex;
 use panic_halt as _;
 use rtt_target::{ChannelMode, DownChannel, UpChannel, rtt_init};
 use trace_recorder::stream_port::StreamPort;
-use trace_recorder::timestamp::TimestampSource;
+use trace_recorder::timestamp::Dwt;
 
 /// Core clock after reset (HSI16).
 pub const CORE_CLOCK_HZ: u32 = 16_000_000;
-
-/// DEMCR.TRCENA, the global enable of the DWT.
-const DEMCR_TRCENA: u32 = 1 << 24;
-
-struct Dwt;
-
-// SAFETY: Reading the cycle counter doesn't panic, block, or call into the recorder.
-unsafe impl TimestampSource for Dwt {
-    /// Reads the DWT cycle counter.
-    ///
-    /// J-Link clears DEMCR.TRCENA when it disconnects, which stops the DWT and
-    /// makes its registers unreadable, so the bit is set again if needed.
-    fn now() -> u32 {
-        // SAFETY: DEMCR is always accessible; only TRCENA is changed.
-        unsafe {
-            let dcb = &*DCB::PTR;
-            if dcb.demcr.read() & DEMCR_TRCENA == 0 {
-                dcb.demcr.modify(|demcr| demcr | DEMCR_TRCENA);
-            }
-        }
-        DWT::cycle_count()
-    }
-
-    fn frequency_hz() -> u32 {
-        CORE_CLOCK_HZ
-    }
-}
 
 trace_recorder::timestamp_source!(Dwt);
 
@@ -76,9 +49,8 @@ trace_recorder::stream_port!(Rtt);
 ///
 /// Panics if called more than once.
 pub fn init() -> SYST {
-    let mut cp = cortex_m::Peripherals::take().unwrap();
-    cp.DCB.enable_trace();
-    cp.DWT.enable_cycle_counter();
+    let cp = cortex_m::Peripherals::take().unwrap();
+    assert!(Dwt::enable(CORE_CLOCK_HZ));
 
     let channels = rtt_init! {
         up: {
