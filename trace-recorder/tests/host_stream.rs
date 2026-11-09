@@ -36,7 +36,7 @@ struct VecStreamPort;
 // SAFETY: `STREAM` is only locked here and after the last event, so the lock
 // never blocks while the recorder holds its critical section.
 unsafe impl StreamPort for VecStreamPort {
-    fn write(_channel: u32, data: &[u8]) -> bool {
+    fn write(_core: u32, data: &[u8]) -> bool {
         STREAM.lock().unwrap().extend_from_slice(data);
         true
     }
@@ -55,7 +55,7 @@ static UNREGISTERED: Isr = Isr::new("unregistered", 7);
 #[test]
 fn test_records_events() {
     let mut recorder = trace_recorder::init().unwrap();
-    let early = recorder.channel("early").unwrap();
+    let early = recorder.user_event_channel("early").unwrap();
     let limits = (Bound::Excluded(-11), Bound::Excluded(11));
     let level = recorder.counter("level", -5, limits).unwrap();
     recorder.counter("unlimited", 0, ..).unwrap();
@@ -65,7 +65,7 @@ fn test_records_events() {
     );
     recorder.register_isr(&TIMER).unwrap();
     recorder.enable(Start::Now).unwrap();
-    let late = recorder.channel("late").unwrap();
+    let late = recorder.user_event_channel("late").unwrap();
     early.print("hello");
     late.print("world");
     level.set(-7);

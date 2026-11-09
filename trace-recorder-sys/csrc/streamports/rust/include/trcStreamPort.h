@@ -17,7 +17,7 @@
 extern "C" {
 #endif
 
-bool trc_rs_stream_port_write(uint32_t channel, const void* data, uint32_t size);
+bool trc_rs_stream_port_write(uint32_t core, const void* data, uint32_t size);
 uint32_t trc_rs_stream_port_read(void* data, uint32_t size);
 
 typedef struct TraceStreamPortBuffer

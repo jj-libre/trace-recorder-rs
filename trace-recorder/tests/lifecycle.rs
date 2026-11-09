@@ -28,7 +28,7 @@ struct CountingStreamPort;
 
 // SAFETY: `write` and `read` don't panic, block, or call into the recorder.
 unsafe impl StreamPort for CountingStreamPort {
-    fn write(_channel: u32, data: &[u8]) -> bool {
+    fn write(_core: u32, data: &[u8]) -> bool {
         WRITTEN.fetch_add(data.len(), Ordering::Relaxed);
         true
     }

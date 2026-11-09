@@ -50,7 +50,7 @@ impl Rtt {
 // SAFETY: The channels are only accessed inside a critical section, and the
 // RTT calls don't block, panic, or call into the recorder.
 unsafe impl StreamPort for Rtt {
-    fn write(_channel: u32, data: &[u8]) -> bool {
+    fn write(_core: u32, data: &[u8]) -> bool {
         critical_section::with(|cs| {
             CHANNELS.borrow_ref_mut(cs).as_mut().is_some_and(|(up, _)| {
                 // Only this mode writes all or nothing, and a probe may change it.

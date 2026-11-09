@@ -20,8 +20,8 @@ pub unsafe trait StreamPort {
     /// Writes `data` completely and returns `true`, or writes nothing and
     /// returns `false`. Partial writes corrupt the stream.
     ///
-    /// `channel` is the core the data belongs to.
-    fn write(channel: u32, data: &[u8]) -> bool;
+    /// `core` is the core the data belongs to.
+    fn write(core: u32, data: &[u8]) -> bool;
 
     /// Reads pending host commands into `buf` and returns the number of bytes
     /// read, or `0` if nothing is pending.
@@ -42,7 +42,7 @@ macro_rules! stream_port {
             /// `data` must be valid for reads of `size` bytes.
             #[unsafe(no_mangle)]
             unsafe extern "C" fn trc_rs_stream_port_write(
-                channel: u32,
+                core: u32,
                 data: *const ::core::ffi::c_void,
                 size: u32,
             ) -> bool {
@@ -52,7 +52,7 @@ macro_rules! stream_port {
                 // SAFETY: The recorder passes a buffer valid for `size` bytes.
                 let data =
                     unsafe { ::core::slice::from_raw_parts(data.cast::<u8>(), size as usize) };
-                <$port as $crate::stream_port::StreamPort>::write(channel, data)
+                <$port as $crate::stream_port::StreamPort>::write(core, data)
             }
 
             /// # Safety

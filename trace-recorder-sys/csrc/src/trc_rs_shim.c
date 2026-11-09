@@ -59,7 +59,7 @@ static void _copy_string(TraceUnsignedBaseType_t* buffer, size_t size, const cha
 
 /* Upstream checks whether tracing is enabled outside its critical section. */
 
-traceResult trc_rs_channel_register(const char* name, size_t length, TraceStringHandle_t* channel)
+traceResult trc_rs_user_event_channel_register(const char* name, size_t length, TraceStringHandle_t* channel)
 {
 	*channel = 0;
 #if (TRC_USE_TRACEALYZER_RECORDER == 1) && (TRC_CFG_INCLUDE_USER_EVENTS == 1)

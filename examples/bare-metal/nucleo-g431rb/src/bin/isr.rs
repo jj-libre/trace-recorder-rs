@@ -22,7 +22,7 @@ fn main() -> ! {
     let mut syst = nucleo_g431rb::init();
 
     let mut recorder = trace_recorder::init().unwrap();
-    let channel = recorder.channel("main").unwrap();
+    let channel = recorder.user_event_channel("main").unwrap();
     recorder.register_isr(&SYSTICK).unwrap();
     recorder.enable(Start::FromHost).unwrap();
 
