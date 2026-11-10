@@ -63,9 +63,9 @@ impl Recorder {
 #[derive(Clone, Copy, Debug)]
 pub struct Counter(sys::TraceCounterHandle_t);
 
-// SAFETY: The handle points into the recorder's entry table, which lives for
-// the whole program. The counter is only read and set inside the recorder's
-// critical section.
+// SAFETY: The handle is null or points into the recorder's entry table,
+// which lives for the whole program. The counter is only read and set inside
+// the recorder's critical section.
 unsafe impl Send for Counter {}
 // SAFETY: See `Send`.
 unsafe impl Sync for Counter {}

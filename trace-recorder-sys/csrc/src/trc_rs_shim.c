@@ -212,3 +212,79 @@ void trc_rs_isr_end(int32_t core)
 	(void)core;
 #endif
 }
+
+traceResult trc_rs_interval_channel_set_create(const char* name, size_t length, TraceIntervalChannelSetHandle_t* set)
+{
+	*set = 0;
+#if (TRC_USE_TRACEALYZER_RECORDER == 1)
+	TraceUnsignedBaseType_t buffer[TRC_RS_STRING_WORDS(TRC_ENTRY_TABLE_SLOT_SYMBOL_SIZE)];
+	traceResult result;
+	TRACE_ALLOC_CRITICAL_SECTION();
+
+	_copy_string(buffer, sizeof(buffer), name, length);
+
+	TRACE_ENTER_CRITICAL_SECTION();
+	result = xTraceIntervalChannelSetCreate((const char*)buffer, set);
+	TRACE_EXIT_CRITICAL_SECTION();
+
+	return result;
+#else
+	(void)name;
+	(void)length;
+	return TRC_SUCCESS;
+#endif
+}
+
+traceResult trc_rs_interval_channel_create(TraceIntervalChannelSetHandle_t set, const char* name, size_t length, TraceIntervalChannelHandle_t* channel)
+{
+	*channel = 0;
+#if (TRC_USE_TRACEALYZER_RECORDER == 1)
+	TraceUnsignedBaseType_t buffer[TRC_RS_STRING_WORDS(TRC_ENTRY_TABLE_SLOT_SYMBOL_SIZE)];
+	traceResult result;
+	TRACE_ALLOC_CRITICAL_SECTION();
+
+	_copy_string(buffer, sizeof(buffer), name, length);
+
+	TRACE_ENTER_CRITICAL_SECTION();
+	result = xTraceIntervalChannelCreate((const char*)buffer, set, channel);
+	TRACE_EXIT_CRITICAL_SECTION();
+
+	return result;
+#else
+	(void)set;
+	(void)name;
+	(void)length;
+	return TRC_SUCCESS;
+#endif
+}
+
+TraceIntervalInstanceHandle_t trc_rs_interval_start(TraceIntervalChannelHandle_t channel, uint32_t value)
+{
+	TraceIntervalInstanceHandle_t instance = 0;
+#if (TRC_USE_TRACEALYZER_RECORDER == 1)
+	TRACE_ALLOC_CRITICAL_SECTION();
+
+	/* Upstream reads the timestamp outside its critical section. */
+	TRACE_ENTER_CRITICAL_SECTION();
+	(void)xTraceIntervalStart(channel, (TraceUnsignedBaseType_t)value, &instance);
+	TRACE_EXIT_CRITICAL_SECTION();
+#else
+	(void)channel;
+	(void)value;
+#endif
+	return instance;
+}
+
+void trc_rs_interval_stop(TraceIntervalChannelHandle_t channel, TraceIntervalInstanceHandle_t instance)
+{
+#if (TRC_USE_TRACEALYZER_RECORDER == 1)
+	TRACE_ALLOC_CRITICAL_SECTION();
+
+	TRACE_ENTER_CRITICAL_SECTION();
+	(void)xTraceIntervalStop(channel, instance);
+	TRACE_EXIT_CRITICAL_SECTION();
+#else
+	(void)channel;
+	(void)instance;
+#endif
+}

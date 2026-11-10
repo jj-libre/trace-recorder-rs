@@ -64,6 +64,8 @@ fn test_records_events() {
         Error::InvalidLimits
     );
     recorder.register_isr(&TIMER).unwrap();
+    let io = recorder.interval_channel_set("io").unwrap();
+    let spi = recorder.interval_channel(&io, "spi").unwrap();
     recorder.enable(Start::Now).unwrap();
     let late = recorder.user_event_channel("late").unwrap();
     early.print("hello");
@@ -79,6 +81,13 @@ fn test_records_events() {
         let _timer = TIMER.enter();
         let _uart = UART.enter();
     }
+    let first = spi.start(1);
+    // Instances are told apart by their start timestamp.
+    let started = HostClock::now();
+    while HostClock::now() == started {}
+    let second = spi.start(2);
+    second.stop();
+    first.stop();
 
     let stream = STREAM.lock().unwrap().clone();
     std::fs::write(
@@ -120,6 +129,13 @@ fn test_records_events() {
         .find(|entry| entry.symbol == "unlimited");
     let unlimited = unlimited.expect("no entry for the unlimited counter");
     assert_eq!(unlimited.states, [word(0), word(i32::MIN), word(i32::MAX)]);
+    let io = trace.entries.iter().find(|entry| entry.symbol == "io");
+    let io = io.expect("no entry for the interval channel set");
+    assert_ne!(io.options & sys::TRC_ENTRY_OPTION_INTERVAL_CHANNEL_SET, 0);
+    let spi = trace.entries.iter().find(|entry| entry.symbol == "spi");
+    let spi = spi.expect("no entry for the interval channel");
+    assert_eq!(spi.states[0], io.address);
+    assert_ne!(spi.options & sys::TRC_ENTRY_OPTION_INTERVAL_CHANNEL, 0);
 
     for pair in trace.events.windows(2) {
         assert_eq!(
@@ -151,9 +167,14 @@ fn test_records_events() {
             sys::PSF_EVENT_ISR_BEGIN,
             sys::PSF_EVENT_ISR_RESUME,
             sys::PSF_EVENT_TASK_ACTIVATE,
+            sys::PSF_EVENT_INTERVAL_START,
+            sys::PSF_EVENT_INTERVAL_START,
+            sys::PSF_EVENT_INTERVAL_STOP,
+            sys::PSF_EVENT_INTERVAL_STOP,
         ]
     );
-    let (events, isr_events) = trace.events.split_at(9);
+    let (events, rest) = trace.events.split_at(9);
+    let (isr_events, interval_events) = rest.split_at(5);
 
     let [
         start,
@@ -193,4 +214,17 @@ fn test_records_events() {
     assert_eq!(begin_uart.word(0), uart.word(0));
     assert_eq!(resume.word(0), timer.address);
     assert_eq!(activate.word(0), main);
+
+    let [start_first, start_second, stop_second, stop_first] = interval_events else {
+        unreachable!()
+    };
+    for event in interval_events {
+        assert_eq!(event.word(0), spi.address);
+    }
+    assert!(start_first.word(1) <= u64::from(start_first.timestamp));
+    assert_eq!(start_first.word(2), 1);
+    assert_eq!(start_second.word(2), 2);
+    assert_ne!(start_second.word(1), start_first.word(1));
+    assert_eq!(stop_second.word(1), start_second.word(1));
+    assert_eq!(stop_first.word(1), start_first.word(1));
 }
