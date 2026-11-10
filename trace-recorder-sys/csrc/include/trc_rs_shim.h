@@ -30,6 +30,10 @@ traceResult trc_rs_interval_channel_set_create(const char* name, size_t length, 
 traceResult trc_rs_interval_channel_create(TraceIntervalChannelSetHandle_t set, const char* name, size_t length, TraceIntervalChannelHandle_t* channel);
 TraceIntervalInstanceHandle_t trc_rs_interval_start(TraceIntervalChannelHandle_t channel, uint32_t value);
 void trc_rs_interval_stop(TraceIntervalChannelHandle_t channel, TraceIntervalInstanceHandle_t instance);
+traceResult trc_rs_task_register(void* id, const char* name, size_t length, uint32_t priority, TraceTaskHandle_t* task);
+void trc_rs_task_unregister(TraceTaskHandle_t task);
+void trc_rs_task_ready(TraceTaskHandle_t task);
+void trc_rs_task_switch(TraceTaskHandle_t task);
 
 #ifdef __cplusplus
 }

@@ -288,3 +288,104 @@ void trc_rs_interval_stop(TraceIntervalChannelHandle_t channel, TraceIntervalIns
 	(void)instance;
 #endif
 }
+
+#if (TRC_USE_TRACEALYZER_RECORDER == 1)
+
+/* Upstream's current task when there is none. */
+#define TRC_RS_NO_TASK ((void*)2)
+
+/* Upstream keeps a task's priority in this state. */
+#define TRC_RS_TASK_PRIORITY_STATE 0u
+
+#endif
+
+traceResult trc_rs_task_register(void* id, const char* name, size_t length, uint32_t priority, TraceTaskHandle_t* task)
+{
+	*task = 0;
+#if (TRC_USE_TRACEALYZER_RECORDER == 1)
+	TraceUnsignedBaseType_t buffer[TRC_RS_STRING_WORDS(TRC_ENTRY_TABLE_SLOT_SYMBOL_SIZE)];
+	TraceEntryHandle_t existing;
+	traceResult result = TRC_FAIL;
+	TRACE_ALLOC_CRITICAL_SECTION();
+
+	_copy_string(buffer, sizeof(buffer), name, length);
+
+	TRACE_ENTER_CRITICAL_SECTION();
+	/* Upstream doesn't check whether the ID is in use. */
+	if ((id != 0) && (id != TRC_RS_NO_TASK) && (xTraceEntryFind(id, &existing) == TRC_FAIL))
+	{
+		result = xTraceTaskRegister(id, (const char*)buffer, (TraceUnsignedBaseType_t)priority, task);
+	}
+	TRACE_EXIT_CRITICAL_SECTION();
+
+	return result;
+#else
+	(void)id;
+	(void)name;
+	(void)length;
+	(void)priority;
+	return TRC_SUCCESS;
+#endif
+}
+
+void trc_rs_task_unregister(TraceTaskHandle_t task)
+{
+#if (TRC_USE_TRACEALYZER_RECORDER == 1)
+	void* id = 0;
+	void* current = 0;
+	TraceUnsignedBaseType_t priority = 0;
+	uint32_t core;
+	TRACE_ALLOC_CRITICAL_SECTION();
+
+	TRACE_ENTER_CRITICAL_SECTION();
+	(void)xTraceEntryGetAddress((TraceEntryHandle_t)task, &id);
+	(void)xTraceEntryGetState((TraceEntryHandle_t)task, TRC_RS_TASK_PRIORITY_STATE, &priority);
+	/* Upstream keeps the ID as the current task, so a new task with the same
+	 * ID wouldn't be switched to. */
+	for (core = 0u; core < (uint32_t)(TRC_CFG_CORE_COUNT); core++)
+	{
+		(void)xTraceTaskGetCurrentOnCore(core, &current);
+		if (current == id)
+		{
+			(void)xTraceTaskSetCurrentOnCore(core, TRC_RS_NO_TASK);
+		}
+	}
+	(void)xTraceTaskUnregister(task, priority);
+	TRACE_EXIT_CRITICAL_SECTION();
+#else
+	(void)task;
+#endif
+}
+
+void trc_rs_task_ready(TraceTaskHandle_t task)
+{
+#if (TRC_USE_TRACEALYZER_RECORDER == 1)
+	void* id = 0;
+	TRACE_ALLOC_CRITICAL_SECTION();
+
+	TRACE_ENTER_CRITICAL_SECTION();
+	(void)xTraceEntryGetAddress((TraceEntryHandle_t)task, &id);
+	(void)xTraceTaskReady(id);
+	TRACE_EXIT_CRITICAL_SECTION();
+#else
+	(void)task;
+#endif
+}
+
+void trc_rs_task_switch(TraceTaskHandle_t task)
+{
+#if (TRC_USE_TRACEALYZER_RECORDER == 1)
+	void* id = 0;
+	TraceUnsignedBaseType_t priority = 0;
+	TRACE_ALLOC_CRITICAL_SECTION();
+
+	/* Upstream marks the task switch outside its critical section. */
+	TRACE_ENTER_CRITICAL_SECTION();
+	(void)xTraceEntryGetAddress((TraceEntryHandle_t)task, &id);
+	(void)xTraceEntryGetState((TraceEntryHandle_t)task, TRC_RS_TASK_PRIORITY_STATE, &priority);
+	(void)xTraceTaskSwitch(id, priority);
+	TRACE_EXIT_CRITICAL_SECTION();
+#else
+	(void)task;
+#endif
+}

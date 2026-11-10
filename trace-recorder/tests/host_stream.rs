@@ -3,7 +3,9 @@
 
 mod psf;
 
+use std::num::NonZeroUsize;
 use std::ops::Bound;
+use std::ptr::NonNull;
 use std::sync::{Mutex, OnceLock};
 use std::time::Instant;
 
@@ -52,6 +54,13 @@ static TIMER: Isr = Isr::new("timer", 2);
 static UART: Isr = Isr::new("uart", 5);
 static UNREGISTERED: Isr = Isr::new("unregistered", 7);
 
+static SENSOR: u8 = 0;
+static LOGGER: u8 = 0;
+
+fn id(task: &'static u8) -> NonZeroUsize {
+    NonNull::from(task).addr()
+}
+
 #[test]
 fn test_records_events() {
     let mut recorder = trace_recorder::init().unwrap();
@@ -66,6 +75,7 @@ fn test_records_events() {
     recorder.register_isr(&TIMER).unwrap();
     let io = recorder.interval_channel_set("io").unwrap();
     let spi = recorder.interval_channel(&io, "spi").unwrap();
+    let sensor = recorder.register_task(id(&SENSOR), "sensor", 3).unwrap();
     recorder.enable(Start::Now).unwrap();
     let late = recorder.user_event_channel("late").unwrap();
     early.print("hello");
@@ -88,6 +98,22 @@ fn test_records_events() {
     let second = spi.start(2);
     second.stop();
     first.stop();
+    let logger = recorder.register_task(id(&LOGGER), "logger", 4).unwrap();
+    assert_eq!(
+        recorder.register_task(id(&SENSOR), "again", 1).unwrap_err(),
+        Error::Failed
+    );
+    let no_task = NonZeroUsize::new(2).unwrap();
+    assert_eq!(
+        recorder.register_task(no_task, "none", 1).unwrap_err(),
+        Error::Failed
+    );
+    sensor.ready();
+    sensor.switch_in();
+    logger.switch_in();
+    logger.unregister();
+    let logger = recorder.register_task(id(&LOGGER), "logger", 4).unwrap();
+    logger.switch_in();
 
     let stream = STREAM.lock().unwrap().clone();
     std::fs::write(
@@ -136,6 +162,11 @@ fn test_records_events() {
     let spi = spi.expect("no entry for the interval channel");
     assert_eq!(spi.states[0], io.address);
     assert_ne!(spi.options & sys::TRC_ENTRY_OPTION_INTERVAL_CHANNEL, 0);
+    let sensor = trace.entries.iter().find(|entry| entry.symbol == "sensor");
+    let sensor = sensor.expect("no entry for the task registered before enabling");
+    assert_eq!(sensor.address, id(&SENSOR).get() as u64);
+    assert_eq!(sensor.states[0], 3);
+    assert!(!trace.entries.iter().any(|entry| entry.symbol == "logger"));
 
     for pair in trace.events.windows(2) {
         assert_eq!(
@@ -171,10 +202,20 @@ fn test_records_events() {
             sys::PSF_EVENT_INTERVAL_START,
             sys::PSF_EVENT_INTERVAL_STOP,
             sys::PSF_EVENT_INTERVAL_STOP,
+            sys::PSF_EVENT_OBJ_NAME,
+            sys::PSF_EVENT_TASK_CREATE,
+            sys::PSF_EVENT_TASK_READY,
+            sys::PSF_EVENT_TASK_ACTIVATE,
+            sys::PSF_EVENT_TASK_ACTIVATE,
+            sys::PSF_EVENT_TASK_DELETE,
+            sys::PSF_EVENT_OBJ_NAME,
+            sys::PSF_EVENT_TASK_CREATE,
+            sys::PSF_EVENT_TASK_ACTIVATE,
         ]
     );
     let (events, rest) = trace.events.split_at(9);
-    let (isr_events, interval_events) = rest.split_at(5);
+    let (isr_events, rest) = rest.split_at(5);
+    let (interval_events, task_events) = rest.split_at(4);
 
     let [
         start,
@@ -227,4 +268,32 @@ fn test_records_events() {
     assert_ne!(start_second.word(1), start_first.word(1));
     assert_eq!(stop_second.word(1), start_second.word(1));
     assert_eq!(stop_first.word(1), start_first.word(1));
+
+    let [
+        name,
+        create,
+        ready,
+        switch_sensor,
+        switch_logger,
+        delete,
+        name_again,
+        create_again,
+        switch_again,
+    ] = task_events
+    else {
+        unreachable!()
+    };
+    let logger = id(&LOGGER).get() as u64;
+    for event in [name, create, delete, name_again, create_again] {
+        assert_eq!(event.word(0), logger);
+    }
+    assert_eq!(name.string(1), "logger");
+    assert_eq!(create.word(1), 4);
+    assert_eq!(ready.word(0), sensor.address);
+    assert_eq!(switch_sensor.word(0), sensor.address);
+    assert_eq!(switch_sensor.word(1), 3);
+    assert_eq!(switch_logger.word(0), logger);
+    assert_eq!(switch_logger.word(1), 4);
+    assert_eq!(delete.word(1), 4);
+    assert_eq!(switch_again.word(0), logger);
 }

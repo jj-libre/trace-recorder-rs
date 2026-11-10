@@ -8,6 +8,7 @@ pub mod interval;
 pub mod isr;
 mod recorder;
 pub mod stream_port;
+pub mod task;
 pub mod timestamp;
 pub mod user_event;
 
