@@ -1,5 +1,5 @@
 //! Nests ISRs deeper than the recorder allows and checks that the nesting
-//! stays balanced. Needs the recorder enabled, as in the default configuration.
+//! stays balanced and the error is reported. Needs the recorder enabled, as in the default configuration.
 
 use trace_recorder::isr::Isr;
 use trace_recorder::stream_port::StreamPort;
@@ -54,10 +54,13 @@ fn test_overflow_stays_balanced() {
     let mut recorder = trace_recorder::init().unwrap();
     recorder.register_isr(&TIMER).unwrap();
     recorder.enable(Start::Now).unwrap();
+    assert_eq!(recorder.take_error(), None);
 
     let max = sys::TRC_CFG_MAX_ISR_NESTING as i32;
     let mut guards: Vec<_> = (0..=max).map(|_| TIMER.enter()).collect();
     assert_eq!(nesting(), max - 1);
+    assert_eq!(recorder.take_error(), Some("Exceeded ISR nesting"));
+    assert_eq!(recorder.take_error(), None);
 
     while let Some(guard) = guards.pop() {
         drop(guard);

@@ -18,6 +18,8 @@ extern "C" {
 traceResult trc_rs_initialize(void);
 traceResult trc_rs_enable(uint32_t start);
 traceResult trc_rs_poll(void);
+void trc_rs_stop(void);
+const char* trc_rs_take_error(void);
 traceResult trc_rs_user_event_channel_register(const char* name, size_t length, TraceStringHandle_t* channel);
 void trc_rs_print(TraceStringHandle_t channel, const char* message, size_t length);
 traceResult trc_rs_counter_create(const char* name, size_t length, int32_t initial, int32_t lower, int32_t upper, TraceCounterHandle_t* counter);

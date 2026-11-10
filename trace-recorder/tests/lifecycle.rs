@@ -1,4 +1,4 @@
-//! Initializes, enables and polls the recorder on the host.
+//! Initializes, enables, polls and stops the recorder on the host.
 //! Needs the recorder enabled, as in the default configuration.
 
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -48,6 +48,7 @@ fn test_lifecycle() {
         Error::AlreadyInitialized
     );
 
+    recorder.stop();
     recorder.enable(Start::Now).unwrap();
     assert!(
         WRITTEN.load(Ordering::Relaxed) > 0,
@@ -56,4 +57,17 @@ fn test_lifecycle() {
     assert_eq!(recorder.enable(Start::Now), Err(Error::AlreadyEnabled));
 
     recorder.poll().unwrap();
+
+    let channel = recorder.user_event_channel("main").unwrap();
+    recorder.stop();
+    recorder.stop();
+    let written = WRITTEN.load(Ordering::Relaxed);
+    channel.print("dropped");
+    recorder.poll().unwrap();
+    assert_eq!(
+        WRITTEN.load(Ordering::Relaxed),
+        written,
+        "wrote after stopping"
+    );
+    assert_eq!(recorder.take_error(), None);
 }

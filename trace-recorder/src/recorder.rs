@@ -1,6 +1,7 @@
 //! Initializing and enabling the recorder.
 
 use core::cell::Cell;
+use core::ffi::CStr;
 
 use critical_section::Mutex;
 
@@ -54,6 +55,33 @@ impl Recorder {
     pub fn poll(&mut self) -> Result<(), Error> {
         // SAFETY: The recorder is initialized.
         check(unsafe { sys::trc_rs_poll() })
+    }
+
+    /// Stops tracing, like the host's stop command. The host can start it
+    /// again through [`poll`](Self::poll).
+    ///
+    /// Does nothing if tracing isn't running.
+    pub fn stop(&mut self) {
+        // SAFETY: The recorder is initialized.
+        unsafe { sys::trc_rs_stop() }
+    }
+
+    /// Returns the error that the recorder reported, if any, and clears it.
+    ///
+    /// The recorder stops tracing on an error, such as nesting ISRs too
+    /// deeply, and keeps the error until it's taken; until then, further
+    /// errors are ignored and don't stop tracing. These errors are separate
+    /// from the [`Error`]s that calls return.
+    pub fn take_error(&mut self) -> Option<&'static str> {
+        // SAFETY: The recorder is initialized.
+        let description = unsafe { sys::trc_rs_take_error() };
+        if description.is_null() {
+            return None;
+        }
+        // SAFETY: The recorder's error descriptions are static, NUL-terminated
+        // string literals.
+        let description = unsafe { CStr::from_ptr(description) };
+        Some(description.to_str().unwrap_or("Recorder error"))
     }
 }
 

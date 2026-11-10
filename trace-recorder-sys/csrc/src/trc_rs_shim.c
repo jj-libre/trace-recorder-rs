@@ -1,3 +1,5 @@
+#include <string.h>
+
 #include <trc_rs_shim.h>
 
 traceResult trc_rs_initialize(void)
@@ -24,6 +26,41 @@ traceResult trc_rs_poll(void)
 	return xTraceTzCtrl();
 #else
 	return TRC_SUCCESS;
+#endif
+}
+
+void trc_rs_stop(void)
+{
+	(void)xTraceDisable();
+}
+
+const char* trc_rs_take_error(void)
+{
+#if (TRC_USE_TRACEALYZER_RECORDER == 1)
+	const char* description = 0;
+	TRACE_ALLOC_CRITICAL_SECTION();
+
+	/* Upstream records, reads and clears the error without a critical section. */
+	TRACE_ENTER_CRITICAL_SECTION();
+	if (xTraceErrorGetLast(&description) == TRC_SUCCESS)
+	{
+		(void)xTraceErrorClear();
+	}
+	else
+	{
+		description = 0;
+	}
+	TRACE_EXIT_CRITICAL_SECTION();
+
+	/* Upstream describes failed asserts with a format string. */
+	if ((description != 0) && (strncmp(description, "ASSERT", 6u) == 0))
+	{
+		description = "Recorder assertion failed";
+	}
+
+	return description;
+#else
+	return 0;
 #endif
 }
 
