@@ -54,6 +54,8 @@ static TIMER: Isr = Isr::new("timer", 2);
 static UART: Isr = Isr::new("uart", 5);
 static UNREGISTERED: Isr = Isr::new("unregistered", 7);
 
+const LONG_NAME: &str = "counter with a forty character long name";
+
 static SENSOR: u8 = 0;
 static LOGGER: u8 = 0;
 
@@ -76,6 +78,7 @@ fn test_records_events() {
     let io = recorder.interval_channel_set("io").unwrap();
     let spi = recorder.interval_channel(&io, "spi").unwrap();
     let sensor = recorder.register_task(id(&SENSOR), "sensor", 3).unwrap();
+    recorder.counter(LONG_NAME, 0, ..).unwrap();
     recorder.enable(Start::Now).unwrap();
     let late = recorder.user_event_channel("late").unwrap();
     early.print("hello");
@@ -114,6 +117,8 @@ fn test_records_events() {
     logger.unregister();
     let logger = recorder.register_task(id(&LOGGER), "logger", 4).unwrap();
     logger.switch_in();
+    recorder.counter(LONG_NAME, 0, ..).unwrap();
+    recorder.poll().unwrap();
 
     let stream = STREAM.lock().unwrap().clone();
     std::fs::write(
@@ -167,6 +172,9 @@ fn test_records_events() {
     assert_eq!(sensor.address, id(&SENSOR).get() as u64);
     assert_eq!(sensor.states[0], 3);
     assert!(!trace.entries.iter().any(|entry| entry.symbol == "logger"));
+    let symbol_length = sys::TRC_CFG_ENTRY_SYMBOL_MAX_LENGTH as usize;
+    let truncated = &LONG_NAME[..symbol_length];
+    assert!(trace.entries.iter().any(|entry| entry.symbol == truncated));
 
     for pair in trace.events.windows(2) {
         assert_eq!(
@@ -211,11 +219,16 @@ fn test_records_events() {
             sys::PSF_EVENT_OBJ_NAME,
             sys::PSF_EVENT_TASK_CREATE,
             sys::PSF_EVENT_TASK_ACTIVATE,
+            sys::PSF_EVENT_OBJ_NAME,
+            sys::PSF_EVENT_COUNTER_CREATE,
+            sys::PSF_EVENT_OBJ_NAME,
+            sys::PSF_EVENT_USER_EVENT + 1,
         ]
     );
     let (events, rest) = trace.events.split_at(9);
     let (isr_events, rest) = rest.split_at(5);
-    let (interval_events, task_events) = rest.split_at(4);
+    let (interval_events, rest) = rest.split_at(4);
+    let (task_events, name_events) = rest.split_at(9);
 
     let [
         start,
@@ -296,4 +309,16 @@ fn test_records_events() {
     assert_eq!(switch_logger.word(1), 4);
     assert_eq!(delete.word(1), 4);
     assert_eq!(switch_again.word(0), logger);
+
+    let [long_name, create, warnings, warning] = name_events else {
+        unreachable!()
+    };
+    assert_eq!(long_name.string(1), LONG_NAME);
+    assert_eq!(create.word(0), long_name.word(0));
+    assert_eq!(warnings.string(1), "#WFR");
+    assert_eq!(warning.word(0), warnings.word(0));
+    assert_eq!(
+        warning.string(1),
+        "Exceeded TRC_CFG_ENTRY_SYMBOL_MAX_LENGTH"
+    );
 }

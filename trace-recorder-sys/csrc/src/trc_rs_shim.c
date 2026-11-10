@@ -69,6 +69,9 @@ const char* trc_rs_take_error(void)
 /* The most characters xTracePrint takes from a message. */
 #define TRC_RS_PRINT_MAX_LENGTH 128u
 
+/* The most characters upstream takes from the name of an object or ISR. */
+#define TRC_RS_NAME_MAX_LENGTH 128u
+
 /* Words that hold a string of the given length and its terminator. */
 #define TRC_RS_STRING_WORDS(length) \
 	(((length) + sizeof(TraceUnsignedBaseType_t)) / sizeof(TraceUnsignedBaseType_t))
@@ -140,7 +143,7 @@ traceResult trc_rs_counter_create(const char* name, size_t length, int32_t initi
 {
 	*counter = 0;
 #if (TRC_USE_TRACEALYZER_RECORDER == 1)
-	TraceUnsignedBaseType_t buffer[TRC_RS_STRING_WORDS(TRC_ENTRY_TABLE_SLOT_SYMBOL_SIZE)];
+	TraceUnsignedBaseType_t buffer[TRC_RS_STRING_WORDS(TRC_RS_NAME_MAX_LENGTH)];
 	traceResult result;
 	TRACE_ALLOC_CRITICAL_SECTION();
 
@@ -193,7 +196,7 @@ traceResult trc_rs_isr_register(const char* name, size_t length, uint32_t priori
 {
 	*isr = 0;
 #if (TRC_USE_TRACEALYZER_RECORDER == 1)
-	TraceUnsignedBaseType_t buffer[TRC_RS_STRING_WORDS(TRC_ENTRY_TABLE_SLOT_SYMBOL_SIZE)];
+	TraceUnsignedBaseType_t buffer[TRC_RS_STRING_WORDS(TRC_RS_NAME_MAX_LENGTH)];
 	TRACE_ALLOC_CRITICAL_SECTION();
 
 	_copy_string(buffer, sizeof(buffer), name, length);
@@ -254,7 +257,7 @@ traceResult trc_rs_interval_channel_set_create(const char* name, size_t length, 
 {
 	*set = 0;
 #if (TRC_USE_TRACEALYZER_RECORDER == 1)
-	TraceUnsignedBaseType_t buffer[TRC_RS_STRING_WORDS(TRC_ENTRY_TABLE_SLOT_SYMBOL_SIZE)];
+	TraceUnsignedBaseType_t buffer[TRC_RS_STRING_WORDS(TRC_RS_NAME_MAX_LENGTH)];
 	traceResult result;
 	TRACE_ALLOC_CRITICAL_SECTION();
 
@@ -276,7 +279,7 @@ traceResult trc_rs_interval_channel_create(TraceIntervalChannelSetHandle_t set, 
 {
 	*channel = 0;
 #if (TRC_USE_TRACEALYZER_RECORDER == 1)
-	TraceUnsignedBaseType_t buffer[TRC_RS_STRING_WORDS(TRC_ENTRY_TABLE_SLOT_SYMBOL_SIZE)];
+	TraceUnsignedBaseType_t buffer[TRC_RS_STRING_WORDS(TRC_RS_NAME_MAX_LENGTH)];
 	traceResult result;
 	TRACE_ALLOC_CRITICAL_SECTION();
 
@@ -340,7 +343,7 @@ traceResult trc_rs_task_register(void* id, const char* name, size_t length, uint
 {
 	*task = 0;
 #if (TRC_USE_TRACEALYZER_RECORDER == 1)
-	TraceUnsignedBaseType_t buffer[TRC_RS_STRING_WORDS(TRC_ENTRY_TABLE_SLOT_SYMBOL_SIZE)];
+	TraceUnsignedBaseType_t buffer[TRC_RS_STRING_WORDS(TRC_RS_NAME_MAX_LENGTH)];
 	TraceEntryHandle_t existing;
 	traceResult result = TRC_FAIL;
 	TRACE_ALLOC_CRITICAL_SECTION();
