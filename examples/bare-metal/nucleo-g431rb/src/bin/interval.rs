@@ -1,0 +1,30 @@
+//! Records a 5 ms interval every 100 ms once Tracealyzer starts recording.
+
+#![no_std]
+#![no_main]
+
+use cortex_m::delay::Delay;
+use cortex_m_rt::entry;
+use nucleo_g431rb::CORE_CLOCK_HZ;
+use trace_recorder::Start;
+
+#[entry]
+fn main() -> ! {
+    let mut delay = Delay::new(nucleo_g431rb::init(), CORE_CLOCK_HZ);
+
+    let mut recorder = trace_recorder::init().unwrap();
+    let set = recorder.interval_channel_set("main").unwrap();
+    let work = recorder.interval_channel(&set, "work").unwrap();
+    recorder.enable(Start::FromHost).unwrap();
+
+    let mut count: u32 = 0;
+    loop {
+        let instance = work.start(count);
+        delay.delay_ms(5);
+        instance.stop();
+        count = count.wrapping_add(1);
+
+        recorder.poll().unwrap();
+        delay.delay_ms(95);
+    }
+}
