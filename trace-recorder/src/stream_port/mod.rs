@@ -3,6 +3,38 @@
 #[cfg(feature = "rtt")]
 pub mod rtt;
 
+use core::cell::Cell;
+
+use critical_section::Mutex;
+
+/// The size of a host command.
+const COMMAND_SIZE: usize = 8;
+
+/// The part of a host command read so far, and its length.
+static COMMAND: Mutex<Cell<([u8; COMMAND_SIZE], usize)>> =
+    Mutex::new(Cell::new(([0; COMMAND_SIZE], 0)));
+
+/// Reads from `P` until a whole host command arrived, because the recorder
+/// ignores partial ones, and copies it into `buf`. Returns its size then, and
+/// `0` otherwise.
+#[doc(hidden)]
+pub fn read_command<P: StreamPort>(buf: &mut [u8]) -> usize {
+    let Some(buf) = buf.get_mut(..COMMAND_SIZE) else {
+        return 0;
+    };
+    let (mut command, mut len) = critical_section::with(|cs| COMMAND.borrow(cs).get());
+    len += P::read(&mut command[len..]).min(COMMAND_SIZE - len);
+    let read = if len == COMMAND_SIZE {
+        buf.copy_from_slice(&command);
+        len = 0;
+        COMMAND_SIZE
+    } else {
+        0
+    };
+    critical_section::with(|cs| COMMAND.borrow(cs).set((command, len)));
+    read
+}
+
 /// Receives trace data from the recorder and returns host commands to it.
 ///
 /// Install exactly one implementation with [`stream_port!`](macro@crate::stream_port).
@@ -24,7 +56,8 @@ pub unsafe trait StreamPort {
     fn write(core: u32, data: &[u8]) -> bool;
 
     /// Reads pending host commands into `buf` and returns the number of bytes
-    /// read, or `0` if nothing is pending.
+    /// read, at most `buf.len()`, or `0` if nothing is pending. Commands may
+    /// arrive in parts.
     fn read(buf: &mut [u8]) -> usize;
 }
 
@@ -69,8 +102,7 @@ macro_rules! stream_port {
                 // SAFETY: The recorder passes a buffer valid for `size` bytes.
                 let buf =
                     unsafe { ::core::slice::from_raw_parts_mut(data.cast::<u8>(), size as usize) };
-                let read = <$port as $crate::stream_port::StreamPort>::read(buf).min(buf.len());
-                read as u32
+                $crate::stream_port::read_command::<$port>(buf) as u32
             }
         };
     };
