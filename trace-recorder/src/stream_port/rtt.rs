@@ -32,8 +32,9 @@ static CHANNELS: Mutex<RefCell<Option<(UpChannel, DownChannel)>>> = Mutex::new(R
 /// probe stops reading. With [`Start::Now`](crate::Start::Now) and no probe
 /// reading, all of it has to fit into the channel.
 ///
-/// Writes never block as long as the probe leaves the up channel in
-/// `NoBlockSkip` mode; if it switches to a blocking mode, writes wait for it.
+/// Writes don't block: each one sets the up channel to `NoBlockSkip` first,
+/// because a probe may change the mode. Only a probe that switches it to a
+/// blocking mode during a write can make that write wait for it.
 #[derive(Debug)]
 pub struct Rtt;
 
@@ -48,7 +49,8 @@ impl Rtt {
 }
 
 // SAFETY: The channels are only accessed inside a critical section, and the
-// RTT calls don't block, panic, or call into the recorder.
+// RTT calls don't panic or call into the recorder. They only wait if a probe
+// switches the up channel to a blocking mode during a write.
 unsafe impl StreamPort for Rtt {
     fn write(_core: u32, data: &[u8]) -> bool {
         critical_section::with(|cs| {

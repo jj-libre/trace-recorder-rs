@@ -29,12 +29,14 @@ pub mod dwt;
 /// # Safety
 ///
 /// [`now`](Self::now) is called inside the recorder's critical section, possibly
-/// from interrupt handlers. It must not panic, block, or call into the recorder.
+/// from interrupt handlers, and [`frequency_hz`](Self::frequency_hz) when
+/// tracing starts. Neither may panic, block, or call into the recorder.
 pub unsafe trait TimestampSource {
-    /// Current counter value. Must increase monotonically and wrap at `2^32`.
+    /// Current counter value, wrapping at `2^32`.
     fn now() -> u32;
 
-    /// Counter frequency in Hz. Read when tracing is enabled.
+    /// Counter frequency in Hz, not 0. Read when tracing starts for the first
+    /// time.
     fn frequency_hz() -> u32;
 }
 

@@ -34,8 +34,8 @@ pub struct Recorder {
 impl Recorder {
     /// Enables tracing.
     ///
-    /// Can only be called once; afterwards, the host starts and stops tracing
-    /// through [`poll`](Self::poll).
+    /// Can only be called once, even if it fails. After it succeeds, the host
+    /// starts and stops tracing through [`poll`](Self::poll).
     pub fn enable(&mut self, start: Start) -> Result<(), Error> {
         if self.enabled {
             return Err(Error::AlreadyEnabled);

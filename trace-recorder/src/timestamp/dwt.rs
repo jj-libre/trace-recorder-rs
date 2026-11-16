@@ -20,7 +20,7 @@ static FREQUENCY_HZ: AtomicU32 = AtomicU32::new(0);
 ///
 /// trace_recorder::timestamp_source!(Dwt);
 ///
-/// Dwt::enable(clocks.sysclk().raw());
+/// assert!(Dwt::enable(clocks.sysclk().raw()));
 /// ```
 ///
 /// Needs the feature `cortex-m-dwt`. Each core has its own counter, so this
@@ -37,6 +37,7 @@ impl Dwt {
     /// [`Recorder::enable`](crate::Recorder::enable); the core clock must stay
     /// at `frequency_hz` while tracing. Returns `false` and starts nothing if
     /// `frequency_hz` is 0 or the core has no cycle counter.
+    #[must_use = "the counter doesn't run if this returns `false`"]
     pub fn enable(frequency_hz: u32) -> bool {
         if frequency_hz == 0 {
             return false;

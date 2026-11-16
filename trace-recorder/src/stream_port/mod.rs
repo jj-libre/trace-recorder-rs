@@ -46,8 +46,9 @@ pub fn read_command<P: StreamPort>(buf: &mut [u8]) -> usize {
 /// it, when the recorder checks for host commands, so a `write` can interrupt
 /// it; state shared between the two must be synchronized.
 ///
-/// Neither method may panic, block, allocate, or call into the recorder,
-/// directly or through traced code.
+/// Neither method may panic, allocate, or call into the recorder, directly or
+/// through traced code. They may only wait for something outside the program,
+/// such as a probe, which stalls the recorder meanwhile.
 pub unsafe trait StreamPort {
     /// Writes `data` completely and returns `true`, or writes nothing and
     /// returns `false`. Partial writes corrupt the stream.
