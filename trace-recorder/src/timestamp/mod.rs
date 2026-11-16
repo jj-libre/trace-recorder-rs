@@ -24,39 +24,44 @@ pub mod dwt;
 
 /// A free-running, up-counting 32-bit counter.
 ///
-/// Install exactly one implementation with [`timestamp_source!`](crate::timestamp_source).
+/// Install exactly one with [`timestamp_source!`](crate::timestamp_source).
 ///
 /// # Safety
 ///
 /// [`now`](Self::now) is called inside the recorder's critical section, possibly
 /// from interrupt handlers, and [`frequency_hz`](Self::frequency_hz) when
 /// tracing starts. Neither may panic, block, or call into the recorder.
-pub unsafe trait TimestampSource {
+pub unsafe trait TimestampSource: Sync {
     /// Current counter value, wrapping at `2^32`.
-    fn now() -> u32;
+    fn now(&self) -> u32;
 
     /// Counter frequency in Hz, not 0. Read when tracing starts for the first
     /// time.
-    fn frequency_hz() -> u32;
+    fn frequency_hz(&self) -> u32;
 }
 
-/// Installs a [`TimestampSource`] for the recorder.
+/// Installs a [`TimestampSource`] for the recorder, given by the path of a
+/// static, a constant, or a unit struct.
 ///
 /// ```ignore
 /// trace_recorder::timestamp_source!(MyCounter);
 /// ```
 #[macro_export]
 macro_rules! timestamp_source {
-    ($source:ty) => {
+    ($source:path) => {
         const _: () = {
+            fn __trc_rs_source() -> &'static impl $crate::timestamp::TimestampSource {
+                &$source
+            }
+
             #[unsafe(no_mangle)]
             extern "C" fn trc_rs_timestamp_now() -> u32 {
-                <$source as $crate::timestamp::TimestampSource>::now()
+                $crate::timestamp::TimestampSource::now(__trc_rs_source())
             }
 
             #[unsafe(no_mangle)]
             extern "C" fn trc_rs_timestamp_frequency_hz() -> u32 {
-                <$source as $crate::timestamp::TimestampSource>::frequency_hz()
+                $crate::timestamp::TimestampSource::frequency_hz(__trc_rs_source())
             }
         };
     };

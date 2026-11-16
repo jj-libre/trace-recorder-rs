@@ -19,12 +19,12 @@ struct HostClock;
 
 // SAFETY: `now` and `frequency_hz` don't panic, block, or call into the recorder.
 unsafe impl TimestampSource for HostClock {
-    fn now() -> u32 {
+    fn now(&self) -> u32 {
         static START: OnceLock<Instant> = OnceLock::new();
         START.get_or_init(Instant::now).elapsed().as_micros() as u32
     }
 
-    fn frequency_hz() -> u32 {
+    fn frequency_hz(&self) -> u32 {
         1_000_000
     }
 }
@@ -38,12 +38,12 @@ struct VecStreamPort;
 // SAFETY: `STREAM` is only locked here and after the last event, so the lock
 // never blocks while the recorder holds its critical section.
 unsafe impl StreamPort for VecStreamPort {
-    fn write(_core: u32, data: &[u8]) -> bool {
+    fn write(&self, _core: u32, data: &[u8]) -> bool {
         STREAM.lock().unwrap().extend_from_slice(data);
         true
     }
 
-    fn read(_buf: &mut [u8]) -> usize {
+    fn read(&self, _buf: &mut [u8]) -> usize {
         0
     }
 }
@@ -96,8 +96,8 @@ fn test_records_events() {
     }
     let first = spi.start(1);
     // Instances are told apart by their start timestamp.
-    let started = HostClock::now();
-    while HostClock::now() == started {}
+    let started = HostClock.now();
+    while HostClock.now() == started {}
     let second = spi.start(2);
     second.stop();
     first.stop();

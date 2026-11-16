@@ -11,11 +11,11 @@ struct ZeroClock;
 
 // SAFETY: `now` and `frequency_hz` don't panic, block, or call into the recorder.
 unsafe impl TimestampSource for ZeroClock {
-    fn now() -> u32 {
+    fn now(&self) -> u32 {
         0
     }
 
-    fn frequency_hz() -> u32 {
+    fn frequency_hz(&self) -> u32 {
         1
     }
 }
@@ -28,12 +28,12 @@ struct CountingStreamPort;
 
 // SAFETY: `write` and `read` don't panic, block, or call into the recorder.
 unsafe impl StreamPort for CountingStreamPort {
-    fn write(_core: u32, data: &[u8]) -> bool {
+    fn write(&self, _core: u32, data: &[u8]) -> bool {
         WRITTEN.fetch_add(data.len(), Ordering::Relaxed);
         true
     }
 
-    fn read(_buf: &mut [u8]) -> usize {
+    fn read(&self, _buf: &mut [u8]) -> usize {
         0
     }
 }
