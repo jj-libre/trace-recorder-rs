@@ -11,6 +11,9 @@ use cortex_m_rt::{entry, exception};
 use nucleo_g431rb::CORE_CLOCK_HZ;
 use trace_recorder::Start;
 use trace_recorder::isr::Isr;
+use trace_recorder::stream_port::rtt::Rtt;
+
+trace_recorder::stream_port!(Rtt);
 
 /// SysTick has priority 0 after reset.
 static SYSTICK: Isr = Isr::new("SysTick", 0);
@@ -20,6 +23,7 @@ static TICKS: AtomicU32 = AtomicU32::new(0);
 #[entry]
 fn main() -> ! {
     let mut syst = nucleo_g431rb::init();
+    nucleo_g431rb::init_rtt();
 
     let mut recorder = trace_recorder::init().unwrap();
     let channel = recorder.user_event_channel("main").unwrap();

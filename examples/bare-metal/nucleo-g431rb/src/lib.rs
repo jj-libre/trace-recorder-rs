@@ -1,10 +1,12 @@
-//! Board setup shared by the examples: DWT timestamps and an RTT stream port.
+//! Board setup shared by the examples: DWT timestamps and the RTT channels.
 
 #![no_std]
 
 use cortex_m::peripheral::SYST;
 use panic_halt as _;
 use rtt_target::rtt_init;
+// Links the interrupt vectors.
+use stm32g4xx_hal as _;
 use trace_recorder::stream_port::rtt::Rtt;
 use trace_recorder::timestamp::dwt::Dwt;
 
@@ -12,10 +14,8 @@ use trace_recorder::timestamp::dwt::Dwt;
 pub const CORE_CLOCK_HZ: u32 = 16_000_000;
 
 trace_recorder::timestamp_source!(Dwt);
-trace_recorder::stream_port!(Rtt);
 
-/// Starts the cycle counter, sets up the RTT channels Tracealyzer streams over
-/// (up and down channel 1), and returns the SysTick timer.
+/// Starts the cycle counter and returns the SysTick timer.
 ///
 /// # Panics
 ///
@@ -23,7 +23,16 @@ trace_recorder::stream_port!(Rtt);
 pub fn init() -> SYST {
     let cp = cortex_m::Peripherals::take().unwrap();
     assert!(Dwt::enable(CORE_CLOCK_HZ));
+    cp.SYST
+}
 
+/// Sets up the RTT channels Tracealyzer streams over (up and down channel 1)
+/// for [`Rtt`].
+///
+/// # Panics
+///
+/// Panics if called more than once.
+pub fn init_rtt() {
     let channels = rtt_init! {
         up: {
             0: { size: 256, name: "Terminal" }
@@ -35,6 +44,4 @@ pub fn init() -> SYST {
         }
     };
     Rtt::init(channels.up.1, channels.down.1);
-
-    cp.SYST
 }
