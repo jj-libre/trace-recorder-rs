@@ -1,5 +1,5 @@
-//! Drives the `rtos-trace` hooks and checks the recorded tasks and idle.
-//! Needs the recorder enabled, as in the default
+//! Drives the `rtos-trace` hooks and checks the recorded tasks, ISRs, and
+//! idle. Needs the recorder enabled, as in the default
 //! configuration.
 
 mod psf;
@@ -69,6 +69,12 @@ fn test_rtos_trace() {
     trace::task_exec_begin(0);
     trace::task_exec_end();
     trace::task_exec_begin(2);
+    trace::isr_exit();
+    trace::isr_enter();
+    trace::isr_enter();
+    trace::isr_exit();
+    trace::isr_exit_to_scheduler();
+    trace::task_exec_begin(2);
     trace::system_idle();
     trace::task_exec_begin(1);
     trace::task_terminate(2);
@@ -86,8 +92,10 @@ fn test_rtos_trace() {
     assert!(trace.entries.iter().any(
         |entry| entry.symbol == "IDLE" && entry.options & sys::TRC_ENTRY_OPTION_IDLE_NAME != 0
     ));
+    assert!(trace.entries.iter().any(|entry| entry.symbol == "ISR"));
 
     let mut activations = Vec::new();
+    let mut isr_codes = Vec::new();
     let mut deleted = Vec::new();
     for event in &trace.events {
         match u32::from(event.code) {
@@ -96,12 +104,29 @@ fn test_rtos_trace() {
             }
             sys::PSF_EVENT_TASK_ACTIVATE => activations.push(names[&event.word(0)].clone()),
             sys::PSF_EVENT_TASK_DELETE => deleted.push(names[&event.word(0)].clone()),
+            code @ (sys::PSF_EVENT_ISR_BEGIN | sys::PSF_EVENT_ISR_RESUME) => isr_codes.push(code),
             _ => {}
         }
     }
     assert_eq!(
         activations,
-        ["app", "scheduler", "worker", "IDLE", "task 0x00000001"]
+        [
+            "app",
+            "scheduler",
+            "worker",
+            "scheduler",
+            "worker",
+            "IDLE",
+            "task 0x00000001"
+        ]
+    );
+    assert_eq!(
+        isr_codes,
+        [
+            sys::PSF_EVENT_ISR_BEGIN,
+            sys::PSF_EVENT_ISR_BEGIN,
+            sys::PSF_EVENT_ISR_RESUME
+        ]
     );
     assert_eq!(deleted, ["worker"]);
 }

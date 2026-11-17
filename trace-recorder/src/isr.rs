@@ -103,7 +103,7 @@ impl Drop for IsrGuard {
     fn drop(&mut self) {
         if self.core >= 0 {
             // SAFETY: The ISR started on `core`; the shim only ends it there.
-            unsafe { sys::trc_rs_isr_end(self.core) }
+            unsafe { sys::trc_rs_isr_end(self.core, 0) };
         }
     }
 }

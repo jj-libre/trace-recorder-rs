@@ -236,20 +236,32 @@ int32_t trc_rs_isr_begin(TraceISRHandle_t isr)
 #endif
 }
 
-void trc_rs_isr_end(int32_t core)
+/* Returns whether the outermost ISR ended with a task switch pending. */
+uint32_t trc_rs_isr_end(int32_t core, uint32_t switch_pending)
 {
 #if (TRC_USE_TRACEALYZER_RECORDER == 1)
+	uint32_t to_scheduler = 0u;
+	TraceISRCoreData_t* data;
 	TRACE_ALLOC_CRITICAL_SECTION();
 
-	/* Upstream ends on the current core, whose nesting may not match. */
+	/* Upstream ends on the current core, whose nesting may not match, and
+	 * writes outside its ISR stack once more ISRs ended than began. */
 	TRACE_ENTER_CRITICAL_SECTION();
-	if (core == (int32_t)TRC_CFG_GET_CURRENT_CORE())
+	if ((core == (int32_t)TRC_CFG_GET_CURRENT_CORE()) && (pxTraceISRData->cores[core].stackIndex >= 0))
 	{
-		(void)xTraceISREnd(0);
+		data = &pxTraceISRData->cores[core];
+		/* Upstream only tracks pending switches while it traces ISRs. */
+		data->isPendingContextSwitch |= (switch_pending != 0u) ? 1u : 0u;
+		(void)xTraceISREnd((TraceBaseType_t)(switch_pending != 0u));
+		to_scheduler = ((data->stackIndex < 0) && (data->isPendingContextSwitch != 0u)) ? 1u : 0u;
 	}
 	TRACE_EXIT_CRITICAL_SECTION();
+
+	return to_scheduler;
 #else
 	(void)core;
+	(void)switch_pending;
+	return 0u;
 #endif
 }
 

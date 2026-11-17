@@ -11,8 +11,9 @@
 //! first seen; each uses an entry slot.
 //!
 //! Not supported: starting and stopping tracing, which the
-//! [`Recorder`](crate::Recorder) and the host control, ISRs, executors or
-//! nested schedulers, the end of a ready state, and markers.
+//! [`Recorder`](crate::Recorder) and the host control, telling ISRs apart
+//! (they share one), executors or nested schedulers, the end of a ready state,
+//! and markers.
 
 use core::cell::RefCell;
 use core::ptr;
@@ -50,6 +51,11 @@ struct State {
     schedulers: [Task; CORES],
     /// The context that runs while no task is ready, per core.
     idles: [Task; CORES],
+    /// The ISR all ISRs are recorded as.
+    isr: sys::TraceISRHandle_t,
+    /// Per core, the entered ISRs that didn't begin on the recorder because
+    /// they nest too deeply.
+    skipped_isrs: [usize; CORES],
     error: Option<&'static str>,
 }
 
@@ -57,7 +63,7 @@ struct State {
 // the whole program, and are only used inside the critical section.
 unsafe impl Send for State {}
 
-/// Creates the adapter's tasks and enables the hooks. Called by
+/// Creates the adapter's tasks and ISR and enables the hooks. Called by
 /// [`init`](crate::init) once the recorder is initialized.
 pub(crate) fn initialize() -> Result<(), crate::Error> {
     let name = "IDLE";
@@ -70,11 +76,19 @@ pub(crate) fn initialize() -> Result<(), crate::Error> {
     // SAFETY: The recorder is initialized and `name` is valid for reads of
     // `name.len()` bytes.
     crate::recorder::check(unsafe { sys::trc_rs_idle_register(name.as_ptr().cast(), name.len()) })?;
+    let name = "ISR";
+    let mut isr = ptr::null_mut();
+    // SAFETY: As above, and `isr` is valid for writes.
+    crate::recorder::check(unsafe {
+        sys::trc_rs_isr_register(name.as_ptr().cast(), name.len(), 0, &mut isr)
+    })?;
 
     let state = State {
         tasks: [const { None }; TASKS],
         schedulers: schedulers.map(|scheduler| scheduler.unwrap()),
         idles: idles.map(|idle| idle.unwrap()),
+        isr,
+        skipped_isrs: [0; CORES],
         error: None,
     };
     critical_section::with(|cs| STATE.replace(cs, Some(state)));
@@ -220,11 +234,22 @@ impl RtosTrace for Adapter {
         with_state(|state| state.idles[core()].switch_in());
     }
 
-    fn isr_enter() {}
+    fn isr_enter() {
+        with_state(|state| {
+            // SAFETY: The handle comes from `trc_rs_isr_register`.
+            if unsafe { sys::trc_rs_isr_begin(state.isr) } < 0 {
+                state.skipped_isrs[core()] += 1;
+            }
+        });
+    }
 
-    fn isr_exit() {}
+    fn isr_exit() {
+        exit_isr(false);
+    }
 
-    fn isr_exit_to_scheduler() {}
+    fn isr_exit_to_scheduler() {
+        exit_isr(true);
+    }
 
     fn name_marker(_id: u32, _name: &'static str) {}
 
@@ -233,4 +258,22 @@ impl RtosTrace for Adapter {
     fn marker_begin(_id: u32) {}
 
     fn marker_end(_id: u32) {}
+}
+
+fn exit_isr(switch_pending: bool) {
+    with_state(|state| {
+        let core = core();
+        let skipped = &mut state.skipped_isrs[core];
+        match skipped.checked_sub(1) {
+            Some(rest) => *skipped = rest,
+            None => {
+                // SAFETY: Ends nothing if no ISR began on this core.
+                let to_scheduler =
+                    unsafe { sys::trc_rs_isr_end(core as i32, u32::from(switch_pending)) };
+                if to_scheduler != 0 {
+                    state.schedulers[core].switch_in();
+                }
+            }
+        }
+    });
 }

@@ -42,7 +42,7 @@ void trc_rs_counter_set(TraceCounterHandle_t counter, int32_t value);
 int32_t trc_rs_counter_get(TraceCounterHandle_t counter);
 traceResult trc_rs_isr_register(const char* name, size_t length, uint32_t priority, TraceISRHandle_t* isr);
 int32_t trc_rs_isr_begin(TraceISRHandle_t isr);
-void trc_rs_isr_end(int32_t core);
+uint32_t trc_rs_isr_end(int32_t core, uint32_t switch_pending);
 traceResult trc_rs_interval_channel_set_create(const char* name, size_t length, TraceIntervalChannelSetHandle_t* set);
 traceResult trc_rs_interval_channel_create(TraceIntervalChannelSetHandle_t set, const char* name, size_t length, TraceIntervalChannelHandle_t* channel);
 TraceIntervalInstanceHandle_t trc_rs_interval_start(TraceIntervalChannelHandle_t channel, uint32_t value);
