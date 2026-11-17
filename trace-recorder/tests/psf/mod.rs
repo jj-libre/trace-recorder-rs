@@ -4,6 +4,8 @@
 //! header, the timestamp info, the entry table, and the event records. Panics
 //! on anything it doesn't understand.
 
+#![allow(dead_code, reason = "each test checks only some of it")]
+
 const PSF_MAGIC: u32 = 0x5053_4600;
 const FORMAT_VERSION: u16 = 0x000E;
 const OPTION_64_BIT: u32 = 1 << 3;

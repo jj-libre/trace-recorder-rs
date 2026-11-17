@@ -429,3 +429,79 @@ void trc_rs_task_switch(TraceTaskHandle_t task)
 	(void)task;
 #endif
 }
+
+traceResult trc_rs_task_create(const char* name, size_t length, uint32_t priority, TraceTaskHandle_t* task)
+{
+	*task = 0;
+#if (TRC_USE_TRACEALYZER_RECORDER == 1)
+	TraceUnsignedBaseType_t buffer[TRC_RS_STRING_WORDS(TRC_RS_NAME_MAX_LENGTH)];
+
+	_copy_string(buffer, sizeof(buffer), name, length);
+
+	/* Without an ID, upstream uses the entry's address. xTraceTaskRegister
+	 * rejects that. */
+	return xTraceObjectRegister(PSF_EVENT_TASK_CREATE, 0, (const char*)buffer, (TraceUnsignedBaseType_t)priority, (TraceObjectHandle_t*)task);
+#else
+	(void)name;
+	(void)length;
+	(void)priority;
+	return TRC_SUCCESS;
+#endif
+}
+
+void trc_rs_task_set_info(TraceTaskHandle_t task, const char* name, size_t length, uint32_t priority)
+{
+#if (TRC_USE_TRACEALYZER_RECORDER == 1)
+	TraceUnsignedBaseType_t buffer[TRC_RS_STRING_WORDS(TRC_RS_NAME_MAX_LENGTH)];
+	TRACE_ALLOC_CRITICAL_SECTION();
+
+	_copy_string(buffer, sizeof(buffer), name, length);
+
+	TRACE_ENTER_CRITICAL_SECTION();
+	(void)xTraceObjectSetName((TraceObjectHandle_t)task, (const char*)buffer);
+	(void)xTraceTaskSetPriority(task, (TraceUnsignedBaseType_t)priority);
+	TRACE_EXIT_CRITICAL_SECTION();
+#else
+	(void)task;
+	(void)name;
+	(void)length;
+	(void)priority;
+#endif
+}
+
+traceResult trc_rs_idle_register(const char* name, size_t length)
+{
+#if (TRC_USE_TRACEALYZER_RECORDER == 1)
+	TraceUnsignedBaseType_t buffer[TRC_RS_STRING_WORDS(TRC_ENTRY_TABLE_SLOT_SYMBOL_SIZE)];
+	TraceEntryHandle_t entry;
+	traceResult result;
+	TRACE_ALLOC_CRITICAL_SECTION();
+
+	_copy_string(buffer, sizeof(buffer), name, length);
+
+	/* Marks tasks with this name as idle, as the FreeRTOS port does. */
+	TRACE_ENTER_CRITICAL_SECTION();
+	result = xTraceEntryCreate(&entry);
+	if (result == TRC_SUCCESS)
+	{
+		(void)xTraceEntrySetSymbol(entry, (const char*)buffer, (uint32_t)strlen((const char*)buffer));
+		(void)xTraceEntrySetOptions(entry, TRC_ENTRY_OPTION_IDLE_NAME);
+	}
+	TRACE_EXIT_CRITICAL_SECTION();
+
+	return result;
+#else
+	(void)name;
+	(void)length;
+	return TRC_SUCCESS;
+#endif
+}
+
+uint32_t trc_rs_current_core(void)
+{
+#if (TRC_USE_TRACEALYZER_RECORDER == 1)
+	return (uint32_t)TRC_CFG_GET_CURRENT_CORE();
+#else
+	return 0u;
+#endif
+}

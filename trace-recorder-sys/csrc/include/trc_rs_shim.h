@@ -51,6 +51,10 @@ traceResult trc_rs_task_register(void* id, const char* name, size_t length, uint
 void trc_rs_task_unregister(TraceTaskHandle_t task);
 void trc_rs_task_ready(TraceTaskHandle_t task);
 void trc_rs_task_switch(TraceTaskHandle_t task);
+traceResult trc_rs_task_create(const char* name, size_t length, uint32_t priority, TraceTaskHandle_t* task);
+void trc_rs_task_set_info(TraceTaskHandle_t task, const char* name, size_t length, uint32_t priority);
+traceResult trc_rs_idle_register(const char* name, size_t length);
+uint32_t trc_rs_current_core(void);
 
 #ifdef __cplusplus
 }

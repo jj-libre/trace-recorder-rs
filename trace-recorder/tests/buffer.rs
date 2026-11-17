@@ -2,7 +2,6 @@
 //! and restarts tracing while the buffer is full. Needs the recorder enabled,
 //! as in the default configuration.
 
-#[allow(dead_code, reason = "only the entries and events are checked")]
 mod psf;
 
 use std::sync::mpsc;

@@ -7,6 +7,8 @@ mod critical_section;
 pub mod interval;
 pub mod isr;
 mod recorder;
+#[cfg(feature = "rtos-trace")]
+pub mod rtos_trace;
 pub mod stream_port;
 pub mod task;
 pub mod timestamp;

@@ -47,7 +47,7 @@ impl Recorder {
 /// sensor.switch_in();
 /// ```
 #[derive(Debug)]
-pub struct Task(sys::TraceTaskHandle_t);
+pub struct Task(pub(crate) sys::TraceTaskHandle_t);
 
 // SAFETY: The handle is null or points into the recorder's entry table, which
 // lives for the whole program. It is only passed to the shim's task functions,

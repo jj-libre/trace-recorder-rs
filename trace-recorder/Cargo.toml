@@ -10,17 +10,24 @@ keywords.workspace = true
 
 [features]
 cortex-m-dwt = ["dep:cortex-m"]
+rtos-trace = ["dep:rtos-trace"]
 rtt = ["dep:rtt-target"]
 
 [dependencies]
 cortex-m = { version = "0.7", optional = true }
 critical-section = "1.2"
+rtos-trace = { version = "0.2", optional = true, default-features = false }
 rtt-target = { version = "0.6", optional = true }
 thiserror = { version = "2", default-features = false }
 trace-recorder-sys.workspace = true
 
 [dev-dependencies]
 critical-section = { version = "1.2", features = ["std"] }
+rtos-trace = "0.2"
 
 [lints]
 workspace = true
+
+[[test]]
+name = "rtos_trace"
+required-features = ["rtos-trace"]
