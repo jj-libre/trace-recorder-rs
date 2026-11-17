@@ -11,6 +11,21 @@
 #include <stdint.h>
 #include <trcRecorder.h>
 
+#if (TRC_USE_TRACEALYZER_RECORDER == 1)
+/* The most the recorder writes at once when tracing starts: the header, the
+ * timestamp info, the entry table, and the start event. */
+#define TRC_RS_START_DATA_SIZE \
+	(sizeof(TraceHeaderBuffer_t) + \
+	sizeof(TraceTimestampData_t) + \
+	3 * sizeof(TraceUnsignedBaseType_t) + \
+	(TRC_ENTRY_TABLE_SLOTS) * sizeof(TraceEntry_t) + \
+	sizeof(TraceEvent0_t) + (TRC_CFG_CORE_COUNT) * sizeof(TraceUnsignedBaseType_t))
+#define TRC_RS_USE_INTERNAL_BUFFER (TRC_USE_INTERNAL_BUFFER)
+#else
+#define TRC_RS_START_DATA_SIZE 0
+#define TRC_RS_USE_INTERNAL_BUFFER 0
+#endif
+
 #ifdef __cplusplus
 extern "C" {
 #endif

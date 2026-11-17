@@ -1,5 +1,6 @@
 //! Stream port that carries the trace to the host and its commands back.
 
+pub mod buffer;
 #[cfg(feature = "rtt")]
 pub mod rtt;
 
@@ -42,11 +43,12 @@ pub fn read_command(port: &impl StreamPort, buf: &mut [u8]) -> usize {
 /// # Safety
 ///
 /// [`write`](Self::write) is called inside the recorder's critical section,
-/// possibly from interrupt handlers. [`read`](Self::read) is called outside of
-/// it, when the recorder checks for host commands, so a `write` can interrupt
-/// it; state shared between the two must be synchronized.
+/// possibly from interrupt handlers, and so is [`begin`](Self::begin).
+/// [`read`](Self::read) is called outside of it, when the recorder checks for
+/// host commands, so a `write` can interrupt it; state shared between them must
+/// be synchronized.
 ///
-/// Neither method may panic, allocate, or call into the recorder, directly or
+/// No method may panic, allocate, or call into the recorder, directly or
 /// through traced code. They may only wait for something outside the program,
 /// such as a probe, which stalls the recorder meanwhile.
 pub unsafe trait StreamPort: Sync {
@@ -60,6 +62,10 @@ pub unsafe trait StreamPort: Sync {
     /// read, at most `buf.len()`, or `0` if nothing is pending. Commands may
     /// arrive in parts.
     fn read(&self, buf: &mut [u8]) -> usize;
+
+    /// Called when tracing starts, right before the recorder writes the trace
+    /// header. Does nothing by default.
+    fn begin(&self) {}
 }
 
 /// Installs a [`StreamPort`] for the recorder, given by the path of a static,
@@ -109,6 +115,11 @@ macro_rules! stream_port {
                 let buf =
                     unsafe { ::core::slice::from_raw_parts_mut(data.cast::<u8>(), size as usize) };
                 $crate::stream_port::read_command(__trc_rs_port(), buf) as u32
+            }
+
+            #[unsafe(no_mangle)]
+            extern "C" fn trc_rs_stream_port_begin() {
+                $crate::stream_port::StreamPort::begin(__trc_rs_port())
             }
         };
     };

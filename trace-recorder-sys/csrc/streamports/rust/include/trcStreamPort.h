@@ -19,6 +19,7 @@ extern "C" {
 
 bool trc_rs_stream_port_write(uint32_t core, const void* data, uint32_t size);
 uint32_t trc_rs_stream_port_read(void* data, uint32_t size);
+void trc_rs_stream_port_begin(void);
 
 typedef struct TraceStreamPortBuffer
 {
@@ -31,7 +32,7 @@ traceResult xTraceStreamPortReadData(void* pvData, uint32_t uiSize, int32_t* piB
 
 #define xTraceStreamPortOnEnable(uiStartOption) ((void)(uiStartOption), TRC_SUCCESS)
 #define xTraceStreamPortOnDisable() (TRC_SUCCESS)
-#define xTraceStreamPortOnTraceBegin() (TRC_SUCCESS)
+#define xTraceStreamPortOnTraceBegin() (trc_rs_stream_port_begin(), TRC_SUCCESS)
 #define xTraceStreamPortOnTraceEnd() (TRC_SUCCESS)
 
 #ifdef __cplusplus
