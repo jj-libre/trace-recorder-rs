@@ -1,7 +1,5 @@
 //! Intervals: spans of time on named channels, grouped into channel sets.
 
-use core::ptr;
-
 use crate::{Error, Recorder, sys};
 
 impl Recorder {
@@ -13,13 +11,14 @@ impl Recorder {
     ///
     /// Does nothing if the recorder is disabled.
     pub fn interval_channel_set(&self, name: &str) -> Result<ChannelSet, Error> {
-        let mut handle = ptr::null_mut();
-        // SAFETY: The recorder is initialized, `name` is valid for reads of
-        // `name.len()` bytes, and `handle` is valid for writes.
-        crate::recorder::check(unsafe {
-            sys::trc_rs_interval_channel_set_create(name.as_ptr().cast(), name.len(), &mut handle)
-        })?;
-        Ok(ChannelSet(handle))
+        crate::recorder::create(|handle| {
+            // SAFETY: The recorder is initialized, `name` is valid for reads of
+            // `name.len()` bytes, and `handle` is valid for writes.
+            unsafe {
+                sys::trc_rs_interval_channel_set_create(name.as_ptr().cast(), name.len(), handle)
+            }
+        })
+        .map(ChannelSet)
     }
 
     /// Creates an interval channel in `set`.
@@ -30,19 +29,15 @@ impl Recorder {
     ///
     /// Does nothing if the recorder is disabled.
     pub fn interval_channel(&self, set: &ChannelSet, name: &str) -> Result<Channel, Error> {
-        let mut handle = ptr::null_mut();
-        // SAFETY: The recorder is initialized, the set handle comes from
-        // `Recorder::interval_channel_set`, `name` is valid for reads of
-        // `name.len()` bytes, and `handle` is valid for writes.
-        crate::recorder::check(unsafe {
-            sys::trc_rs_interval_channel_create(
-                set.0,
-                name.as_ptr().cast(),
-                name.len(),
-                &mut handle,
-            )
-        })?;
-        Ok(Channel(handle))
+        crate::recorder::create(|handle| {
+            // SAFETY: The recorder is initialized, the set handle comes from
+            // `Recorder::interval_channel_set`, `name` is valid for reads of
+            // `name.len()` bytes, and `handle` is valid for writes.
+            unsafe {
+                sys::trc_rs_interval_channel_create(set.0, name.as_ptr().cast(), name.len(), handle)
+            }
+        })
+        .map(Channel)
     }
 }
 

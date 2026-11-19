@@ -128,3 +128,13 @@ pub(crate) fn check(result: sys::traceResult) -> Result<(), Error> {
         Err(Error::Failed)
     }
 }
+
+/// Creates a recorder object with `create`, which writes its handle, and
+/// returns the handle.
+pub(crate) fn create(
+    create: impl FnOnce(&mut sys::TraceHandleBaseType_t) -> sys::traceResult,
+) -> Result<sys::TraceHandleBaseType_t, Error> {
+    let mut handle = core::ptr::null_mut();
+    check(create(&mut handle))?;
+    Ok(handle)
+}

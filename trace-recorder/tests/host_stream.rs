@@ -38,7 +38,7 @@ struct VecStreamPort;
 // SAFETY: `STREAM` is only locked here and after the last event, so the lock
 // never blocks while the recorder holds its critical section.
 unsafe impl StreamPort for VecStreamPort {
-    fn write(&self, _core: u32, data: &[u8]) -> bool {
+    fn write(&self, data: &[u8]) -> bool {
         STREAM.lock().unwrap().extend_from_slice(data);
         true
     }

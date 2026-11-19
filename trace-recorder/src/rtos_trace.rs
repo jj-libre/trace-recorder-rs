@@ -16,7 +16,6 @@
 //! and markers.
 
 use core::cell::RefCell;
-use core::ptr;
 
 use critical_section::Mutex;
 use rtos_trace::{RtosTrace, TaskInfo};
@@ -77,10 +76,9 @@ pub(crate) fn initialize() -> Result<(), crate::Error> {
     // `name.len()` bytes.
     crate::recorder::check(unsafe { sys::trc_rs_idle_register(name.as_ptr().cast(), name.len()) })?;
     let name = "ISR";
-    let mut isr = ptr::null_mut();
-    // SAFETY: As above, and `isr` is valid for writes.
-    crate::recorder::check(unsafe {
-        sys::trc_rs_isr_register(name.as_ptr().cast(), name.len(), 0, &mut isr)
+    let isr = crate::recorder::create(|handle| {
+        // SAFETY: As above, and `handle` is valid for writes.
+        unsafe { sys::trc_rs_isr_register(name.as_ptr().cast(), name.len(), 0, handle) }
     })?;
 
     let state = State {
@@ -96,13 +94,12 @@ pub(crate) fn initialize() -> Result<(), crate::Error> {
 }
 
 fn create_task(name: &str, priority: u32) -> Result<Task, crate::Error> {
-    let mut handle = ptr::null_mut();
-    // SAFETY: The recorder is initialized, `name` is valid for reads of
-    // `name.len()` bytes, and `handle` is valid for writes.
-    crate::recorder::check(unsafe {
-        sys::trc_rs_task_create(name.as_ptr().cast(), name.len(), priority, &mut handle)
-    })?;
-    Ok(Task(handle))
+    crate::recorder::create(|handle| {
+        // SAFETY: The recorder is initialized, `name` is valid for reads of
+        // `name.len()` bytes, and `handle` is valid for writes.
+        unsafe { sys::trc_rs_task_create(name.as_ptr().cast(), name.len(), priority, handle) }
+    })
+    .map(Task)
 }
 
 /// Runs `f` with the state if the hooks are enabled.
@@ -131,16 +128,19 @@ impl State {
     /// Returns the task with `id`, registering it as `name` if it's new.
     fn task_or_new(&mut self, id: u32, name: &str, priority: u32) -> Option<&Task> {
         if self.task(id).is_none() {
-            let Some(slot) = self.tasks.iter_mut().find(|slot| slot.is_none()) else {
-                self.fail("Too many rtos-trace tasks");
-                return None;
-            };
-            match create_task(name, priority) {
-                Ok(task) => *slot = Some((id, task)),
-                Err(_) => {
-                    self.fail("Registering an rtos-trace task failed");
-                    return None;
+            // The recorder's entry table, which the adapter shares, fills up
+            // before this one.
+            let slot = self.tasks.iter_mut().find(|slot| slot.is_none());
+            let registered = slot.is_some_and(|slot| match create_task(name, priority) {
+                Ok(task) => {
+                    *slot = Some((id, task));
+                    true
                 }
+                Err(_) => false,
+            });
+            if !registered {
+                self.fail("Registering an rtos-trace task failed");
+                return None;
             }
         }
         self.task(id)
@@ -196,14 +196,12 @@ impl RtosTrace for Adapter {
 
     fn task_terminate(id: u32) {
         with_state(|state| {
-            if let Some(slot) = state
+            let slot = state
                 .tasks
                 .iter_mut()
-                .find(|slot| matches!(slot, Some((task_id, _)) if *task_id == id))
-            {
-                if let Some((_, task)) = slot.take() {
-                    task.unregister();
-                }
+                .find(|slot| matches!(slot, Some((task_id, _)) if *task_id == id));
+            if let Some((_, task)) = slot.and_then(Option::take) {
+                task.unregister();
             }
         });
     }
@@ -269,7 +267,7 @@ fn exit_isr(switch_pending: bool) {
             None => {
                 // SAFETY: Ends nothing if no ISR began on this core.
                 let to_scheduler =
-                    unsafe { sys::trc_rs_isr_end(core as i32, u32::from(switch_pending)) };
+                    unsafe { sys::trc_rs_isr_end(core as u32, u32::from(switch_pending)) };
                 if to_scheduler != 0 {
                     state.schedulers[core].switch_in();
                 }

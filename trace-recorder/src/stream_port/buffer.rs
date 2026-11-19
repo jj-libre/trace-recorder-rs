@@ -34,8 +34,7 @@ const COMMAND_CAPACITY: usize = 32;
 ///
 /// `N` has to be at least [`MIN_START_CAPACITY`]; smaller buffers don't
 /// compile. Events that don't fit are dropped. Needs
-/// `TRC_CFG_STREAM_PORT_USE_INTERNAL_BUFFER` 0, the default. Only supports a
-/// single core.
+/// `TRC_CFG_STREAM_PORT_USE_INTERNAL_BUFFER` 0, the default.
 ///
 /// The buffer is cleared every time tracing starts, so that the start data
 /// fits. Data drained before that may still reach the host after the new
@@ -108,7 +107,7 @@ impl<const N: usize> Default for Buffer<N> {
 // keeps their borrows exclusive. Nothing here blocks, allocates, or calls into
 // the recorder.
 unsafe impl<const N: usize> StreamPort for Buffer<N> {
-    fn write(&self, _core: u32, data: &[u8]) -> bool {
+    fn write(&self, data: &[u8]) -> bool {
         critical_section::with(|cs| {
             let mut trace = self.trace.borrow_ref_mut(cs);
             let fits = data.len() <= trace.free();

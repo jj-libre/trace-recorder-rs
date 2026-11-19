@@ -19,19 +19,20 @@ impl Recorder {
             if !isr.handle.load(Ordering::Relaxed).is_null() {
                 return Ok(());
             }
-            let mut handle = ptr::null_mut();
-            // SAFETY: The recorder is initialized, `isr.name` is valid for
-            // reads of `isr.name.len()` bytes, and `handle` is valid for writes.
-            crate::recorder::check(unsafe {
-                sys::trc_rs_isr_register(
-                    isr.name.as_ptr().cast(),
-                    isr.name.len(),
-                    isr.priority,
-                    &mut handle,
-                )
-            })?;
-            isr.handle.store(handle, Ordering::Release);
-            Ok(())
+            crate::recorder::create(|handle| {
+                // SAFETY: The recorder is initialized, `isr.name` is valid for
+                // reads of `isr.name.len()` bytes, and `handle` is valid for
+                // writes.
+                unsafe {
+                    sys::trc_rs_isr_register(
+                        isr.name.as_ptr().cast(),
+                        isr.name.len(),
+                        isr.priority,
+                        handle,
+                    )
+                }
+            })
+            .map(|handle| isr.handle.store(handle, Ordering::Release))
         })
     }
 }
@@ -78,10 +79,10 @@ impl Isr {
     pub fn enter(&self) -> IsrGuard {
         let handle = self.handle.load(Ordering::Acquire);
         let core = if handle.is_null() {
-            -1
+            None
         } else {
             // SAFETY: The handle comes from `Recorder::register_isr`.
-            unsafe { sys::trc_rs_isr_begin(handle) }
+            u32::try_from(unsafe { sys::trc_rs_isr_begin(handle) }).ok()
         };
         IsrGuard {
             core,
@@ -94,16 +95,16 @@ impl Isr {
 #[must_use = "the ISR ends when the guard is dropped"]
 #[derive(Debug)]
 pub struct IsrGuard {
-    /// The core the ISR started on, or `-1` if it didn't start.
-    core: i32,
+    /// The core the ISR started on, if it started.
+    core: Option<u32>,
     _not_send: PhantomData<*const ()>,
 }
 
 impl Drop for IsrGuard {
     fn drop(&mut self) {
-        if self.core >= 0 {
+        if let Some(core) = self.core {
             // SAFETY: The ISR started on `core`; the shim only ends it there.
-            unsafe { sys::trc_rs_isr_end(self.core, 0) };
+            unsafe { sys::trc_rs_isr_end(core, 0) };
         }
     }
 }

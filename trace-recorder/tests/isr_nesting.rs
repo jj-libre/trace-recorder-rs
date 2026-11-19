@@ -25,7 +25,7 @@ struct NullStreamPort;
 
 // SAFETY: `write` and `read` don't panic, block, or call into the recorder.
 unsafe impl StreamPort for NullStreamPort {
-    fn write(&self, _core: u32, _data: &[u8]) -> bool {
+    fn write(&self, _data: &[u8]) -> bool {
         true
     }
 

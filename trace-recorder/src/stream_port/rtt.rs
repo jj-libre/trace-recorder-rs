@@ -23,7 +23,7 @@ static CHANNELS: Mutex<RefCell<Option<(UpChannel, DownChannel)>>> = Mutex::new(R
 /// ```
 ///
 /// Needs the feature `rtt`. Tracealyzer expects the channels at index 1 by
-/// default. Only supports a single core.
+/// default.
 ///
 /// Every time tracing starts, the recorder writes the trace header and its
 /// entry table, retrying until the up channel takes them. With
@@ -52,7 +52,7 @@ impl Rtt {
 // RTT calls don't panic or call into the recorder. They only wait if a probe
 // switches the up channel to a blocking mode during a write.
 unsafe impl StreamPort for Rtt {
-    fn write(&self, _core: u32, data: &[u8]) -> bool {
+    fn write(&self, data: &[u8]) -> bool {
         critical_section::with(|cs| {
             CHANNELS.borrow_ref_mut(cs).as_mut().is_some_and(|(up, _)| {
                 // Only this mode writes all or nothing, and a probe may change it.

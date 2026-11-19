@@ -1,7 +1,5 @@
 //! User events, shown in Tracealyzer grouped by channel.
 
-use core::ptr;
-
 use crate::{Error, Recorder, sys};
 
 impl Recorder {
@@ -13,13 +11,14 @@ impl Recorder {
     ///
     /// Does nothing if user events are disabled.
     pub fn user_event_channel(&self, name: &str) -> Result<Channel, Error> {
-        let mut handle = ptr::null_mut();
-        // SAFETY: The recorder is initialized, `name` is valid for reads of
-        // `name.len()` bytes, and `handle` is valid for writes.
-        crate::recorder::check(unsafe {
-            sys::trc_rs_user_event_channel_register(name.as_ptr().cast(), name.len(), &mut handle)
-        })?;
-        Ok(Channel(handle))
+        crate::recorder::create(|handle| {
+            // SAFETY: The recorder is initialized, `name` is valid for reads of
+            // `name.len()` bytes, and `handle` is valid for writes.
+            unsafe {
+                sys::trc_rs_user_event_channel_register(name.as_ptr().cast(), name.len(), handle)
+            }
+        })
+        .map(Channel)
     }
 }
 

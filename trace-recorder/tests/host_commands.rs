@@ -31,7 +31,7 @@ struct HostStreamPort;
 // SAFETY: `PENDING` is never locked while the recorder holds its critical
 // section, and `write` and `read` don't panic or call into the recorder.
 unsafe impl StreamPort for HostStreamPort {
-    fn write(&self, _core: u32, data: &[u8]) -> bool {
+    fn write(&self, data: &[u8]) -> bool {
         WRITTEN.fetch_add(data.len(), Ordering::Relaxed);
         true
     }

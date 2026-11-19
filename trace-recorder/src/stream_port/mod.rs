@@ -5,6 +5,8 @@ pub mod buffer;
 pub mod rtt;
 
 use core::cell::Cell;
+use core::ffi::c_void;
+use core::slice;
 
 use critical_section::Mutex;
 
@@ -15,20 +17,41 @@ const COMMAND_SIZE: usize = 8;
 static COMMAND: Mutex<Cell<([u8; COMMAND_SIZE], usize)>> =
     Mutex::new(Cell::new(([0; COMMAND_SIZE], 0)));
 
-/// Reads from `port` until a whole host command arrived, because the recorder
-/// ignores partial ones, and copies it into `buf`. Returns its size then, and
-/// `0` otherwise.
+/// Passes `size` bytes at `data` from the recorder to `port`.
+///
+/// # Safety
+///
+/// `data` must be valid for reads of `size` bytes, unless `size` is 0.
 #[doc(hidden)]
-pub fn read_command(port: &impl StreamPort, buf: &mut [u8]) -> usize {
-    let Some(buf) = buf.get_mut(..COMMAND_SIZE) else {
+pub unsafe fn write(port: &impl StreamPort, data: *const c_void, size: u32) -> bool {
+    if size == 0 {
+        return true;
+    }
+    // SAFETY: Guaranteed by the caller.
+    let data = unsafe { slice::from_raw_parts(data.cast::<u8>(), size as usize) };
+    port.write(data)
+}
+
+/// Reads from `port` until a whole host command arrived, because the recorder
+/// ignores partial ones, and copies it to `data`. Returns its size then, and
+/// `0` otherwise or if `size` is too small for a command.
+///
+/// # Safety
+///
+/// `data` must be valid for writes of `size` bytes.
+#[doc(hidden)]
+pub unsafe fn read(port: &impl StreamPort, data: *mut c_void, size: u32) -> u32 {
+    if (size as usize) < COMMAND_SIZE {
         return 0;
-    };
+    }
+    // SAFETY: Guaranteed by the caller, and `size` is at least `COMMAND_SIZE`.
+    let buf = unsafe { &mut *data.cast::<[u8; COMMAND_SIZE]>() };
     let (mut command, mut len) = critical_section::with(|cs| COMMAND.borrow(cs).get());
-    len += port.read(&mut command[len..]).min(COMMAND_SIZE - len);
+    len += port.read(&mut command[len..]);
     let read = if len == COMMAND_SIZE {
-        buf.copy_from_slice(&command);
+        *buf = command;
         len = 0;
-        COMMAND_SIZE
+        COMMAND_SIZE as u32
     } else {
         0
     };
@@ -51,12 +74,13 @@ pub fn read_command(port: &impl StreamPort, buf: &mut [u8]) -> usize {
 /// No method may panic, allocate, or call into the recorder, directly or
 /// through traced code. They may only wait for something outside the program,
 /// such as a probe, which stalls the recorder meanwhile.
+///
+/// All cores write one combined stream. On multi-core targets, the installed
+/// `critical-section` implementation must exclude all cores.
 pub unsafe trait StreamPort: Sync {
     /// Writes `data` completely and returns `true`, or writes nothing and
     /// returns `false`. Partial writes corrupt the stream.
-    ///
-    /// `core` is the core the data belongs to.
-    fn write(&self, core: u32, data: &[u8]) -> bool;
+    fn write(&self, data: &[u8]) -> bool;
 
     /// Reads pending host commands into `buf` and returns the number of bytes
     /// read, at most `buf.len()`, or `0` if nothing is pending. Commands may
@@ -82,22 +106,19 @@ macro_rules! stream_port {
                 &$port
             }
 
+            /// All cores write one stream, so `core` is ignored.
+            ///
             /// # Safety
             ///
             /// `data` must be valid for reads of `size` bytes.
             #[unsafe(no_mangle)]
             unsafe extern "C" fn trc_rs_stream_port_write(
-                core: u32,
+                _core: u32,
                 data: *const ::core::ffi::c_void,
                 size: u32,
             ) -> bool {
-                if size == 0 {
-                    return true;
-                }
                 // SAFETY: The recorder passes a buffer valid for `size` bytes.
-                let data =
-                    unsafe { ::core::slice::from_raw_parts(data.cast::<u8>(), size as usize) };
-                $crate::stream_port::StreamPort::write(__trc_rs_port(), core, data)
+                unsafe { $crate::stream_port::write(__trc_rs_port(), data, size) }
             }
 
             /// # Safety
@@ -108,13 +129,8 @@ macro_rules! stream_port {
                 data: *mut ::core::ffi::c_void,
                 size: u32,
             ) -> u32 {
-                if size == 0 {
-                    return 0;
-                }
                 // SAFETY: The recorder passes a buffer valid for `size` bytes.
-                let buf =
-                    unsafe { ::core::slice::from_raw_parts_mut(data.cast::<u8>(), size as usize) };
-                $crate::stream_port::read_command(__trc_rs_port(), buf) as u32
+                unsafe { $crate::stream_port::read(__trc_rs_port(), data, size) }
             }
 
             #[unsafe(no_mangle)]

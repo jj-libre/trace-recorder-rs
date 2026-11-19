@@ -21,20 +21,21 @@ impl Recorder {
         name: &str,
         priority: u32,
     ) -> Result<Task, Error> {
-        let mut handle = ptr::null_mut();
-        // SAFETY: The recorder is initialized, `name` is valid for reads of
-        // `name.len()` bytes, and `handle` is valid for writes. The recorder
-        // never dereferences `id`.
-        crate::recorder::check(unsafe {
-            sys::trc_rs_task_register(
-                ptr::without_provenance_mut(id.get()),
-                name.as_ptr().cast(),
-                name.len(),
-                priority,
-                &mut handle,
-            )
-        })?;
-        Ok(Task(handle))
+        crate::recorder::create(|handle| {
+            // SAFETY: The recorder is initialized, `name` is valid for reads of
+            // `name.len()` bytes, and `handle` is valid for writes. The
+            // recorder never dereferences `id`.
+            unsafe {
+                sys::trc_rs_task_register(
+                    ptr::without_provenance_mut(id.get()),
+                    name.as_ptr().cast(),
+                    name.len(),
+                    priority,
+                    handle,
+                )
+            }
+        })
+        .map(Task)
     }
 }
 

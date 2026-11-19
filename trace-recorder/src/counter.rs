@@ -1,7 +1,6 @@
 //! Counters, plotted in Tracealyzer over time.
 
 use core::ops::{Bound, RangeBounds};
-use core::ptr;
 
 use crate::{Error, Recorder, sys};
 
@@ -39,20 +38,21 @@ impl Recorder {
         if !(lower..=upper).contains(&initial) {
             return Err(Error::InvalidLimits);
         }
-        let mut handle = ptr::null_mut();
-        // SAFETY: The recorder is initialized, `name` is valid for reads of
-        // `name.len()` bytes, and `handle` is valid for writes.
-        crate::recorder::check(unsafe {
-            sys::trc_rs_counter_create(
-                name.as_ptr().cast(),
-                name.len(),
-                initial,
-                lower,
-                upper,
-                &mut handle,
-            )
-        })?;
-        Ok(Counter(handle))
+        crate::recorder::create(|handle| {
+            // SAFETY: The recorder is initialized, `name` is valid for reads of
+            // `name.len()` bytes, and `handle` is valid for writes.
+            unsafe {
+                sys::trc_rs_counter_create(
+                    name.as_ptr().cast(),
+                    name.len(),
+                    initial,
+                    lower,
+                    upper,
+                    handle,
+                )
+            }
+        })
+        .map(Counter)
     }
 }
 
