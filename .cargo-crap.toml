@@ -1,0 +1,5 @@
+# Built only for the target.
+exclude = [
+  "src/timestamp/dwt.rs",
+  "src/stream_port/rtt.rs",
+]
