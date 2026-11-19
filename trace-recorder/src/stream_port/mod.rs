@@ -74,9 +74,6 @@ pub unsafe fn read(port: &impl StreamPort, data: *mut c_void, size: u32) -> u32 
 /// No method may panic, allocate, or call into the recorder, directly or
 /// through traced code. They may only wait for something outside the program,
 /// such as a probe, which stalls the recorder meanwhile.
-///
-/// All cores write one combined stream. On multi-core targets, the installed
-/// `critical-section` implementation must exclude all cores.
 pub unsafe trait StreamPort: Sync {
     /// Writes `data` completely and returns `true`, or writes nothing and
     /// returns `false`. Partial writes corrupt the stream.
@@ -106,14 +103,11 @@ macro_rules! stream_port {
                 &$port
             }
 
-            /// All cores write one stream, so `core` is ignored.
-            ///
             /// # Safety
             ///
             /// `data` must be valid for reads of `size` bytes.
             #[unsafe(no_mangle)]
             unsafe extern "C" fn trc_rs_stream_port_write(
-                _core: u32,
                 data: *const ::core::ffi::c_void,
                 size: u32,
             ) -> bool {

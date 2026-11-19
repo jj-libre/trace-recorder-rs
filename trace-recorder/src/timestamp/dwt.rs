@@ -23,10 +23,9 @@ static FREQUENCY_HZ: AtomicU32 = AtomicU32::new(0);
 /// assert!(Dwt::enable(clocks.sysclk().raw()));
 /// ```
 ///
-/// Needs the feature `cortex-m-dwt`. Each core has its own counter, so this
-/// only supports a single core. Nothing else may reset or stop the counter
-/// while tracing; for example, RTIC's DWT/SysTick monotonic resets it when it
-/// starts, so it has to start first.
+/// Needs the feature `cortex-m-dwt`. Nothing else may reset or stop the
+/// counter while tracing; for example, RTIC's DWT/SysTick monotonic resets it
+/// when it starts, so it has to start first.
 #[derive(Debug)]
 pub struct Dwt;
 

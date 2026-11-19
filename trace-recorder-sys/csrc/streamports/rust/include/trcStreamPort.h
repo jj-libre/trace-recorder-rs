@@ -13,17 +13,11 @@
 #include <trcTypes.h>
 #include <trcStreamPortConfig.h>
 
-/* All cores share one stream, which chunked transfers can cut mid-event. */
-#if ((TRC_CFG_CORE_COUNT) > 1) && ((TRC_CFG_STREAM_PORT_USE_INTERNAL_BUFFER) == 1) && \
-	((TRC_CFG_STREAM_PORT_INTERNAL_BUFFER_TRANSFER_MODE) == TRC_INTERNAL_EVENT_BUFFER_OPTION_TRANSFER_MODE_CHUNKED)
-#error "Chunked transfers of the internal buffer need a single core"
-#endif
-
 #ifdef __cplusplus
 extern "C" {
 #endif
 
-bool trc_rs_stream_port_write(uint32_t core, const void* data, uint32_t size);
+bool trc_rs_stream_port_write(const void* data, uint32_t size);
 uint32_t trc_rs_stream_port_read(void* data, uint32_t size);
 void trc_rs_stream_port_begin(void);
 

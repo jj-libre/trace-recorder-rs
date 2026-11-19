@@ -39,8 +39,8 @@ impl Recorder {
     /// Can only be called once, even if it fails. After it succeeds, the host
     /// starts and stops tracing through [`poll`](Self::poll).
     ///
-    /// Makes `main` the current task on every core, so call it before
-    /// switching to other tasks.
+    /// Makes `main` the current task, so call it before switching to other
+    /// tasks.
     pub fn enable(&mut self, start: Start) -> Result<(), Error> {
         if self.enabled {
             return Err(Error::AlreadyEnabled);

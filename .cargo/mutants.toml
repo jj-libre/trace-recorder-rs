@@ -9,8 +9,3 @@ exclude_globs = [
   "trace-recorder/src/timestamp/dwt.rs",
   "trace-recorder/src/stream_port/rtt.rs",
 ]
-
-exclude_re = [
-  # Equivalent with one core; needs tests with two cores.
-  "replace core -> usize with 0",
-]

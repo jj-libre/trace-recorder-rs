@@ -28,14 +28,15 @@
 #define TRC_UNSIGNED_BASE_TYPE uint64_t
 #endif
 
+#if (defined(TRC_CFG_CORE_COUNT) && ((TRC_CFG_CORE_COUNT) != 1)) || defined(TRC_CFG_GET_CURRENT_CORE)
+#error "Only single core is supported"
+#endif
+
 #ifndef TRC_CFG_CORE_COUNT
 #define TRC_CFG_CORE_COUNT 1
 #endif
 
-/* The index of the core that runs the caller. */
-#ifndef TRC_CFG_GET_CURRENT_CORE
 #define TRC_CFG_GET_CURRENT_CORE() 0
-#endif
 
 #ifndef TRC_CFG_INCLUDE_USER_EVENTS
 #define TRC_CFG_INCLUDE_USER_EVENTS 1

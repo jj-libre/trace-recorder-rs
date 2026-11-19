@@ -17,7 +17,8 @@
 //! The header is included before the default configuration headers under
 //! `csrc/`, which set every option it leaves out. Timestamps and critical
 //! sections come from Rust, so it must not define the hardware port macros of
-//! `trc_rs_port.h`.
+//! `trc_rs_port.h`. Only single core is supported, so it must not define
+//! `TRC_CFG_GET_CURRENT_CORE` or a `TRC_CFG_CORE_COUNT` other than 1.
 
 #![no_std]
 #![allow(

@@ -103,3 +103,21 @@ fn test_c_build_includes_header() {
 fn test_rejects_relative_path() {
     assert_fails_with(&build("trc_config.h"), "must be an absolute path");
 }
+
+#[test]
+fn test_rejects_multiple_cores() {
+    let path = header("cores.h", "#define TRC_CFG_CORE_COUNT 2\n");
+    assert_fails_with(
+        &build(path.to_str().unwrap()),
+        "Only single core is supported",
+    );
+}
+
+#[test]
+fn test_rejects_core_getter() {
+    let path = header("getter.h", "#define TRC_CFG_GET_CURRENT_CORE() 1\n");
+    assert_fails_with(
+        &build(path.to_str().unwrap()),
+        "Only single core is supported",
+    );
+}

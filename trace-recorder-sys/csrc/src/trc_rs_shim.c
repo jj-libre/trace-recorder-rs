@@ -215,41 +215,36 @@ traceResult trc_rs_isr_register(const char* name, size_t length, uint32_t priori
 #endif
 }
 
-int32_t trc_rs_isr_begin(TraceISRHandle_t isr)
+traceResult trc_rs_isr_begin(TraceISRHandle_t isr)
 {
 #if (TRC_USE_TRACEALYZER_RECORDER == 1)
-	int32_t core = -1;
+	traceResult result;
 	TRACE_ALLOC_CRITICAL_SECTION();
 
 	/* Upstream reports a nesting overflow outside its critical section. */
 	TRACE_ENTER_CRITICAL_SECTION();
-	if (xTraceISRBegin(isr) == TRC_SUCCESS)
-	{
-		core = (int32_t)TRC_CFG_GET_CURRENT_CORE();
-	}
+	result = xTraceISRBegin(isr);
 	TRACE_EXIT_CRITICAL_SECTION();
 
-	return core;
+	return result;
 #else
 	(void)isr;
-	return -1;
+	return TRC_FAIL;
 #endif
 }
 
 /* Returns whether the outermost ISR ended with a task switch pending. */
-uint32_t trc_rs_isr_end(uint32_t core, uint32_t switch_pending)
+uint32_t trc_rs_isr_end(uint32_t switch_pending)
 {
 #if (TRC_USE_TRACEALYZER_RECORDER == 1)
 	uint32_t to_scheduler = 0u;
-	TraceISRCoreData_t* data;
+	TraceISRCoreData_t* data = &pxTraceISRData->cores[0];
 	TRACE_ALLOC_CRITICAL_SECTION();
 
-	/* Upstream ends on the current core, whose nesting may not match, and
-	 * writes outside its ISR stack once more ISRs ended than began. */
+	/* Upstream writes outside its ISR stack once more ISRs ended than began. */
 	TRACE_ENTER_CRITICAL_SECTION();
-	if ((core == (uint32_t)TRC_CFG_GET_CURRENT_CORE()) && (pxTraceISRData->cores[core].stackIndex >= 0))
+	if (data->stackIndex >= 0)
 	{
-		data = &pxTraceISRData->cores[core];
 		/* Upstream only tracks pending switches while it traces ISRs. */
 		data->isPendingContextSwitch |= (switch_pending != 0u) ? 1u : 0u;
 		(void)xTraceISREnd((TraceBaseType_t)(switch_pending != 0u));
@@ -259,7 +254,6 @@ uint32_t trc_rs_isr_end(uint32_t core, uint32_t switch_pending)
 
 	return to_scheduler;
 #else
-	(void)core;
 	(void)switch_pending;
 	return 0u;
 #endif
@@ -386,7 +380,6 @@ void trc_rs_task_unregister(TraceTaskHandle_t task)
 	void* id = 0;
 	void* current = 0;
 	TraceUnsignedBaseType_t priority = 0;
-	uint32_t core;
 	TRACE_ALLOC_CRITICAL_SECTION();
 
 	TRACE_ENTER_CRITICAL_SECTION();
@@ -394,13 +387,10 @@ void trc_rs_task_unregister(TraceTaskHandle_t task)
 	(void)xTraceEntryGetState((TraceEntryHandle_t)task, TRC_RS_TASK_PRIORITY_STATE, &priority);
 	/* Upstream keeps the ID as the current task, so a new task with the same
 	 * ID wouldn't be switched to. */
-	for (core = 0u; core < (uint32_t)(TRC_CFG_CORE_COUNT); core++)
+	(void)xTraceTaskGetCurrent(&current);
+	if (current == id)
 	{
-		(void)xTraceTaskGetCurrentOnCore(core, &current);
-		if (current == id)
-		{
-			(void)xTraceTaskSetCurrentOnCore(core, TRC_RS_NO_TASK);
-		}
+		(void)xTraceTaskSetCurrent(TRC_RS_NO_TASK);
 	}
 	(void)xTraceTaskUnregister(task, priority);
 	TRACE_EXIT_CRITICAL_SECTION();
@@ -506,14 +496,5 @@ traceResult trc_rs_idle_register(const char* name, size_t length)
 	(void)name;
 	(void)length;
 	return TRC_SUCCESS;
-#endif
-}
-
-uint32_t trc_rs_current_core(void)
-{
-#if (TRC_USE_TRACEALYZER_RECORDER == 1)
-	return (uint32_t)TRC_CFG_GET_CURRENT_CORE();
-#else
-	return 0u;
 #endif
 }

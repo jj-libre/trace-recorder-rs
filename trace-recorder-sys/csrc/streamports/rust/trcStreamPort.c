@@ -10,7 +10,8 @@ traceResult xTraceStreamPortInitialize(TraceStreamPortBuffer_t* pxBuffer)
 /* All or nothing: a partial write would corrupt the stream framing. */
 traceResult xTraceStreamPortWriteData(void* pvData, uint32_t uiSize, uint32_t uiChannel, int32_t* piBytesWritten)
 {
-	if (trc_rs_stream_port_write(uiChannel, pvData, uiSize))
+	(void)uiChannel;
+	if (trc_rs_stream_port_write(pvData, uiSize))
 	{
 		*piBytesWritten = (int32_t)uiSize;
 		return TRC_SUCCESS;

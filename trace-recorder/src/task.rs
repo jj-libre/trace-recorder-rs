@@ -67,7 +67,7 @@ impl Task {
         unsafe { sys::trc_rs_task_ready(self.0) }
     }
 
-    /// Records that the task starts running on the current core.
+    /// Records that the task starts running.
     ///
     /// Can be called from interrupt handlers. The task becomes the current one
     /// even while tracing isn't running; the event is dropped then, or if
