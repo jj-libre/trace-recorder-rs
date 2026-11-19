@@ -42,3 +42,69 @@ unsafe extern "C" fn trc_rs_critical_section_release(raw: u64) {
     // SAFETY: `state` was returned by the matching `critical_section::acquire`.
     unsafe { ::critical_section::release(state) };
 }
+
+#[cfg(test)]
+mod tests {
+    extern crate std;
+
+    use std::sync::mpsc;
+    use std::thread;
+    use std::time::Duration;
+
+    use super::{trc_rs_critical_section_acquire, trc_rs_critical_section_release};
+
+    /// Long enough for another thread to enter a free critical section.
+    const TIMEOUT: Duration = Duration::from_secs(5);
+    /// Long enough to show that another thread can't enter.
+    const EXCLUDED: Duration = Duration::from_millis(100);
+
+    /// Spawns a thread that signals once it entered a critical section, and
+    /// returns once it's about to.
+    fn enter_on_other_thread() -> mpsc::Receiver<()> {
+        let (started, about_to_enter) = mpsc::channel();
+        let (entered, receiver) = mpsc::channel();
+        thread::spawn(move || {
+            started.send(()).unwrap();
+            critical_section::with(|_| entered.send(()).unwrap());
+        });
+        about_to_enter.recv().unwrap();
+        receiver
+    }
+
+    #[test]
+    fn test_critical_section_excludes_other_threads_until_released() {
+        let raw = trc_rs_critical_section_acquire();
+        let entered = enter_on_other_thread();
+        assert!(
+            entered.recv_timeout(EXCLUDED).is_err(),
+            "another thread entered the critical section"
+        );
+
+        // SAFETY: `raw` comes from the matching acquire.
+        unsafe { trc_rs_critical_section_release(raw) };
+        assert!(
+            entered.recv_timeout(TIMEOUT).is_ok(),
+            "the critical section is still held"
+        );
+    }
+
+    #[test]
+    fn test_nested_release_keeps_outer_critical_section() {
+        let entered = critical_section::with(|_| {
+            let raw = trc_rs_critical_section_acquire();
+            // SAFETY: `raw` comes from the matching acquire.
+            unsafe { trc_rs_critical_section_release(raw) };
+            let entered = enter_on_other_thread();
+            assert!(
+                entered.recv_timeout(EXCLUDED).is_err(),
+                "the nested release ended the outer critical section"
+            );
+            entered
+        });
+
+        assert!(
+            entered.recv_timeout(TIMEOUT).is_ok(),
+            "the outer critical section is still held"
+        );
+    }
+}

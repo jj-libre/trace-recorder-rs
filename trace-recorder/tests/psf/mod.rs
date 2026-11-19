@@ -6,11 +6,17 @@
 
 #![allow(dead_code, reason = "each test checks only some of it")]
 
+use std::collections::HashMap;
+
+use trace_recorder::sys;
+
+/// A print without format arguments.
+pub const PRINT: u32 = sys::PSF_EVENT_USER_EVENT + 1;
+
 const PSF_MAGIC: u32 = 0x5053_4600;
 const FORMAT_VERSION: u16 = 0x000E;
 const OPTION_64_BIT: u32 = 1 << 3;
 
-/// A decoded stream.
 pub struct Trace {
     pub header: Header,
     pub timestamp: TimestampInfo,
@@ -18,11 +24,77 @@ pub struct Trace {
     pub events: Vec<Event>,
 }
 
+impl Trace {
+    pub fn find_entry(&self, symbol: &str) -> Option<&Entry> {
+        self.entries.iter().find(|entry| entry.symbol == symbol)
+    }
+
+    pub fn entry(&self, symbol: &str) -> &Entry {
+        self.find_entry(symbol)
+            .unwrap_or_else(|| panic!("no entry named {symbol:?}"))
+    }
+
+    pub fn events(&self, codes: &[u32]) -> Vec<&Event> {
+        let events = self.events.iter();
+        events
+            .filter(|event| codes.contains(&u32::from(event.code)))
+            .collect()
+    }
+
+    pub fn scheduling<'a>(&'a self) -> Vec<Scheduling<'a>> {
+        let mut names: HashMap<u64, &str> = self
+            .entries
+            .iter()
+            .map(|entry| (entry.address, entry.symbol.as_str()))
+            .collect();
+        let mut scheduling = Vec::new();
+        for event in &self.events {
+            let kind: fn(&'a str) -> Scheduling<'a> = match u32::from(event.code) {
+                sys::PSF_EVENT_OBJ_NAME => {
+                    names.insert(event.word(0), event.string(1));
+                    continue;
+                }
+                sys::PSF_EVENT_DEFINE_ISR => {
+                    names.insert(event.word(0), event.string(2));
+                    continue;
+                }
+                sys::PSF_EVENT_TASK_READY => Scheduling::Ready,
+                sys::PSF_EVENT_TASK_ACTIVATE => Scheduling::Activate,
+                sys::PSF_EVENT_ISR_BEGIN => Scheduling::IsrBegin,
+                sys::PSF_EVENT_ISR_RESUME => Scheduling::IsrResume,
+                _ => continue,
+            };
+            let handle = event.word(0);
+            let name = names
+                .get(&handle)
+                .unwrap_or_else(|| panic!("no name for handle {handle:#x}"));
+            scheduling.push(kind(name));
+        }
+        scheduling
+    }
+
+    /// `value` as a parameter word, sign-extended to the word size.
+    pub fn word(&self, value: i32) -> u64 {
+        match self.header.word_size {
+            8 => value as i64 as u64,
+            _ => u64::from(value as u32),
+        }
+    }
+}
+
+/// A task or ISR event, with the task's or ISR's name.
+#[derive(Debug, PartialEq, Eq)]
+pub enum Scheduling<'a> {
+    Ready(&'a str),
+    Activate(&'a str),
+    IsrBegin(&'a str),
+    IsrResume(&'a str),
+}
+
 /// `TraceHeader_t`.
 pub struct Header {
     pub platform: u16,
     pub platform_cfg: String,
-    /// Size of `TraceUnsignedBaseType_t` in bytes.
     pub word_size: usize,
 }
 
@@ -32,7 +104,6 @@ pub struct TimestampInfo {
     pub frequency: u64,
 }
 
-/// A used slot of the entry table.
 pub struct Entry {
     pub address: u64,
     pub states: Vec<u64>,
@@ -40,7 +111,6 @@ pub struct Entry {
     pub symbol: String,
 }
 
-/// An event record.
 pub struct Event {
     pub code: u16,
     pub count: u16,
@@ -50,7 +120,6 @@ pub struct Event {
 }
 
 impl Event {
-    /// Parameter word `index`.
     pub fn word(&self, index: usize) -> u64 {
         let start = index * self.word_size;
         word(&self.params[start..start + self.word_size])
@@ -62,7 +131,6 @@ impl Event {
     }
 }
 
-/// Decodes a complete stream.
 pub fn decode(stream: &[u8]) -> Trace {
     let mut r = Reader {
         data: stream,

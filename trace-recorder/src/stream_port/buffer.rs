@@ -181,7 +181,13 @@ fn wrap<const N: usize>(index: usize) -> usize {
 
 #[cfg(test)]
 mod tests {
-    use super::Ring;
+    use super::{Buffer, MIN_START_CAPACITY, Ring};
+
+    #[test]
+    fn test_default_buffer_is_empty() {
+        let buffer = Buffer::<MIN_START_CAPACITY>::default();
+        assert_eq!(buffer.drain_into(&mut [0; 8]), 0);
+    }
 
     #[test]
     fn test_ring_wraps() {

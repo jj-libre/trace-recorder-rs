@@ -140,3 +140,41 @@ macro_rules! stream_port {
         };
     };
 }
+
+#[cfg(test)]
+mod tests {
+    use core::ptr;
+
+    use super::{COMMAND_SIZE, StreamPort, read, write};
+
+    /// A port that fails the test when used.
+    struct Unused;
+
+    // SAFETY: Its methods are never called.
+    unsafe impl StreamPort for Unused {
+        fn write(&self, _data: &[u8]) -> bool {
+            panic!("wrote to the port");
+        }
+
+        fn read(&self, _buf: &mut [u8]) -> usize {
+            panic!("read from the port");
+        }
+    }
+
+    #[test]
+    fn test_empty_write_succeeds_without_data() {
+        // SAFETY: `size` is 0.
+        assert!(unsafe { write(&Unused, ptr::null(), 0) });
+    }
+
+    #[test]
+    fn test_read_into_buffer_smaller_than_command_reads_nothing() {
+        let mut buf = [0xAA; COMMAND_SIZE - 1];
+
+        // SAFETY: `buf` is valid for writes of its length.
+        let read = unsafe { read(&Unused, buf.as_mut_ptr().cast(), buf.len() as u32) };
+
+        assert_eq!(read, 0);
+        assert_eq!(buf, [0xAA; COMMAND_SIZE - 1]);
+    }
+}
