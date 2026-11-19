@@ -5,9 +5,20 @@ links = "tracerecorder"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
-license.workspace = true
+license = "Apache-2.0"
 categories.workspace = true
 keywords.workspace = true
+include = [
+  "/build.rs",
+  "/src/",
+  "/csrc/",
+  "/LICENSE-APACHE",
+  "/vendor/TraceRecorderSource/LICENSE.md",
+  "/vendor/TraceRecorderSource/*.c",
+  "/vendor/TraceRecorderSource/include/",
+  "/vendor/TraceRecorderSource/kernelports/BareMetal/trcKernelPort.c",
+  "/vendor/TraceRecorderSource/kernelports/BareMetal/include/",
+]
 
 [lib]
 doctest = false
