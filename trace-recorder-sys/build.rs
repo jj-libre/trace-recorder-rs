@@ -2,7 +2,7 @@
 
 use std::env;
 use std::path::{Path, PathBuf};
-use std::process::{self, Command};
+use std::process;
 
 /// Names the user's configuration header.
 const CONFIG_VAR: &str = "TRACE_RECORDER_CONFIG";
@@ -73,10 +73,13 @@ fn main() {
     if let Some(header) = &config_header {
         build.define("TRC_RS_CONFIG_HEADER", header.as_str());
     }
-    let compiler = build.get_compiler();
     build.compile("tracerecorder");
 
-    let mut bindgen = bindgen::Builder::default()
+    // The host's system headers don't fit other targets, and clang's own
+    // headers cover what the recorder includes.
+    let cross = env::var_os("TARGET") != env::var_os("HOST");
+
+    bindgen::Builder::default()
         .header(csrc.join("include").join("wrapper.h").to_string_lossy())
         .clang_args(
             include_dirs
@@ -98,16 +101,8 @@ fn main() {
         .allowlist_file(".*trc_rs_shim.h")
         .allowlist_type("Trace.*|traceResult")
         .allowlist_var("TRC_.*|TRACE_KERNEL_VERSION|PSF_EVENT_.*")
-        .parse_callbacks(Box::new(bindgen::CargoCallbacks::new()));
-
-    if let Some(sysroot) = gnu_sysroot(&compiler) {
-        bindgen = bindgen.clang_args([
-            format!("--sysroot={}", sysroot.display()),
-            format!("-isystem{}", sysroot.join("include").display()),
-        ]);
-    }
-
-    bindgen
+        .parse_callbacks(Box::new(bindgen::CargoCallbacks::new()))
+        .detect_include_paths(!cross)
         .generate()
         .expect("failed to generate TraceRecorder bindings")
         .write_to_file(out_dir.join("bindings.rs"))
@@ -122,21 +117,6 @@ fn c_files(dir: &Path) -> Vec<PathBuf> {
         .collect();
     files.sort();
     files
-}
-
-/// The sysroot of a GNU cross compiler, so that clang (bindgen) finds the
-/// same libc headers as the C build.
-fn gnu_sysroot(compiler: &cc::Tool) -> Option<PathBuf> {
-    if !compiler.is_like_gnu() {
-        return None;
-    }
-    let output = Command::new(compiler.path())
-        .arg("-print-sysroot")
-        .output()
-        .ok()?;
-    let sysroot = String::from_utf8(output.stdout).ok()?;
-    let sysroot = sysroot.trim();
-    (!sysroot.is_empty()).then(|| PathBuf::from(sysroot))
 }
 
 fn fail(message: &str) -> ! {
