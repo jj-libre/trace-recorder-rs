@@ -16,6 +16,19 @@ env:
   CARGO_TERM_COLOR: always
 
 jobs:
+  commits:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cocogitto
+      - name: Check commits after the initial commit
+        run: cog check --ignore-merge-commits d5ec8a6..HEAD
+
   fmt:
     runs-on: ubuntu-latest
     timeout-minutes: 10
