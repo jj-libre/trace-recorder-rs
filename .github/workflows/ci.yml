@@ -1,0 +1,49 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  fmt:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt
+      - run: cargo fmt --all --check
+      - run: cargo fmt --check
+        working-directory: examples/bare-metal/nucleo-g431rb
+      - run: cargo fmt --check
+        working-directory: examples/embassy/rtos-trace/nucleo-g431rb
+
+  clippy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: true
+      - run: >-
+          sudo apt-get update && sudo apt-get install -y --no-install-recommends
+          libclang-dev gcc-arm-none-eabi libnewlib-arm-none-eabi
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: thumbv7em-none-eabihf
+          components: clippy
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo clippy --workspace --all-targets --features rtt,rtos-trace -- -D warnings
+      - run: cargo clippy -p trace-recorder --target thumbv7em-none-eabihf --all-features -- -D warnings
