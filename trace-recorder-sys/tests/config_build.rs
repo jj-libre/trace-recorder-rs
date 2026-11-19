@@ -29,6 +29,15 @@ fn header(name: &str, content: &str) -> PathBuf {
 }
 
 #[track_caller]
+fn assert_succeeds(output: &Output) {
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+}
+
+#[track_caller]
 fn assert_fails_with(output: &Output, message: &str) {
     assert!(!output.status.success(), "the build succeeded");
     let stderr = String::from_utf8_lossy(&output.stderr);
@@ -70,11 +79,7 @@ fn test_header_sets_options() {
          #endif\n",
     );
     let output = build(path.to_str().unwrap());
-    assert!(
-        output.status.success(),
-        "{}",
-        String::from_utf8_lossy(&output.stderr)
-    );
+    assert_succeeds(&output);
     let bindings = bindings(&output);
     for constant in [
         "TRC_CFG_ENTRY_SLOTS: u32 = 16;",
@@ -97,6 +102,21 @@ fn test_c_build_includes_header() {
             .contains("failed to generate TraceRecorder bindings"),
         "only bindgen saw the header"
     );
+}
+
+#[test]
+fn test_builds_with_recorder_disabled() {
+    let path = header("disabled.h", "#define TRC_CFG_USE_TRACEALYZER_RECORDER 0\n");
+    assert_succeeds(&build(path.to_str().unwrap()));
+}
+
+#[test]
+fn test_builds_without_isr_tracing() {
+    let path = header(
+        "no_isr_tracing.h",
+        "#define TRC_CFG_INCLUDE_ISR_TRACING 0\n",
+    );
+    assert_succeeds(&build(path.to_str().unwrap()));
 }
 
 #[test]

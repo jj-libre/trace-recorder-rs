@@ -53,6 +53,10 @@ pub struct Buffer<const N: usize> {
 }
 
 impl<const N: usize> Buffer<N> {
+    #[allow(
+        clippy::absurd_extreme_comparisons,
+        reason = "MIN_START_CAPACITY is 0 with the recorder disabled"
+    )]
     const VALID: () = {
         assert!(
             N >= MIN_START_CAPACITY,
