@@ -78,6 +78,21 @@ jobs:
       - run: cargo llvm-cov report -p trace-recorder --lcov --output-path lcov.info
       - run: cargo crap -p trace-recorder --lcov lcov.info --format markdown --fail-above >> "$GITHUB_STEP_SUMMARY"
 
+  mutation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: true
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libclang-dev
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-mutants,nextest
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo mutants
+
   examples:
     runs-on: ubuntu-latest
     timeout-minutes: 20
