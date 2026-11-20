@@ -2,9 +2,10 @@
 name = "trace-recorder-sys"
 description = "Raw FFI bindings to Percepio TraceRecorder"
 links = "tracerecorder"
-version.workspace = true
+version = "0.1.0"
 edition.workspace = true
 rust-version.workspace = true
+repository.workspace = true
 license = "Apache-2.0"
 categories.workspace = true
 keywords.workspace = true
