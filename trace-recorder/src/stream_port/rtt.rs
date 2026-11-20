@@ -14,8 +14,14 @@ static CHANNELS: Mutex<RefCell<Option<(UpChannel, DownChannel)>>> = Mutex::new(R
 ///
 /// ```ignore
 /// let channels = rtt_target::rtt_init! {
-///     up: { 1: { size: 2048, name: "TzData" } }
-///     down: { 1: { size: 32, name: "TzCtrl" } }
+///     up: {
+///         0: { size: 256, name: "Terminal" }
+///         1: { size: 2048, name: "TzData" }
+///     }
+///     down: {
+///         0: { size: 16, name: "Terminal" }
+///         1: { size: 32, name: "TzCtrl" }
+///     }
 /// };
 /// trace_recorder::stream_port::rtt::Rtt::init(channels.up.1, channels.down.1);
 ///
