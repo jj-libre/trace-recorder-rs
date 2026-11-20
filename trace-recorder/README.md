@@ -1,0 +1,115 @@
+# trace-recorder
+
+[![crates.io](https://img.shields.io/crates/v/trace-recorder.svg)](https://crates.io/crates/trace-recorder)
+[![docs.rs](https://docs.rs/trace-recorder/badge.svg)](https://docs.rs/trace-recorder)
+
+Safe `no_std` API for [Percepio TraceRecorder](https://github.com/percepio/TraceRecorderSource),
+which streams traces from bare-metal targets to Tracealyzer.
+
+## Usage
+
+```toml
+# Cargo.toml
+[dependencies]
+trace-recorder = { version = "0.1", features = ["cortex-m-dwt", "rtt"] }
+```
+
+```rust
+// src/main.rs
+use trace_recorder::Start;
+use trace_recorder::stream_port::rtt::Rtt;
+use trace_recorder::timestamp::dwt::Dwt;
+
+trace_recorder::timestamp_source!(Dwt);
+trace_recorder::stream_port!(Rtt);
+
+#[cortex_m_rt::entry]
+fn main() -> ! {
+    assert!(Dwt::enable(16_000_000));
+    let channels = rtt_target::rtt_init! {
+        up: {
+            0: { size: 256, name: "Terminal" }
+            1: { size: 2048, name: "TzData" }
+        }
+        down: {
+            0: { size: 16, name: "Terminal" }
+            1: { size: 32, name: "TzCtrl" }
+        }
+    };
+    Rtt::init(channels.up.1, channels.down.1);
+
+    let mut recorder = trace_recorder::init().unwrap();
+    let channel = recorder.user_event_channel("main").unwrap();
+    recorder.enable(Start::FromHost).unwrap();
+
+    loop {
+        channel.print("tick");
+        recorder.poll().unwrap();
+    }
+}
+```
+
+The application installs one timestamp source and one stream port, and
+provides a [`critical-section`](https://crates.io/crates/critical-section)
+implementation, e.g. `cortex-m`'s `critical-section-single-core`.
+
+## Tracing
+
+| Events | API | Cargo feature |
+| --- | --- | --- |
+| User events | `Recorder::user_event_channel` | |
+| Counters | `Recorder::counter` | |
+| Intervals | `Recorder::interval_channel` | |
+| Interrupts | `Recorder::register_isr` | |
+| Tasks | `Recorder::register_task` | |
+| Tasks, interrupts, and idle time from an RTOS | `rtos_trace::Adapter`, a backend for [`rtos-trace`](https://crates.io/crates/rtos-trace) | `rtos-trace` |
+
+## Timestamp sources
+
+| Source | Description | Cargo feature |
+| --- | --- | --- |
+| `timestamp::dwt::Dwt` | DWT cycle counter of Cortex-M3 and later | `cortex-m-dwt` |
+| Custom | Implement `TimestampSource` for a free-running 32-bit counter | |
+
+## Stream ports
+
+| Port | Description | Cargo feature |
+| --- | --- | --- |
+| `stream_port::rtt::Rtt` | RTT channels from `rtt-target`, read by a debug probe | `rtt` |
+| `stream_port::buffer::Buffer` | A buffer the application drains to any transport, such as a UART | |
+| Custom | Implement `StreamPort` | |
+
+## Configuration
+
+`TRACE_RECORDER_CONFIG` names a C header that sets TraceRecorder options:
+
+```toml
+# .cargo/config.toml
+[env]
+TRACE_RECORDER_CONFIG = { value = "trc_config.h", relative = true }
+```
+
+```c
+// trc_config.h
+#define TRC_CFG_ENTRY_SLOTS 16
+```
+
+See [`trace-recorder-sys`](https://docs.rs/trace-recorder-sys) for what it may
+set.
+
+## Requirements
+
+Building needs libclang for bindgen and a C compiler for the target, such as
+`arm-none-eabi-gcc` with newlib.
+
+## Limitations
+
+- Single core only.
+- Streaming only, no snapshot mode.
+- TraceRecorder's BareMetal kernel port only: tasks are reported by the
+  application or through `rtos-trace`.
+
+## License
+
+Licensed under either of [Apache License, Version 2.0](LICENSE-APACHE) or
+[MIT license](LICENSE-MIT) at your option.
