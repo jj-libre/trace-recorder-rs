@@ -18,7 +18,7 @@ fn main() -> ! {
 
     let mut recorder = trace_recorder::init().unwrap();
     let set = recorder.interval_channel_set("main").unwrap();
-    let work = recorder.interval_channel(&set, "work").unwrap();
+    let work = set.channel("work").unwrap();
     recorder.enable(Start::FromHost).unwrap();
 
     let mut count: u32 = 0;
