@@ -14,9 +14,9 @@ use stm32g4xx_hal::rcc::Config;
 use stm32g4xx_hal::serial::LowPowerConfig;
 use stm32g4xx_hal::stm32;
 use trace_recorder::Start;
-use trace_recorder::stream_port::buffer::Buffer;
+use trace_recorder::stream_port::buffer::StreamBuffer;
 
-static TRACE: Buffer<4096> = Buffer::new();
+static TRACE: StreamBuffer<4096> = StreamBuffer::new();
 
 trace_recorder::stream_port!(TRACE);
 

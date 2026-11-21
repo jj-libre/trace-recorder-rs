@@ -6,10 +6,10 @@ mod stream;
 
 use psf::Scheduling::{Activate, IsrBegin, IsrResume, Ready};
 use rtos_trace::{TaskInfo, trace};
-use trace_recorder::rtos_trace::Adapter;
+use trace_recorder::rtos_trace::RtosTraceAdapter;
 use trace_recorder::{Recorder, Start, sys};
 
-rtos_trace::global_trace! { Adapter }
+rtos_trace::global_trace! { RtosTraceAdapter }
 
 const TASK: u32 = 1;
 const TASK_NAME_FROM_ID: &str = "task 0x00000001";

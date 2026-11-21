@@ -1,12 +1,12 @@
-//! Streaming through a `Buffer` of the minimum capacity.
+//! Streaming through a `StreamBuffer` of the minimum capacity.
 
 mod common;
 mod psf;
 
-use trace_recorder::stream_port::buffer::{Buffer, MIN_START_CAPACITY};
+use trace_recorder::stream_port::buffer::{MIN_START_CAPACITY, StreamBuffer};
 use trace_recorder::{Recorder, Start, sys};
 
-static TRACE: Buffer<MIN_START_CAPACITY> = Buffer::new();
+static TRACE: StreamBuffer<MIN_START_CAPACITY> = StreamBuffer::new();
 
 trace_recorder::stream_port!(TRACE);
 

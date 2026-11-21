@@ -10,7 +10,7 @@ impl Recorder {
     /// names are truncated.
     ///
     /// Does nothing if the recorder is disabled.
-    pub fn interval_channel_set(&self, name: &str) -> Result<ChannelSet, Error> {
+    pub fn interval_channel_set(&self, name: &str) -> Result<IntervalChannelSet, Error> {
         crate::recorder::create(|handle| {
             // SAFETY: The recorder is initialized, `name` is valid for reads of
             // `name.len()` bytes, and `handle` is valid for writes.
@@ -18,23 +18,23 @@ impl Recorder {
                 sys::trc_rs_interval_channel_set_create(name.as_ptr().cast(), name.len(), handle)
             }
         })
-        .map(ChannelSet)
+        .map(IntervalChannelSet)
     }
 }
 
 /// A set of interval channels, returned by
 /// [`Recorder::interval_channel_set`].
 #[derive(Clone, Copy, Debug)]
-pub struct ChannelSet(sys::TraceIntervalChannelSetHandle_t);
+pub struct IntervalChannelSet(sys::TraceIntervalChannelSetHandle_t);
 
 // SAFETY: The handle is null or points into the recorder's entry table,
 // which lives for the whole program. It is only passed to `trc_rs_interval_channel_create`,
 // which runs inside the recorder's critical section.
-unsafe impl Send for ChannelSet {}
+unsafe impl Send for IntervalChannelSet {}
 // SAFETY: See `Send`.
-unsafe impl Sync for ChannelSet {}
+unsafe impl Sync for IntervalChannelSet {}
 
-impl ChannelSet {
+impl IntervalChannelSet {
     /// Creates an interval channel in this set.
     ///
     /// Each channel uses one slot of the recorder's entry table; this fails if
@@ -42,7 +42,7 @@ impl ChannelSet {
     /// long names are truncated.
     ///
     /// Does nothing if the recorder is disabled.
-    pub fn channel(&self, name: &str) -> Result<Channel, Error> {
+    pub fn channel(&self, name: &str) -> Result<IntervalChannel, Error> {
         crate::recorder::create(|handle| {
             // SAFETY: The recorder is initialized, because the set handle comes
             // from `Recorder::interval_channel_set`. `name` is valid for reads
@@ -56,23 +56,23 @@ impl ChannelSet {
                 )
             }
         })
-        .map(Channel)
+        .map(IntervalChannel)
     }
 }
 
-/// An interval channel, returned by [`ChannelSet::channel`].
+/// An interval channel, returned by [`IntervalChannelSet::channel`].
 #[derive(Clone, Copy, Debug)]
-pub struct Channel(sys::TraceIntervalChannelHandle_t);
+pub struct IntervalChannel(sys::TraceIntervalChannelHandle_t);
 
 // SAFETY: The handle is null or points into the recorder's entry table,
 // which lives for the whole program. It is only passed to `trc_rs_interval_start` and
 // `trc_rs_interval_stop`, which run inside the recorder's critical section.
-unsafe impl Send for Channel {}
+unsafe impl Send for IntervalChannel {}
 // SAFETY: See `Send`.
-unsafe impl Sync for Channel {}
+unsafe impl Sync for IntervalChannel {}
 
-impl Channel {
-    /// Starts an interval on this channel; it ends with [`Instance::stop`].
+impl IntervalChannel {
+    /// Starts an interval on this channel; it ends with [`Interval::stop`].
     ///
     /// `value` is recorded with the start and can tell instances apart. The
     /// trace identifies an instance by its start timestamp, so instances on
@@ -80,37 +80,37 @@ impl Channel {
     ///
     /// Can be called from interrupt handlers. The event is dropped if tracing
     /// isn't running or there's no room for it.
-    pub fn start(&self, value: u32) -> Instance {
-        // SAFETY: The handle comes from `ChannelSet::channel`.
+    pub fn start(&self, value: u32) -> Interval {
+        // SAFETY: The handle comes from `IntervalChannelSet::channel`.
         let id = unsafe { sys::trc_rs_interval_start(self.0, value) };
-        Instance {
+        Interval {
             channel: self.0,
             id,
         }
     }
 }
 
-/// A started interval, returned by [`Channel::start`].
+/// A started interval, returned by [`IntervalChannel::start`].
 ///
 /// Dropping it doesn't stop the interval.
 #[must_use = "the interval only ends with `stop`"]
 #[derive(Debug)]
-pub struct Instance {
+pub struct Interval {
     channel: sys::TraceIntervalChannelHandle_t,
     id: sys::TraceIntervalInstanceHandle_t,
 }
 
-// SAFETY: The channel handle is as in `Channel`; the id is only a value.
-unsafe impl Send for Instance {}
+// SAFETY: The channel handle is as in `IntervalChannel`; the id is only a value.
+unsafe impl Send for Interval {}
 
-impl Instance {
+impl Interval {
     /// Stops the interval, also from another context than the one that
     /// started it.
     ///
     /// Can be called from interrupt handlers. The event is dropped if tracing
     /// isn't running or there's no room for it.
     pub fn stop(self) {
-        // SAFETY: The channel handle comes from `ChannelSet::channel`.
+        // SAFETY: The channel handle comes from `IntervalChannelSet::channel`.
         unsafe { sys::trc_rs_interval_stop(self.channel, self.id) }
     }
 }
