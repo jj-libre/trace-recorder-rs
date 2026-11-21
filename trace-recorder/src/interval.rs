@@ -20,25 +20,6 @@ impl Recorder {
         })
         .map(ChannelSet)
     }
-
-    /// Creates an interval channel in `set`.
-    ///
-    /// Each channel uses one slot of the recorder's entry table; this fails if
-    /// the table is full. The name ends at its first NUL byte, if any, and
-    /// long names are truncated.
-    ///
-    /// Does nothing if the recorder is disabled.
-    pub fn interval_channel(&self, set: &ChannelSet, name: &str) -> Result<Channel, Error> {
-        crate::recorder::create(|handle| {
-            // SAFETY: The recorder is initialized, the set handle comes from
-            // `Recorder::interval_channel_set`, `name` is valid for reads of
-            // `name.len()` bytes, and `handle` is valid for writes.
-            unsafe {
-                sys::trc_rs_interval_channel_create(set.0, name.as_ptr().cast(), name.len(), handle)
-            }
-        })
-        .map(Channel)
-    }
 }
 
 /// A set of interval channels, returned by
@@ -53,7 +34,33 @@ unsafe impl Send for ChannelSet {}
 // SAFETY: See `Send`.
 unsafe impl Sync for ChannelSet {}
 
-/// An interval channel, returned by [`Recorder::interval_channel`].
+impl ChannelSet {
+    /// Creates an interval channel in this set.
+    ///
+    /// Each channel uses one slot of the recorder's entry table; this fails if
+    /// the table is full. The name ends at its first NUL byte, if any, and
+    /// long names are truncated.
+    ///
+    /// Does nothing if the recorder is disabled.
+    pub fn channel(&self, name: &str) -> Result<Channel, Error> {
+        crate::recorder::create(|handle| {
+            // SAFETY: The recorder is initialized, because the set handle comes
+            // from `Recorder::interval_channel_set`. `name` is valid for reads
+            // of `name.len()` bytes, and `handle` is valid for writes.
+            unsafe {
+                sys::trc_rs_interval_channel_create(
+                    self.0,
+                    name.as_ptr().cast(),
+                    name.len(),
+                    handle,
+                )
+            }
+        })
+        .map(Channel)
+    }
+}
+
+/// An interval channel, returned by [`ChannelSet::channel`].
 #[derive(Clone, Copy, Debug)]
 pub struct Channel(sys::TraceIntervalChannelHandle_t);
 
@@ -74,7 +81,7 @@ impl Channel {
     /// Can be called from interrupt handlers. The event is dropped if tracing
     /// isn't running or there's no room for it.
     pub fn start(&self, value: u32) -> Instance {
-        // SAFETY: The handle comes from `Recorder::interval_channel`.
+        // SAFETY: The handle comes from `ChannelSet::channel`.
         let id = unsafe { sys::trc_rs_interval_start(self.0, value) };
         Instance {
             channel: self.0,
@@ -103,7 +110,7 @@ impl Instance {
     /// Can be called from interrupt handlers. The event is dropped if tracing
     /// isn't running or there's no room for it.
     pub fn stop(self) {
-        // SAFETY: The channel handle comes from `Recorder::interval_channel`.
+        // SAFETY: The channel handle comes from `ChannelSet::channel`.
         unsafe { sys::trc_rs_interval_stop(self.channel, self.id) }
     }
 }
