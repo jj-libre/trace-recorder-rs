@@ -5,7 +5,7 @@ use core::ptr;
 
 use crate::{Recorder, sys};
 
-impl Recorder {
+impl<S> Recorder<S> {
     /// Registers a task with its name and priority, as shown in Tracealyzer.
     ///
     /// `id` identifies the task in the trace; use an address the task owns,

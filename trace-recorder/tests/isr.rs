@@ -15,10 +15,10 @@ static UART: Isr = Isr::new("uart", 5);
 
 #[test]
 fn test_isr_registered_before_enable_is_in_entry_table() {
-    let mut recorder = common::init();
+    let recorder = common::init();
     recorder.register_isr(&TIMER).unwrap();
 
-    recorder.enable(Start::Now).unwrap();
+    let _recorder = recorder.enable(Start::Now);
 
     let priority = stream::trace().entry("timer").states[0];
     assert_eq!(priority, 2);
@@ -26,8 +26,7 @@ fn test_isr_registered_before_enable_is_in_entry_table() {
 
 #[test]
 fn test_isr_registered_after_enable_is_defined() {
-    let mut recorder = common::init();
-    recorder.enable(Start::Now).unwrap();
+    let recorder = common::init().enable(Start::Now);
 
     recorder.register_isr(&UART).unwrap();
 
@@ -41,8 +40,7 @@ fn test_isr_registered_after_enable_is_defined() {
 
 #[test]
 fn test_isr_registered_after_enable_is_recorded() {
-    let mut recorder = common::init();
-    recorder.enable(Start::Now).unwrap();
+    let recorder = common::init().enable(Start::Now);
     recorder.register_isr(&UART).unwrap();
 
     drop(UART.enter());
@@ -54,9 +52,9 @@ fn test_isr_registered_after_enable_is_recorded() {
 
 #[test]
 fn test_registering_same_isr_twice_emits_no_second_definition() {
-    let mut recorder = common::init();
+    let recorder = common::init();
     recorder.register_isr(&TIMER).unwrap();
-    recorder.enable(Start::Now).unwrap();
+    let recorder = recorder.enable(Start::Now);
 
     recorder.register_isr(&TIMER).unwrap();
 
@@ -66,8 +64,7 @@ fn test_registering_same_isr_twice_emits_no_second_definition() {
 
 #[test]
 fn test_unregistered_isr_records_nothing() {
-    let mut recorder = common::init();
-    recorder.enable(Start::Now).unwrap();
+    let _recorder = common::init().enable(Start::Now);
     let written = stream::written();
 
     drop(TIMER.enter());
@@ -77,10 +74,10 @@ fn test_unregistered_isr_records_nothing() {
 
 #[test]
 fn test_nested_isr_resumes_outer_isr_then_task() {
-    let mut recorder = common::init();
+    let recorder = common::init();
     recorder.register_isr(&TIMER).unwrap();
     recorder.register_isr(&UART).unwrap();
-    recorder.enable(Start::Now).unwrap();
+    let _recorder = recorder.enable(Start::Now);
 
     {
         let _timer = TIMER.enter();
@@ -101,10 +98,9 @@ fn test_nested_isr_resumes_outer_isr_then_task() {
 const MAX_NESTING: usize = sys::TRC_CFG_MAX_ISR_NESTING as usize;
 
 fn start_with(isr: &Isr) -> Recorder {
-    let mut recorder = common::init();
+    let recorder = common::init();
     recorder.register_isr(isr).unwrap();
-    recorder.enable(Start::Now).unwrap();
-    recorder
+    recorder.enable(Start::Now)
 }
 
 fn enter_nested(isr: &Isr, count: usize) -> Vec<IsrGuard> {

@@ -16,9 +16,9 @@ fn main() -> ! {
     let mut delay = Delay::new(nucleo_g431rb::init(), CORE_CLOCK_HZ);
     nucleo_g431rb::init_rtt();
 
-    let mut recorder = trace_recorder::init().unwrap();
+    let recorder = trace_recorder::init().unwrap();
     let channel = recorder.user_event_channel("main").unwrap();
-    recorder.enable(Start::FromHost).unwrap();
+    let mut recorder = recorder.enable(Start::FromHost);
 
     loop {
         channel.print("tick");

@@ -32,20 +32,20 @@ fn assert_complete_start(data: &[u8]) {
 
 #[test]
 fn test_minimum_buffer_holds_complete_start_data() {
-    let mut recorder = common::init();
+    let recorder = common::init();
     common::fill_entry_table(&recorder);
 
-    recorder.enable(Start::Now).unwrap();
+    let _recorder = recorder.enable(Start::Now);
 
     assert_complete_start(&drain());
 }
 
 #[test]
 fn test_minimum_buffer_restarts_with_complete_start_data_when_full() {
-    let mut recorder = common::init();
+    let recorder = common::init();
     let channel = recorder.user_event_channel("main").unwrap();
     common::fill_entry_table(&recorder);
-    recorder.enable(Start::Now).unwrap();
+    let mut recorder = recorder.enable(Start::Now);
     drain();
 
     common::repeat(MIN_START_CAPACITY, || channel.print("fill"));

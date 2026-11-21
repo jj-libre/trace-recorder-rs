@@ -25,10 +25,10 @@ fn main() -> ! {
     let mut syst = nucleo_g431rb::init();
     nucleo_g431rb::init_rtt();
 
-    let mut recorder = trace_recorder::init().unwrap();
+    let recorder = trace_recorder::init().unwrap();
     let channel = recorder.user_event_channel("main").unwrap();
     recorder.register_isr(&SYSTICK).unwrap();
-    recorder.enable(Start::FromHost).unwrap();
+    let mut recorder = recorder.enable(Start::FromHost);
 
     // Every 10 ms.
     syst.set_clock_source(SystClkSource::Core);

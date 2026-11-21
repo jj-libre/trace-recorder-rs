@@ -9,9 +9,9 @@ use trace_recorder::{CreateError, Start, sys};
 
 #[test]
 fn test_print_references_channel_registered_before_enable() {
-    let mut recorder = common::init();
+    let recorder = common::init();
     let channel = recorder.user_event_channel("early").unwrap();
-    recorder.enable(Start::Now).unwrap();
+    let _recorder = recorder.enable(Start::Now);
 
     channel.print("hello");
 
@@ -25,8 +25,7 @@ fn test_print_references_channel_registered_before_enable() {
 
 #[test]
 fn test_print_references_channel_registered_after_enable() {
-    let mut recorder = common::init();
-    recorder.enable(Start::Now).unwrap();
+    let recorder = common::init().enable(Start::Now);
     let channel = recorder.user_event_channel("late").unwrap();
 
     channel.print("world");

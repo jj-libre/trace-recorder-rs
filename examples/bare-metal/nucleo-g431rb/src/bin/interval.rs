@@ -16,10 +16,10 @@ fn main() -> ! {
     let mut delay = Delay::new(nucleo_g431rb::init(), CORE_CLOCK_HZ);
     nucleo_g431rb::init_rtt();
 
-    let mut recorder = trace_recorder::init().unwrap();
+    let recorder = trace_recorder::init().unwrap();
     let set = recorder.interval_channel_set("main").unwrap();
     let work = set.channel("work").unwrap();
-    recorder.enable(Start::FromHost).unwrap();
+    let mut recorder = recorder.enable(Start::FromHost);
 
     let mut count: u32 = 0;
     loop {

@@ -8,10 +8,10 @@ use trace_recorder::{Start, sys};
 
 #[test]
 fn test_interval_channel_belongs_to_its_set() {
-    let mut recorder = common::init();
+    let recorder = common::init();
     let io = recorder.interval_channel_set("io").unwrap();
     io.channel("spi").unwrap();
-    recorder.enable(Start::Now).unwrap();
+    let _recorder = recorder.enable(Start::Now);
 
     let trace = stream::trace();
     let io = trace.entry("io");
@@ -23,10 +23,10 @@ fn test_interval_channel_belongs_to_its_set() {
 
 #[test]
 fn test_overlapping_instances_are_identified_by_their_start_time() {
-    let mut recorder = common::init();
+    let recorder = common::init();
     let io = recorder.interval_channel_set("io").unwrap();
     let spi = io.channel("spi").unwrap();
-    recorder.enable(Start::Now).unwrap();
+    let _recorder = recorder.enable(Start::Now);
 
     let first = spi.start(1);
     common::wait_for_next_tick();

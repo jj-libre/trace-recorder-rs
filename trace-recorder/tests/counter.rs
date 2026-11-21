@@ -11,11 +11,11 @@ use trace_recorder::{Start, sys};
 
 #[test]
 fn test_counter_entry_holds_initial_value_and_limits() {
-    let mut recorder = common::init();
+    let recorder = common::init();
     let limits = (Bound::Excluded(-11), Bound::Excluded(11));
     recorder.counter("bounded", -5, limits).unwrap();
     recorder.counter("unbounded", 0, ..).unwrap();
-    recorder.enable(Start::Now).unwrap();
+    let _recorder = recorder.enable(Start::Now);
 
     let trace = stream::trace();
     let bounded = trace.entry("bounded");
@@ -54,9 +54,9 @@ fn test_add_wraps_around_on_overflow() {
 
 #[test]
 fn test_set_records_change_with_value() {
-    let mut recorder = common::init();
+    let recorder = common::init();
     let level = recorder.counter("level", 0, -10..=10).unwrap();
-    recorder.enable(Start::Now).unwrap();
+    let _recorder = recorder.enable(Start::Now);
 
     level.set(-7);
 
@@ -75,9 +75,9 @@ fn test_set_records_change_with_value() {
 
 #[test]
 fn test_values_beyond_limits_are_recorded_as_exceeded() {
-    let mut recorder = common::init();
+    let recorder = common::init();
     let level = recorder.counter("level", 0, -10..=10).unwrap();
-    recorder.enable(Start::Now).unwrap();
+    let _recorder = recorder.enable(Start::Now);
 
     level.set(11);
     level.set(-11);
@@ -106,10 +106,10 @@ const LONG_NAME: &str = "counter with a forty character long name";
 
 #[test]
 fn test_long_name_is_truncated_in_entry_table() {
-    let mut recorder = common::init();
+    let recorder = common::init();
     recorder.counter(LONG_NAME, 0, ..).unwrap();
 
-    recorder.enable(Start::Now).unwrap();
+    let _recorder = recorder.enable(Start::Now);
 
     let symbol_length = sys::TRC_CFG_ENTRY_SYMBOL_MAX_LENGTH as usize;
     assert!(
@@ -121,9 +121,9 @@ fn test_long_name_is_truncated_in_entry_table() {
 
 #[test]
 fn test_long_name_is_warned_about_when_polled() {
-    let mut recorder = common::init();
+    let recorder = common::init();
     recorder.counter(LONG_NAME, 0, ..).unwrap();
-    recorder.enable(Start::Now).unwrap();
+    let mut recorder = recorder.enable(Start::Now);
 
     recorder.poll();
 

@@ -2,6 +2,7 @@
 
 use core::cell::Cell;
 use core::ffi::CStr;
+use core::marker::PhantomData;
 
 use critical_section::Mutex;
 
@@ -16,7 +17,7 @@ static INITIALIZED: Mutex<Cell<bool>> = Mutex::new(Cell::new(false));
 ///
 /// With `TRC_RECORDER_BUFFER_ALLOCATION_CUSTOM`, call `sys::xTraceSetBuffer`
 /// first; otherwise this fails.
-pub fn init() -> Result<Recorder, InitError> {
+pub fn init() -> Result<Recorder<Initialized>, InitError> {
     if critical_section::with(|cs| INITIALIZED.borrow(cs).replace(true)) {
         return Err(InitError::AlreadyInitialized);
     }
@@ -26,28 +27,37 @@ pub fn init() -> Result<Recorder, InitError> {
     }
     #[cfg(feature = "rtos-trace")]
     crate::rtos_trace::initialize().map_err(|_| InitError::Failed)?;
-    Ok(Recorder { enabled: false })
+    Ok(Recorder { state: PhantomData })
 }
 
-/// The initialized recorder. There is only one, returned by [`init`].
+/// The recorder. There is only one, returned by [`init`] and then enabled
+/// with [`enable`](Recorder::enable).
+///
+/// Objects can be created in both states; those created before tracing
+/// starts are part of the trace from its beginning.
 #[derive(Debug)]
-pub struct Recorder {
-    enabled: bool,
+pub struct Recorder<S = Enabled> {
+    state: PhantomData<S>,
 }
 
-impl Recorder {
-    /// Enables tracing.
+/// The state of a [`Recorder`] that is initialized but not enabled yet.
+#[derive(Debug)]
+pub struct Initialized;
+
+/// The state of an enabled [`Recorder`].
+#[derive(Debug)]
+pub struct Enabled;
+
+impl Recorder<Initialized> {
+    /// Enables tracing. Afterwards, the host starts and stops tracing through
+    /// [`poll`](Recorder::poll).
     ///
-    /// Fails only if it was already called. Afterwards, the host starts and
-    /// stops tracing through [`poll`](Self::poll).
-    ///
-    /// Makes `main` the current task, so call it before switching to other
-    /// tasks.
-    pub fn enable(&mut self, start: Start) -> Result<(), EnableError> {
-        if self.enabled {
-            return Err(EnableError::AlreadyEnabled);
-        }
-        self.enabled = true;
+    /// Registers the `main` task and makes it the current task, so call it
+    /// before switching to other tasks. `main` uses one slot of the entry
+    /// table; leave one free until then, otherwise the trace has no `main`
+    /// task.
+    #[must_use = "the host starts and stops tracing through the enabled recorder"]
+    pub fn enable(self, start: Start) -> Recorder<Enabled> {
         let start = match start {
             Start::Now => sys::TRC_START,
             Start::FromHost => sys::TRC_START_FROM_HOST,
@@ -58,9 +68,11 @@ impl Recorder {
         // Upstream fails only for an invalid start option or a failed stream
         // port read, and neither can happen here.
         debug_assert!(succeeded(result), "enabling the recorder failed");
-        Ok(())
+        Recorder { state: PhantomData }
     }
+}
 
+impl Recorder<Enabled> {
     /// Handles commands from the host, such as starting and stopping tracing.
     /// Call it regularly.
     pub fn poll(&mut self) {
@@ -79,7 +91,9 @@ impl Recorder {
         // SAFETY: The recorder is initialized.
         unsafe { sys::trc_rs_stop() }
     }
+}
 
+impl<S> Recorder<S> {
     /// Returns the error that the recorder reported, if any, and clears it.
     ///
     /// The recorder stops tracing on an error, such as nesting ISRs too
@@ -121,15 +135,6 @@ pub enum InitError {
     /// The recorder failed to initialize.
     #[error("the recorder failed to initialize")]
     Failed,
-}
-
-/// A failed [`Recorder::enable`] call.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, thiserror::Error)]
-#[non_exhaustive]
-pub enum EnableError {
-    /// [`Recorder::enable`] was already called.
-    #[error("the recorder is already enabled")]
-    AlreadyEnabled,
 }
 
 /// A failed call that creates or registers an object of the recorder.
