@@ -1,0 +1,66 @@
+//! State machines and their states.
+
+mod common;
+mod psf;
+mod stream;
+
+use trace_recorder::{Start, sys};
+
+#[test]
+fn test_state_belongs_to_its_machine() {
+    let mut recorder = common::init();
+    let motor = recorder.state_machine("motor").unwrap();
+    motor.state("idle").unwrap();
+    recorder.enable(Start::Now).unwrap();
+
+    let trace = stream::trace();
+    let motor = trace.entry("motor");
+    assert_ne!(motor.options & sys::TRC_ENTRY_OPTION_STATE_MACHINE, 0);
+    let idle = trace.entry("idle");
+    assert_ne!(idle.options & sys::TRC_ENTRY_OPTION_STATE_MACHINE_STATE, 0);
+    assert_eq!(idle.states[0], motor.address);
+}
+
+#[test]
+fn test_machine_starts_without_state() {
+    let mut recorder = common::init();
+    let motor = recorder.state_machine("motor").unwrap();
+    motor.state("idle").unwrap();
+
+    recorder.enable(Start::Now).unwrap();
+
+    assert_eq!(stream::trace().entry("motor").states[0], 0);
+}
+
+#[test]
+fn test_enter_records_state_change() {
+    let mut recorder = common::init();
+    let motor = recorder.state_machine("motor").unwrap();
+    let running = motor.state("running").unwrap();
+    recorder.enable(Start::Now).unwrap();
+
+    running.enter();
+
+    let trace = stream::trace();
+    let [change] = trace.events(&[sys::PSF_EVENT_STATEMACHINE_STATECHANGE])[..] else {
+        panic!("expected one state change");
+    };
+    assert_eq!(change.word(0), trace.entry("motor").address);
+    assert_eq!(change.word(1), trace.entry("running").address);
+}
+
+#[test]
+fn test_state_entered_before_tracing_is_current_when_it_starts() {
+    let mut recorder = common::init();
+    let motor = recorder.state_machine("motor").unwrap();
+    let running = motor.state("running").unwrap();
+
+    running.enter();
+    recorder.enable(Start::Now).unwrap();
+
+    let trace = stream::trace();
+    assert_eq!(
+        trace.entry("motor").states[0],
+        trace.entry("running").address
+    );
+}

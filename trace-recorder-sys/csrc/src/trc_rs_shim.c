@@ -335,6 +335,66 @@ void trc_rs_interval_stop(TraceIntervalChannelHandle_t channel, TraceIntervalIns
 #endif
 }
 
+traceResult trc_rs_state_machine_create(const char* name, size_t length, TraceStateMachineHandle_t* machine)
+{
+	*machine = 0;
+#if (TRC_USE_TRACEALYZER_RECORDER == 1)
+	TraceUnsignedBaseType_t buffer[TRC_RS_STRING_WORDS(TRC_RS_NAME_MAX_LENGTH)];
+	traceResult result;
+	TRACE_ALLOC_CRITICAL_SECTION();
+
+	_copy_string(buffer, sizeof(buffer), name, length);
+
+	TRACE_ENTER_CRITICAL_SECTION();
+	result = xTraceStateMachineCreate((const char*)buffer, machine);
+	TRACE_EXIT_CRITICAL_SECTION();
+
+	return result;
+#else
+	(void)name;
+	(void)length;
+	return TRC_SUCCESS;
+#endif
+}
+
+traceResult trc_rs_state_machine_state_create(TraceStateMachineHandle_t machine, const char* name, size_t length, TraceStateMachineStateHandle_t* state)
+{
+	*state = 0;
+#if (TRC_USE_TRACEALYZER_RECORDER == 1)
+	TraceUnsignedBaseType_t buffer[TRC_RS_STRING_WORDS(TRC_RS_NAME_MAX_LENGTH)];
+	traceResult result;
+	TRACE_ALLOC_CRITICAL_SECTION();
+
+	_copy_string(buffer, sizeof(buffer), name, length);
+
+	TRACE_ENTER_CRITICAL_SECTION();
+	result = xTraceStateMachineStateCreate(machine, (const char*)buffer, state);
+	TRACE_EXIT_CRITICAL_SECTION();
+
+	return result;
+#else
+	(void)machine;
+	(void)name;
+	(void)length;
+	return TRC_SUCCESS;
+#endif
+}
+
+void trc_rs_state_machine_set_state(TraceStateMachineHandle_t machine, TraceStateMachineStateHandle_t state)
+{
+#if (TRC_USE_TRACEALYZER_RECORDER == 1)
+	TRACE_ALLOC_CRITICAL_SECTION();
+
+	/* Upstream sets the state outside its critical section. */
+	TRACE_ENTER_CRITICAL_SECTION();
+	(void)xTraceStateMachineSetState(machine, state);
+	TRACE_EXIT_CRITICAL_SECTION();
+#else
+	(void)machine;
+	(void)state;
+#endif
+}
+
 #if (TRC_USE_TRACEALYZER_RECORDER == 1)
 
 /* Upstream's current task when there is none. */

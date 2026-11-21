@@ -60,6 +60,7 @@ implementation, e.g. `cortex-m`'s `critical-section-single-core`.
 | User events | `Recorder::user_event_channel` | |
 | Counters | `Recorder::counter` | |
 | Intervals | `Recorder::interval_channel_set`, `ChannelSet::channel` | |
+| State machines | `Recorder::state_machine`, `StateMachine::state` | |
 | Interrupts | `Recorder::register_isr` | |
 | Tasks | `Recorder::register_task` | |
 | Tasks, interrupts, and idle time from an RTOS | `rtos_trace::Adapter`, a backend for [`rtos-trace`](https://crates.io/crates/rtos-trace) | `rtos-trace` |
