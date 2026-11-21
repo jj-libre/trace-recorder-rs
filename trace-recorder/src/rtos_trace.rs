@@ -1,9 +1,9 @@
 //! A backend for [`rtos-trace`](rtos_trace), for RTOSes that report through it.
 //!
 //! ```ignore
-//! use trace_recorder::rtos_trace::Adapter;
+//! use trace_recorder::rtos_trace::RtosTraceAdapter;
 //!
-//! rtos_trace::global_trace! { Adapter }
+//! rtos_trace::global_trace! { RtosTraceAdapter }
 //! ```
 //!
 //! The hooks take effect once [`init`](crate::init) succeeded; earlier ones are
@@ -29,7 +29,7 @@ static STATE: Mutex<RefCell<Option<State>>> = Mutex::new(RefCell::new(None));
 
 /// The `rtos-trace` backend. Install it with `rtos_trace::global_trace!`.
 #[derive(Debug)]
-pub struct Adapter;
+pub struct RtosTraceAdapter;
 
 /// Returns the first error the adapter ran into, if any, and clears it.
 pub fn take_error() -> Option<&'static str> {
@@ -165,7 +165,7 @@ impl State {
     }
 }
 
-impl RtosTrace for Adapter {
+impl RtosTrace for RtosTraceAdapter {
     fn start() {}
 
     fn stop() {}

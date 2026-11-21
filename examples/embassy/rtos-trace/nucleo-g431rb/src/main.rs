@@ -17,10 +17,10 @@ use panic_halt as _;
 use rtos_trace::trace;
 use rtt_target::rtt_init;
 use static_cell::StaticCell;
-use trace_recorder::rtos_trace::Adapter;
+use trace_recorder::rtos_trace::RtosTraceAdapter;
 use trace_recorder::stream_port::rtt::Rtt;
 use trace_recorder::timestamp::dwt::Dwt;
-use trace_recorder::user_event::Channel;
+use trace_recorder::user_event::UserEventChannel;
 use trace_recorder::{Recorder, Start};
 
 /// Core clock with Embassy's default configuration (HSI16).
@@ -28,7 +28,7 @@ const CORE_CLOCK_HZ: u32 = 16_000_000;
 
 trace_recorder::timestamp_source!(Dwt);
 trace_recorder::stream_port!(Rtt);
-rtos_trace::global_trace! { Adapter }
+rtos_trace::global_trace! { RtosTraceAdapter }
 
 static EXECUTOR: StaticCell<Executor> = StaticCell::new();
 
@@ -79,7 +79,7 @@ async fn host(mut recorder: Recorder) {
 }
 
 #[embassy_executor::task]
-async fn sensor(channel: Channel) {
+async fn sensor(channel: UserEventChannel) {
     loop {
         TICK.wait().await;
         channel.print("sample");
@@ -87,7 +87,7 @@ async fn sensor(channel: Channel) {
 }
 
 #[embassy_executor::task]
-async fn logger(channel: Channel) {
+async fn logger(channel: UserEventChannel) {
     loop {
         Timer::after_millis(250).await;
         channel.print("log");

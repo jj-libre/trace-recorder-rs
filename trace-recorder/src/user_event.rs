@@ -10,7 +10,7 @@ impl Recorder {
     /// long names are truncated.
     ///
     /// Does nothing if user events are disabled.
-    pub fn user_event_channel(&self, name: &str) -> Result<Channel, Error> {
+    pub fn user_event_channel(&self, name: &str) -> Result<UserEventChannel, Error> {
         crate::recorder::create(|handle| {
             // SAFETY: The recorder is initialized, `name` is valid for reads of
             // `name.len()` bytes, and `handle` is valid for writes.
@@ -18,22 +18,22 @@ impl Recorder {
                 sys::trc_rs_user_event_channel_register(name.as_ptr().cast(), name.len(), handle)
             }
         })
-        .map(Channel)
+        .map(UserEventChannel)
     }
 }
 
 /// A user event channel, returned by [`Recorder::user_event_channel`].
 #[derive(Clone, Copy, Debug)]
-pub struct Channel(sys::TraceStringHandle_t);
+pub struct UserEventChannel(sys::TraceStringHandle_t);
 
 // SAFETY: The handle is null or points into the recorder's entry table,
 // which lives for the whole program. It is only passed to `trc_rs_print`,
 // which runs inside the recorder's critical section.
-unsafe impl Send for Channel {}
+unsafe impl Send for UserEventChannel {}
 // SAFETY: See `Send`.
-unsafe impl Sync for Channel {}
+unsafe impl Sync for UserEventChannel {}
 
-impl Channel {
+impl UserEventChannel {
     /// Records `message` as a user event on this channel. The message ends at
     /// its first NUL byte, if any, and long messages are truncated.
     ///

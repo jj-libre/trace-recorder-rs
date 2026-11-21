@@ -59,11 +59,11 @@ implementation, e.g. `cortex-m`'s `critical-section-single-core`.
 | --- | --- | --- |
 | User events | `Recorder::user_event_channel` | |
 | Counters | `Recorder::counter` | |
-| Intervals | `Recorder::interval_channel_set`, `ChannelSet::channel` | |
+| Intervals | `Recorder::interval_channel_set`, `IntervalChannelSet::channel` | |
 | State machines | `Recorder::state_machine`, `StateMachine::state` | |
 | Interrupts | `Recorder::register_isr` | |
 | Tasks | `Recorder::register_task` | |
-| Tasks, interrupts, and idle time from an RTOS | `rtos_trace::Adapter`, a backend for [`rtos-trace`](https://crates.io/crates/rtos-trace) | `rtos-trace` |
+| Tasks, interrupts, and idle time from an RTOS | `rtos_trace::RtosTraceAdapter`, a backend for [`rtos-trace`](https://crates.io/crates/rtos-trace) | `rtos-trace` |
 
 ## Timestamp sources
 
@@ -77,7 +77,7 @@ implementation, e.g. `cortex-m`'s `critical-section-single-core`.
 | Port | Description | Cargo feature |
 | --- | --- | --- |
 | `stream_port::rtt::Rtt` | RTT channels from `rtt-target`, read by a debug probe | `rtt` |
-| `stream_port::buffer::Buffer` | A buffer the application drains to any transport, such as a UART | |
+| `stream_port::buffer::StreamBuffer` | A buffer the application drains to any transport, such as a UART | |
 | Custom | Implement `StreamPort` | |
 
 ## Configuration

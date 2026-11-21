@@ -8,10 +8,10 @@ use super::StreamPort;
 use crate::sys;
 
 /// The most bytes the recorder writes at once when tracing starts, which a
-/// [`Buffer`] has to hold.
+/// [`StreamBuffer`] has to hold.
 pub const MIN_START_CAPACITY: usize = sys::TRC_RS_START_DATA_SIZE as usize;
 
-/// The most host command bytes a [`Buffer`] holds until the recorder reads
+/// The most host command bytes a [`StreamBuffer`] holds until the recorder reads
 /// them.
 const COMMAND_CAPACITY: usize = 32;
 
@@ -19,9 +19,9 @@ const COMMAND_CAPACITY: usize = 32;
 /// transports the application drives itself, such as a UART.
 ///
 /// ```ignore
-/// use trace_recorder::stream_port::buffer::Buffer;
+/// use trace_recorder::stream_port::buffer::StreamBuffer;
 ///
-/// static TRACE: Buffer<4096> = Buffer::new();
+/// static TRACE: StreamBuffer<4096> = StreamBuffer::new();
 /// trace_recorder::stream_port!(TRACE);
 ///
 /// let mut chunk = [0; 128];
@@ -47,12 +47,12 @@ const COMMAND_CAPACITY: usize = 32;
 /// command arrives; [`push_commands`](Self::push_commands) then has to run in
 /// an interrupt handler, on another core, or in an independent executor.
 #[derive(Debug)]
-pub struct Buffer<const N: usize> {
+pub struct StreamBuffer<const N: usize> {
     trace: Mutex<RefCell<Ring<N>>>,
     commands: Mutex<RefCell<Ring<COMMAND_CAPACITY>>>,
 }
 
-impl<const N: usize> Buffer<N> {
+impl<const N: usize> StreamBuffer<N> {
     #[allow(
         clippy::absurd_extreme_comparisons,
         reason = "MIN_START_CAPACITY is 0 with the recorder disabled"
@@ -71,9 +71,9 @@ impl<const N: usize> Buffer<N> {
     /// Creates an empty buffer.
     ///
     /// ```compile_fail
-    /// use trace_recorder::stream_port::buffer::{Buffer, MIN_START_CAPACITY};
+    /// use trace_recorder::stream_port::buffer::{StreamBuffer, MIN_START_CAPACITY};
     ///
-    /// static TRACE: Buffer<{ MIN_START_CAPACITY - 1 }> = Buffer::new();
+    /// static TRACE: StreamBuffer<{ MIN_START_CAPACITY - 1 }> = StreamBuffer::new();
     /// ```
     pub const fn new() -> Self {
         let () = Self::VALID;
@@ -101,7 +101,7 @@ impl<const N: usize> Buffer<N> {
     }
 }
 
-impl<const N: usize> Default for Buffer<N> {
+impl<const N: usize> Default for StreamBuffer<N> {
     fn default() -> Self {
         Self::new()
     }
@@ -110,7 +110,7 @@ impl<const N: usize> Default for Buffer<N> {
 // SAFETY: Both rings are only accessed inside a critical section, which also
 // keeps their borrows exclusive. Nothing here blocks, allocates, or calls into
 // the recorder.
-unsafe impl<const N: usize> StreamPort for Buffer<N> {
+unsafe impl<const N: usize> StreamPort for StreamBuffer<N> {
     fn write(&self, data: &[u8]) -> bool {
         critical_section::with(|cs| {
             let mut trace = self.trace.borrow_ref_mut(cs);
@@ -185,11 +185,11 @@ fn wrap<const N: usize>(index: usize) -> usize {
 
 #[cfg(test)]
 mod tests {
-    use super::{Buffer, MIN_START_CAPACITY, Ring};
+    use super::{MIN_START_CAPACITY, Ring, StreamBuffer};
 
     #[test]
     fn test_default_buffer_is_empty() {
-        let buffer = Buffer::<MIN_START_CAPACITY>::default();
+        let buffer = StreamBuffer::<MIN_START_CAPACITY>::default();
         assert_eq!(buffer.drain_into(&mut [0; 8]), 0);
     }
 
