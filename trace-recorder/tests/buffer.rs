@@ -4,7 +4,7 @@ mod common;
 mod psf;
 
 use trace_recorder::stream_port::buffer::{MIN_START_CAPACITY, StreamBuffer};
-use trace_recorder::{Recorder, Start, sys};
+use trace_recorder::{Start, sys};
 
 static TRACE: StreamBuffer<MIN_START_CAPACITY> = StreamBuffer::new();
 
@@ -30,17 +30,10 @@ fn assert_complete_start(data: &[u8]) {
     assert_eq!(codes, [sys::PSF_EVENT_TRACE_START]);
 }
 
-fn fill_entry_table(recorder: &Recorder) {
-    let mut count = 0;
-    while recorder.counter(&format!("counter {count}"), 0, ..).is_ok() {
-        count += 1;
-    }
-}
-
 #[test]
 fn test_minimum_buffer_holds_complete_start_data() {
     let mut recorder = common::init();
-    fill_entry_table(&recorder);
+    common::fill_entry_table(&recorder);
 
     recorder.enable(Start::Now).unwrap();
 
@@ -51,15 +44,15 @@ fn test_minimum_buffer_holds_complete_start_data() {
 fn test_minimum_buffer_restarts_with_complete_start_data_when_full() {
     let mut recorder = common::init();
     let channel = recorder.user_event_channel("main").unwrap();
-    fill_entry_table(&recorder);
+    common::fill_entry_table(&recorder);
     recorder.enable(Start::Now).unwrap();
     drain();
 
     common::repeat(MIN_START_CAPACITY, || channel.print("fill"));
     assert_eq!(TRACE.push_commands(&common::STOP), common::STOP.len());
-    recorder.poll().unwrap();
+    recorder.poll();
     assert_eq!(TRACE.push_commands(&common::START), common::START.len());
-    recorder.poll().unwrap();
+    recorder.poll();
 
     assert_complete_start(&drain());
 }

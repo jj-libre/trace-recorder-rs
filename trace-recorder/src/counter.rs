@@ -2,7 +2,7 @@
 
 use core::ops::{Bound, RangeBounds};
 
-use crate::{Error, Recorder, sys};
+use crate::{Recorder, sys};
 
 impl Recorder {
     /// Creates a counter with an initial value and limits.
@@ -11,7 +11,7 @@ impl Recorder {
     /// a missing bound means no limit on that side.
     ///
     /// Each counter uses one slot of the recorder's entry table; this fails if
-    /// the table is full, or with [`Error::InvalidLimits`] if `limits` doesn't
+    /// the table is full, or with [`CounterError::InvalidLimits`] if `limits` doesn't
     /// contain `initial`. The name ends at its first NUL byte, if any, and long
     /// names are truncated.
     ///
@@ -21,7 +21,7 @@ impl Recorder {
         name: &str,
         initial: i32,
         limits: impl RangeBounds<i32>,
-    ) -> Result<Counter, Error> {
+    ) -> Result<Counter, CounterError> {
         let lower = match limits.start_bound() {
             Bound::Included(&lower) => Some(lower),
             Bound::Excluded(&lower) => lower.checked_add(1),
@@ -33,10 +33,10 @@ impl Recorder {
             Bound::Unbounded => Some(i32::MAX),
         };
         let (Some(lower), Some(upper)) = (lower, upper) else {
-            return Err(Error::InvalidLimits);
+            return Err(CounterError::InvalidLimits);
         };
         if !(lower..=upper).contains(&initial) {
-            return Err(Error::InvalidLimits);
+            return Err(CounterError::InvalidLimits);
         }
         crate::recorder::create(|handle| {
             // SAFETY: The recorder is initialized, `name` is valid for reads of
@@ -53,7 +53,20 @@ impl Recorder {
             }
         })
         .map(Counter)
+        .map_err(|_| CounterError::EntryTableFull)
     }
+}
+
+/// A failed [`Recorder::counter`] call.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, thiserror::Error)]
+#[non_exhaustive]
+pub enum CounterError {
+    /// The limits don't contain the initial value.
+    #[error("the counter's limits don't contain its initial value")]
+    InvalidLimits,
+    /// The recorder's entry table has no free slot.
+    #[error("the recorder's entry table is full")]
+    EntryTableFull,
 }
 
 /// A counter, returned by [`Recorder::counter`].

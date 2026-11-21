@@ -1,6 +1,6 @@
 //! Intervals: spans of time on named channels, grouped into channel sets.
 
-use crate::{Error, Recorder, sys};
+use crate::{CreateError, Recorder, sys};
 
 impl Recorder {
     /// Creates a set of interval channels.
@@ -10,7 +10,7 @@ impl Recorder {
     /// names are truncated.
     ///
     /// Does nothing if the recorder is disabled.
-    pub fn interval_channel_set(&self, name: &str) -> Result<IntervalChannelSet, Error> {
+    pub fn interval_channel_set(&self, name: &str) -> Result<IntervalChannelSet, CreateError> {
         crate::recorder::create(|handle| {
             // SAFETY: The recorder is initialized, `name` is valid for reads of
             // `name.len()` bytes, and `handle` is valid for writes.
@@ -42,7 +42,7 @@ impl IntervalChannelSet {
     /// long names are truncated.
     ///
     /// Does nothing if the recorder is disabled.
-    pub fn channel(&self, name: &str) -> Result<IntervalChannel, Error> {
+    pub fn channel(&self, name: &str) -> Result<IntervalChannel, CreateError> {
         crate::recorder::create(|handle| {
             // SAFETY: The recorder is initialized, because the set handle comes
             // from `Recorder::interval_channel_set`. `name` is valid for reads

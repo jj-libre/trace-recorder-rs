@@ -8,7 +8,8 @@ use std::num::NonZeroUsize;
 use std::ptr::NonNull;
 
 use psf::Scheduling::{Activate, Ready};
-use trace_recorder::{Error, Start, sys};
+use trace_recorder::task::TaskError;
+use trace_recorder::{Start, sys};
 
 const NO_TASK_ID: usize = 2;
 
@@ -61,7 +62,7 @@ fn test_registering_task_with_duplicate_id_fails() {
 
     let duplicate = recorder.register_task(id(&SENSOR), "again", 1);
 
-    assert_eq!(duplicate.unwrap_err(), Error::Failed);
+    assert_eq!(duplicate.unwrap_err(), TaskError::IdUnavailable);
 }
 
 #[test]
@@ -70,7 +71,17 @@ fn test_registering_task_with_reserved_id_fails() {
 
     let reserved = recorder.register_task(NonZeroUsize::new(NO_TASK_ID).unwrap(), "none", 1);
 
-    assert_eq!(reserved.unwrap_err(), Error::Failed);
+    assert_eq!(reserved.unwrap_err(), TaskError::IdUnavailable);
+}
+
+#[test]
+fn test_registering_task_beyond_full_entry_table_fails() {
+    let recorder = common::init();
+    common::fill_entry_table(&recorder);
+
+    let sensor = recorder.register_task(id(&SENSOR), "sensor", 3);
+
+    assert_eq!(sensor.unwrap_err(), TaskError::EntryTableFull);
 }
 
 #[test]

@@ -56,7 +56,7 @@ fn main() -> ! {
             let pushed = TRACE.push_commands(&received[..len]);
             debug_assert_eq!(pushed, len);
         }
-        recorder.poll().unwrap();
+        recorder.poll();
 
         let len = TRACE.drain_into(&mut chunk);
         tx.write_all(&chunk[..len]).unwrap();

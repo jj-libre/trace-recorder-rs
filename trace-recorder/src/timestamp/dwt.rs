@@ -20,7 +20,7 @@ static FREQUENCY_HZ: AtomicU32 = AtomicU32::new(0);
 ///
 /// trace_recorder::timestamp_source!(Dwt);
 ///
-/// assert!(Dwt::enable(clocks.sysclk().raw()));
+/// Dwt::enable(clocks.sysclk().raw())?;
 /// ```
 ///
 /// Needs the feature `cortex-m-dwt`. Nothing else may reset or stop the
@@ -34,29 +34,37 @@ impl Dwt {
     ///
     /// Call it after configuring the clocks and before
     /// [`Recorder::enable`](crate::Recorder::enable); the core clock must stay
-    /// at `frequency_hz` while tracing. Returns `false` and starts nothing if
-    /// `frequency_hz` is 0 or the core has no cycle counter.
-    #[must_use = "the counter doesn't run if this returns `false`"]
-    pub fn enable(frequency_hz: u32) -> bool {
+    /// at `frequency_hz` while tracing. Starts nothing if this fails.
+    pub fn enable(frequency_hz: u32) -> Result<(), DwtError> {
         if frequency_hz == 0 {
-            return false;
+            return Err(DwtError::ZeroFrequency);
         }
-        let started = critical_section::with(|_| {
+        critical_section::with(|_| {
             enable_trace();
             DWT::unlock();
             if !DWT::has_cycle_counter() {
-                return false;
+                return Err(DwtError::NoCycleCounter);
             }
             // SAFETY: Only sets CYCCNTENA, as `DWT::enable_cycle_counter` does;
             // other users of the DWT set it the same way.
             unsafe { (*DWT::PTR).ctrl.modify(|ctrl| ctrl | DWT_CTRL_CYCCNTENA) };
-            true
-        });
-        if started {
-            FREQUENCY_HZ.store(frequency_hz, Ordering::Relaxed);
-        }
-        started
+            Ok(())
+        })?;
+        FREQUENCY_HZ.store(frequency_hz, Ordering::Relaxed);
+        Ok(())
     }
+}
+
+/// A failed [`Dwt::enable`] call.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, thiserror::Error)]
+#[non_exhaustive]
+pub enum DwtError {
+    /// The given frequency is 0.
+    #[error("the frequency is 0")]
+    ZeroFrequency,
+    /// The core has no cycle counter.
+    #[error("the core has no cycle counter")]
+    NoCycleCounter,
 }
 
 /// Sets DEMCR.TRCENA, as `DCB::enable_trace` does. J-Link clears it when it

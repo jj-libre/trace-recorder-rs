@@ -28,7 +28,7 @@ fn main() -> ! {
         instance.stop();
         count = count.wrapping_add(1);
 
-        recorder.poll().unwrap();
+        recorder.poll();
         delay.delay_ms(95);
     }
 }

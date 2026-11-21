@@ -63,13 +63,17 @@ unsafe impl Send for State {}
 
 /// Creates the adapter's tasks and ISR and enables the hooks. Called by
 /// [`init`](crate::init) once the recorder is initialized.
-pub(crate) fn initialize() -> Result<(), crate::Error> {
+pub(crate) fn initialize() -> Result<(), crate::CreateError> {
     let scheduler = create_task("scheduler", 0)?;
     let name = "IDLE";
     let idle = create_task(name, 0)?;
     // SAFETY: The recorder is initialized and `name` is valid for reads of
     // `name.len()` bytes.
-    crate::recorder::check(unsafe { sys::trc_rs_idle_register(name.as_ptr().cast(), name.len()) })?;
+    if !crate::recorder::succeeded(unsafe {
+        sys::trc_rs_idle_register(name.as_ptr().cast(), name.len())
+    }) {
+        return Err(crate::CreateError::EntryTableFull);
+    }
     let name = "ISR";
     let isr = crate::recorder::create(|handle| {
         // SAFETY: As above, and `handle` is valid for writes.
@@ -88,7 +92,7 @@ pub(crate) fn initialize() -> Result<(), crate::Error> {
     Ok(())
 }
 
-fn create_task(name: &str, priority: u32) -> Result<Task, crate::Error> {
+fn create_task(name: &str, priority: u32) -> Result<Task, crate::CreateError> {
     crate::recorder::create(|handle| {
         // SAFETY: The recorder is initialized, `name` is valid for reads of
         // `name.len()` bytes, and `handle` is valid for writes.
@@ -225,7 +229,7 @@ impl RtosTrace for RtosTraceAdapter {
     fn isr_enter() {
         with_state(|state| {
             // SAFETY: The handle comes from `trc_rs_isr_register`.
-            if crate::recorder::check(unsafe { sys::trc_rs_isr_begin(state.isr) }).is_err() {
+            if !crate::recorder::succeeded(unsafe { sys::trc_rs_isr_begin(state.isr) }) {
                 state.skipped_isrs += 1;
             }
         });

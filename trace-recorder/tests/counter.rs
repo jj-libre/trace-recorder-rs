@@ -6,7 +6,8 @@ mod stream;
 
 use std::ops::Bound;
 
-use trace_recorder::{Error, Start, sys};
+use trace_recorder::counter::CounterError;
+use trace_recorder::{Start, sys};
 
 #[test]
 fn test_counter_entry_holds_initial_value_and_limits() {
@@ -33,11 +34,11 @@ fn test_counter_rejects_initial_value_outside_limits() {
     let recorder = common::init();
     assert_eq!(
         recorder.counter("invalid", 11, -10..=10).unwrap_err(),
-        Error::InvalidLimits
+        CounterError::InvalidLimits
     );
     assert_eq!(
         recorder.counter("empty", 0, ..i32::MIN).unwrap_err(),
-        Error::InvalidLimits
+        CounterError::InvalidLimits
     );
 }
 
@@ -124,7 +125,7 @@ fn test_long_name_is_warned_about_when_polled() {
     recorder.counter(LONG_NAME, 0, ..).unwrap();
     recorder.enable(Start::Now).unwrap();
 
-    recorder.poll().unwrap();
+    recorder.poll();
 
     let trace = stream::trace();
     let codes = [sys::PSF_EVENT_OBJ_NAME, psf::PRINT];

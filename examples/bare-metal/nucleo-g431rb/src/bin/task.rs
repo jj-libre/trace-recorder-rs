@@ -39,7 +39,7 @@ fn main() -> ! {
         delay.delay_ms(5);
 
         logger.switch_in();
-        recorder.poll().unwrap();
+        recorder.poll();
         delay.delay_ms(90);
     }
 }

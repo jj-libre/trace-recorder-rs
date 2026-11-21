@@ -22,7 +22,7 @@ trace_recorder::timestamp_source!(Dwt);
 /// Panics if called more than once.
 pub fn init() -> SYST {
     let cp = cortex_m::Peripherals::take().unwrap();
-    assert!(Dwt::enable(CORE_CLOCK_HZ));
+    Dwt::enable(CORE_CLOCK_HZ).unwrap();
     cp.SYST
 }
 

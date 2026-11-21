@@ -41,7 +41,7 @@ static TICKS: AtomicU32 = AtomicU32::new(0);
 fn main() -> ! {
     embassy_stm32::init(Default::default());
     let mut cp = cortex_m::Peripherals::take().unwrap();
-    assert!(Dwt::enable(CORE_CLOCK_HZ));
+    Dwt::enable(CORE_CLOCK_HZ).unwrap();
     init_rtt();
 
     // Before the executor runs any task.
@@ -73,7 +73,7 @@ fn spawn<S>(spawner: Spawner, task: SpawnToken<S>, name: &'static str) {
 #[embassy_executor::task]
 async fn host(mut recorder: Recorder) {
     loop {
-        recorder.poll().unwrap();
+        recorder.poll();
         Timer::after_millis(10).await;
     }
 }

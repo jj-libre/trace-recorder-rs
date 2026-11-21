@@ -1,6 +1,6 @@
 //! State machines, shown in Tracealyzer with their states over time.
 
-use crate::{Error, Recorder, sys};
+use crate::{CreateError, Recorder, sys};
 
 impl Recorder {
     /// Creates a state machine, which has no state until one is entered.
@@ -10,7 +10,7 @@ impl Recorder {
     /// any, and long names are truncated.
     ///
     /// Does nothing if the recorder is disabled.
-    pub fn state_machine(&self, name: &str) -> Result<StateMachine, Error> {
+    pub fn state_machine(&self, name: &str) -> Result<StateMachine, CreateError> {
         crate::recorder::create(|handle| {
             // SAFETY: The recorder is initialized, `name` is valid for reads of
             // `name.len()` bytes, and `handle` is valid for writes.
@@ -47,7 +47,7 @@ impl StateMachine {
     /// long names are truncated.
     ///
     /// Does nothing if the recorder is disabled.
-    pub fn state(&self, name: &str) -> Result<State, Error> {
+    pub fn state(&self, name: &str) -> Result<State, CreateError> {
         crate::recorder::create(|handle| {
             // SAFETY: The recorder is initialized, because the handle comes
             // from `Recorder::state_machine`. `name` is valid for reads of

@@ -1,6 +1,6 @@
 //! User events, shown in Tracealyzer grouped by channel.
 
-use crate::{Error, Recorder, sys};
+use crate::{CreateError, Recorder, sys};
 
 impl Recorder {
     /// Registers a user event channel.
@@ -10,7 +10,7 @@ impl Recorder {
     /// long names are truncated.
     ///
     /// Does nothing if user events are disabled.
-    pub fn user_event_channel(&self, name: &str) -> Result<UserEventChannel, Error> {
+    pub fn user_event_channel(&self, name: &str) -> Result<UserEventChannel, CreateError> {
         crate::recorder::create(|handle| {
             // SAFETY: The recorder is initialized, `name` is valid for reads of
             // `name.len()` bytes, and `handle` is valid for writes.

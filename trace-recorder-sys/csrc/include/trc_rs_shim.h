@@ -26,6 +26,9 @@
 #define TRC_RS_USE_INTERNAL_BUFFER 0
 #endif
 
+/* Returned by trc_rs_task_register if the ID is reserved or already in use. */
+#define TRC_RS_ID_UNAVAILABLE 2
+
 #ifdef __cplusplus
 extern "C" {
 #endif

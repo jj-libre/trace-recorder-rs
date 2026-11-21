@@ -5,7 +5,7 @@ use core::marker::PhantomData;
 use core::ptr;
 use core::sync::atomic::{AtomicPtr, Ordering};
 
-use crate::{Error, Recorder, sys};
+use crate::{CreateError, Recorder, sys};
 
 impl Recorder {
     /// Registers `isr` so that [`Isr::enter`] records it.
@@ -14,7 +14,7 @@ impl Recorder {
     /// table is full. Registering an ISR again does nothing.
     ///
     /// Does nothing if the recorder is disabled.
-    pub fn register_isr(&self, isr: &Isr) -> Result<(), Error> {
+    pub fn register_isr(&self, isr: &Isr) -> Result<(), CreateError> {
         critical_section::with(|_| {
             if !isr.handle.load(Ordering::Relaxed).is_null() {
                 return Ok(());
@@ -80,7 +80,7 @@ impl Isr {
         let handle = self.handle.load(Ordering::Acquire);
         // SAFETY: The handle comes from `Recorder::register_isr`.
         let began = !handle.is_null()
-            && crate::recorder::check(unsafe { sys::trc_rs_isr_begin(handle) }).is_ok();
+            && crate::recorder::succeeded(unsafe { sys::trc_rs_isr_begin(handle) });
         IsrGuard {
             began,
             _not_send: PhantomData,

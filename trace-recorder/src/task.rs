@@ -3,15 +3,16 @@
 use core::num::NonZeroUsize;
 use core::ptr;
 
-use crate::{Error, Recorder, sys};
+use crate::{Recorder, sys};
 
 impl Recorder {
     /// Registers a task with its name and priority, as shown in Tracealyzer.
     ///
     /// `id` identifies the task in the trace; use an address the task owns,
-    /// such as its control block. This fails if a registered task or object
-    /// already uses `id`, or if the entry table is full; each task uses one
-    /// slot. The name ends at its first NUL byte, if any, and long names are
+    /// such as its control block. This fails with [`TaskError::IdUnavailable`]
+    /// if a registered task or object already uses `id`, and with
+    /// [`TaskError::EntryTableFull`] if the entry table is full; each task uses
+    /// one slot. The name ends at its first NUL byte, if any, and long names are
     /// truncated.
     ///
     /// Does nothing if the recorder is disabled.
@@ -20,23 +21,40 @@ impl Recorder {
         id: NonZeroUsize,
         name: &str,
         priority: u32,
-    ) -> Result<Task, Error> {
-        crate::recorder::create(|handle| {
-            // SAFETY: The recorder is initialized, `name` is valid for reads of
-            // `name.len()` bytes, and `handle` is valid for writes. The
-            // recorder never dereferences `id`.
-            unsafe {
-                sys::trc_rs_task_register(
-                    ptr::without_provenance_mut(id.get()),
-                    name.as_ptr().cast(),
-                    name.len(),
-                    priority,
-                    handle,
-                )
-            }
-        })
-        .map(Task)
+    ) -> Result<Task, TaskError> {
+        let mut handle = ptr::null_mut();
+        // SAFETY: The recorder is initialized, `name` is valid for reads of
+        // `name.len()` bytes, and `handle` is valid for writes. The recorder
+        // never dereferences `id`.
+        let result = unsafe {
+            sys::trc_rs_task_register(
+                ptr::without_provenance_mut(id.get()),
+                name.as_ptr().cast(),
+                name.len(),
+                priority,
+                &mut handle,
+            )
+        };
+        if result == sys::TRC_RS_ID_UNAVAILABLE as sys::traceResult {
+            Err(TaskError::IdUnavailable)
+        } else if crate::recorder::succeeded(result) {
+            Ok(Task(handle))
+        } else {
+            Err(TaskError::EntryTableFull)
+        }
     }
+}
+
+/// A failed [`Recorder::register_task`] call.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, thiserror::Error)]
+#[non_exhaustive]
+pub enum TaskError {
+    /// The ID is reserved or a registered task or object already uses it.
+    #[error("the task ID is unavailable")]
+    IdUnavailable,
+    /// The recorder's entry table has no free slot.
+    #[error("the recorder's entry table is full")]
+    EntryTableFull,
 }
 
 /// A task, returned by [`Recorder::register_task`].
