@@ -43,6 +43,13 @@ const fn set_active(active: u8) -> [u8; 8] {
     [CODE, active, 0, 0, 0, 0, low, high]
 }
 
+pub fn fill_entry_table(recorder: &Recorder) {
+    let mut count = 0;
+    while recorder.counter(&format!("counter {count}"), 0, ..).is_ok() {
+        count += 1;
+    }
+}
+
 pub fn repeat(times: usize, mut f: impl FnMut()) {
     for _ in 0..times {
         f();

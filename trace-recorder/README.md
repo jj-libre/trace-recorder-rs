@@ -25,7 +25,7 @@ trace_recorder::stream_port!(Rtt);
 
 #[cortex_m_rt::entry]
 fn main() -> ! {
-    assert!(Dwt::enable(16_000_000));
+    Dwt::enable(16_000_000).unwrap();
     let channels = rtt_target::rtt_init! {
         up: {
             0: { size: 256, name: "Terminal" }
@@ -44,7 +44,7 @@ fn main() -> ! {
 
     loop {
         channel.print("tick");
-        recorder.poll().unwrap();
+        recorder.poll();
     }
 }
 ```

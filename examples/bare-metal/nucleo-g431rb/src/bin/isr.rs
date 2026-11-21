@@ -44,7 +44,7 @@ fn main() -> ! {
         }
         // Without a kernel, the application has to poll for host commands
         // itself.
-        recorder.poll().unwrap();
+        recorder.poll();
     }
 }
 

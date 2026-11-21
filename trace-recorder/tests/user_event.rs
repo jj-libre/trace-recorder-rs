@@ -5,7 +5,7 @@ mod psf;
 mod stream;
 
 use psf::PRINT;
-use trace_recorder::{Start, sys};
+use trace_recorder::{CreateError, Start, sys};
 
 #[test]
 fn test_print_references_channel_registered_before_enable() {
@@ -38,4 +38,14 @@ fn test_print_references_channel_registered_after_enable() {
     assert_eq!(name.string(1), "late");
     assert_eq!(print.word(0), name.word(0));
     assert_eq!(print.string(1), "world");
+}
+
+#[test]
+fn test_channel_beyond_full_entry_table_fails() {
+    let recorder = common::init();
+    common::fill_entry_table(&recorder);
+
+    let channel = recorder.user_event_channel("main");
+
+    assert_eq!(channel.unwrap_err(), CreateError::EntryTableFull);
 }

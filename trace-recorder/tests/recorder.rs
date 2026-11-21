@@ -5,7 +5,7 @@ mod common;
 mod psf;
 mod stream;
 
-use trace_recorder::{Error, Start, sys};
+use trace_recorder::{EnableError, InitError, Start, sys};
 
 fn started() -> bool {
     let trace = stream::trace();
@@ -17,7 +17,7 @@ fn test_init_fails_when_already_initialized() {
     let _recorder = common::init();
     assert_eq!(
         trace_recorder::init().unwrap_err(),
-        Error::AlreadyInitialized
+        InitError::AlreadyInitialized
     );
 }
 
@@ -25,7 +25,10 @@ fn test_init_fails_when_already_initialized() {
 fn test_enable_fails_when_already_enabled() {
     let mut recorder = common::init();
     recorder.enable(Start::Now).unwrap();
-    assert_eq!(recorder.enable(Start::Now), Err(Error::AlreadyEnabled));
+    assert_eq!(
+        recorder.enable(Start::Now),
+        Err(EnableError::AlreadyEnabled)
+    );
 }
 
 #[test]
@@ -47,7 +50,7 @@ fn test_stop_prevents_subsequent_events_from_being_written() {
     recorder.stop();
     let written = stream::written();
     channel.print("dropped");
-    recorder.poll().unwrap();
+    recorder.poll();
 
     assert_eq!(stream::written(), written);
 }
@@ -58,11 +61,11 @@ fn test_start_from_host_waits_for_complete_start_command() {
     recorder.enable(Start::FromHost).unwrap();
 
     stream::send_from_host(&common::START[..1]);
-    recorder.poll().unwrap();
+    recorder.poll();
     assert_eq!(stream::written(), 0, "started on a partial command");
 
     stream::send_from_host(&common::START[1..]);
-    recorder.poll().unwrap();
+    recorder.poll();
     assert!(started(), "didn't start on the complete command");
 }
 
@@ -81,13 +84,13 @@ fn test_stop_command_takes_effect_only_when_complete() {
     let channel = recorder.user_event_channel("main").unwrap();
 
     stream::send_from_host(&common::STOP[..5]);
-    recorder.poll().unwrap();
+    recorder.poll();
     let written = stream::written();
     channel.print("traced");
     assert!(stream::written() > written, "stopped on a partial command");
 
     stream::send_from_host(&common::STOP[5..]);
-    recorder.poll().unwrap();
+    recorder.poll();
     let written = stream::written();
     channel.print("dropped");
     assert_eq!(

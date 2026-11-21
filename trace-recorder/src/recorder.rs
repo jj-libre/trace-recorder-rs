@@ -16,14 +16,16 @@ static INITIALIZED: Mutex<Cell<bool>> = Mutex::new(Cell::new(false));
 ///
 /// With `TRC_RECORDER_BUFFER_ALLOCATION_CUSTOM`, call `sys::xTraceSetBuffer`
 /// first; otherwise this fails.
-pub fn init() -> Result<Recorder, Error> {
+pub fn init() -> Result<Recorder, InitError> {
     if critical_section::with(|cs| INITIALIZED.borrow(cs).replace(true)) {
-        return Err(Error::AlreadyInitialized);
+        return Err(InitError::AlreadyInitialized);
     }
     // SAFETY: Called once, before any other recorder function.
-    check(unsafe { sys::trc_rs_initialize() })?;
+    if !succeeded(unsafe { sys::trc_rs_initialize() }) {
+        return Err(InitError::Failed);
+    }
     #[cfg(feature = "rtos-trace")]
-    crate::rtos_trace::initialize()?;
+    crate::rtos_trace::initialize().map_err(|_| InitError::Failed)?;
     Ok(Recorder { enabled: false })
 }
 
@@ -36,14 +38,14 @@ pub struct Recorder {
 impl Recorder {
     /// Enables tracing.
     ///
-    /// Can only be called once, even if it fails. After it succeeds, the host
-    /// starts and stops tracing through [`poll`](Self::poll).
+    /// Fails only if it was already called. Afterwards, the host starts and
+    /// stops tracing through [`poll`](Self::poll).
     ///
     /// Makes `main` the current task, so call it before switching to other
     /// tasks.
-    pub fn enable(&mut self, start: Start) -> Result<(), Error> {
+    pub fn enable(&mut self, start: Start) -> Result<(), EnableError> {
         if self.enabled {
-            return Err(Error::AlreadyEnabled);
+            return Err(EnableError::AlreadyEnabled);
         }
         self.enabled = true;
         let start = match start {
@@ -52,14 +54,21 @@ impl Recorder {
             Start::AwaitHost => sys::TRC_START_AWAIT_HOST,
         };
         // SAFETY: The recorder is initialized.
-        check(unsafe { sys::trc_rs_enable(start) })
+        let result = unsafe { sys::trc_rs_enable(start) };
+        // Upstream fails only for an invalid start option or a failed stream
+        // port read, and neither can happen here.
+        debug_assert!(succeeded(result), "enabling the recorder failed");
+        Ok(())
     }
 
     /// Handles commands from the host, such as starting and stopping tracing.
     /// Call it regularly.
-    pub fn poll(&mut self) -> Result<(), Error> {
+    pub fn poll(&mut self) {
         // SAFETY: The recorder is initialized.
-        check(unsafe { sys::trc_rs_poll() })
+        let result = unsafe { sys::trc_rs_poll() };
+        // Upstream fails only for a failed stream port read, which can't happen
+        // here.
+        debug_assert!(succeeded(result), "polling the recorder failed");
     }
 
     /// Stops tracing, like the host's stop command. The host can start it
@@ -76,7 +85,7 @@ impl Recorder {
     /// The recorder stops tracing on an error, such as nesting ISRs too
     /// deeply, and keeps the error until it's taken; until then, further
     /// errors are ignored and don't stop tracing. These errors are separate
-    /// from the [`Error`]s that calls return.
+    /// from the errors that calls return.
     pub fn take_error(&mut self) -> Option<&'static str> {
         // SAFETY: The recorder is initialized.
         let description = unsafe { sys::trc_rs_take_error() };
@@ -102,39 +111,51 @@ pub enum Start {
     AwaitHost,
 }
 
-/// A failed recorder call.
+/// A failed [`init`] call.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, thiserror::Error)]
 #[non_exhaustive]
-pub enum Error {
-    /// [`init`] was already called.
+pub enum InitError {
+    /// [`init`] was already called, successfully or not.
     #[error("the recorder is already initialized")]
     AlreadyInitialized,
-    /// [`Recorder::enable`] was already called.
-    #[error("the recorder is already enabled")]
-    AlreadyEnabled,
-    /// The limits passed to [`Recorder::counter`] don't contain its initial
-    /// value.
-    #[error("the counter's limits don't contain its initial value")]
-    InvalidLimits,
-    /// The recorder reported a failure.
-    #[error("the recorder reported a failure")]
+    /// The recorder failed to initialize.
+    #[error("the recorder failed to initialize")]
     Failed,
 }
 
-pub(crate) fn check(result: sys::traceResult) -> Result<(), Error> {
-    if result == sys::TRC_SUCCESS as sys::traceResult {
-        Ok(())
-    } else {
-        Err(Error::Failed)
-    }
+/// A failed [`Recorder::enable`] call.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, thiserror::Error)]
+#[non_exhaustive]
+pub enum EnableError {
+    /// [`Recorder::enable`] was already called.
+    #[error("the recorder is already enabled")]
+    AlreadyEnabled,
+}
+
+/// A failed call that creates or registers an object of the recorder.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, thiserror::Error)]
+#[non_exhaustive]
+pub enum CreateError {
+    /// The recorder's entry table has no free slot.
+    #[error("the recorder's entry table is full")]
+    EntryTableFull,
+}
+
+pub(crate) fn succeeded(result: sys::traceResult) -> bool {
+    result == sys::TRC_SUCCESS as sys::traceResult
 }
 
 /// Creates a recorder object with `create`, which writes its handle, and
 /// returns the handle.
 pub(crate) fn create(
     create: impl FnOnce(&mut sys::TraceHandleBaseType_t) -> sys::traceResult,
-) -> Result<sys::TraceHandleBaseType_t, Error> {
+) -> Result<sys::TraceHandleBaseType_t, CreateError> {
     let mut handle = core::ptr::null_mut();
-    check(create(&mut handle))?;
-    Ok(handle)
+    // Once the recorder is initialized, creating an object fails only if the
+    // entry table is full.
+    if succeeded(create(&mut handle)) {
+        Ok(handle)
+    } else {
+        Err(CreateError::EntryTableFull)
+    }
 }

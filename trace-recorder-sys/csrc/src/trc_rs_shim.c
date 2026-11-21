@@ -411,14 +411,18 @@ traceResult trc_rs_task_register(void* id, const char* name, size_t length, uint
 #if (TRC_USE_TRACEALYZER_RECORDER == 1)
 	TraceUnsignedBaseType_t buffer[TRC_RS_STRING_WORDS(TRC_RS_NAME_MAX_LENGTH)];
 	TraceEntryHandle_t existing;
-	traceResult result = TRC_FAIL;
+	traceResult result;
 	TRACE_ALLOC_CRITICAL_SECTION();
 
 	_copy_string(buffer, sizeof(buffer), name, length);
 
 	TRACE_ENTER_CRITICAL_SECTION();
 	/* Upstream doesn't check whether the ID is in use. */
-	if ((id != 0) && (id != TRC_RS_NO_TASK) && (xTraceEntryFind(id, &existing) == TRC_FAIL))
+	if ((id == 0) || (id == TRC_RS_NO_TASK) || (xTraceEntryFind(id, &existing) == TRC_SUCCESS))
+	{
+		result = TRC_RS_ID_UNAVAILABLE;
+	}
+	else
 	{
 		result = xTraceTaskRegister(id, (const char*)buffer, (TraceUnsignedBaseType_t)priority, task);
 	}
