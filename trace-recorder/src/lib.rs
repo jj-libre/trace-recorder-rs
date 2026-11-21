@@ -15,6 +15,6 @@ pub mod task;
 pub mod timestamp;
 pub mod user_event;
 
-pub use recorder::{CreateError, EnableError, InitError, Recorder, Start, init};
+pub use recorder::{CreateError, Enabled, InitError, Initialized, Recorder, Start, init};
 
 pub use trace_recorder_sys as sys;

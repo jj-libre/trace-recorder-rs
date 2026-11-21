@@ -8,10 +8,10 @@ use trace_recorder::{Start, sys};
 
 #[test]
 fn test_state_belongs_to_its_machine() {
-    let mut recorder = common::init();
+    let recorder = common::init();
     let motor = recorder.state_machine("motor").unwrap();
     motor.state("idle").unwrap();
-    recorder.enable(Start::Now).unwrap();
+    let _recorder = recorder.enable(Start::Now);
 
     let trace = stream::trace();
     let motor = trace.entry("motor");
@@ -23,21 +23,21 @@ fn test_state_belongs_to_its_machine() {
 
 #[test]
 fn test_machine_starts_without_state() {
-    let mut recorder = common::init();
+    let recorder = common::init();
     let motor = recorder.state_machine("motor").unwrap();
     motor.state("idle").unwrap();
 
-    recorder.enable(Start::Now).unwrap();
+    let _recorder = recorder.enable(Start::Now);
 
     assert_eq!(stream::trace().entry("motor").states[0], 0);
 }
 
 #[test]
 fn test_enter_records_state_change() {
-    let mut recorder = common::init();
+    let recorder = common::init();
     let motor = recorder.state_machine("motor").unwrap();
     let running = motor.state("running").unwrap();
-    recorder.enable(Start::Now).unwrap();
+    let _recorder = recorder.enable(Start::Now);
 
     running.enter();
 
@@ -51,12 +51,12 @@ fn test_enter_records_state_change() {
 
 #[test]
 fn test_state_entered_before_tracing_is_current_when_it_starts() {
-    let mut recorder = common::init();
+    let recorder = common::init();
     let motor = recorder.state_machine("motor").unwrap();
     let running = motor.state("running").unwrap();
 
     running.enter();
-    recorder.enable(Start::Now).unwrap();
+    let _recorder = recorder.enable(Start::Now);
 
     let trace = stream::trace();
     assert_eq!(

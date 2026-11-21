@@ -45,9 +45,9 @@ fn main() -> ! {
     init_rtt();
 
     // Before the executor runs any task.
-    let mut recorder = trace_recorder::init().unwrap();
+    let recorder = trace_recorder::init().unwrap();
     let channel = recorder.user_event_channel("app").unwrap();
-    recorder.enable(Start::FromHost).unwrap();
+    let recorder = recorder.enable(Start::FromHost);
 
     // Every 10 ms.
     cp.SYST.set_clock_source(SystClkSource::Core);

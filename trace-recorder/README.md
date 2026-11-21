@@ -38,9 +38,9 @@ fn main() -> ! {
     };
     Rtt::init(channels.up.1, channels.down.1);
 
-    let mut recorder = trace_recorder::init().unwrap();
+    let recorder = trace_recorder::init().unwrap();
     let channel = recorder.user_event_channel("main").unwrap();
-    recorder.enable(Start::FromHost).unwrap();
+    let mut recorder = recorder.enable(Start::FromHost);
 
     loop {
         channel.print("tick");

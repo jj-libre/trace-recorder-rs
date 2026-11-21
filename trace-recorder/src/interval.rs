@@ -2,7 +2,7 @@
 
 use crate::{CreateError, Recorder, sys};
 
-impl Recorder {
+impl<S> Recorder<S> {
     /// Creates a set of interval channels.
     ///
     /// Each set uses one slot of the recorder's entry table; this fails if the

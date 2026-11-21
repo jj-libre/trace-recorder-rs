@@ -15,9 +15,7 @@ const TASK: u32 = 1;
 const TASK_NAME_FROM_ID: &str = "task 0x00000001";
 
 fn start() -> Recorder {
-    let mut recorder = common::init();
-    recorder.enable(Start::Now).unwrap();
-    recorder
+    common::init().enable(Start::Now)
 }
 
 #[test]

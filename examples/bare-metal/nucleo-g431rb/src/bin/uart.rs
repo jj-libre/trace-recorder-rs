@@ -42,9 +42,9 @@ fn main() -> ! {
         .unwrap();
     let (mut tx, mut rx) = lpuart.split();
 
-    let mut recorder = trace_recorder::init().unwrap();
+    let recorder = trace_recorder::init().unwrap();
     let channel = recorder.user_event_channel("main").unwrap();
-    recorder.enable(Start::FromHost).unwrap();
+    let mut recorder = recorder.enable(Start::FromHost);
 
     let mut chunk = [0; 128];
     let mut ms: u32 = 0;

@@ -5,7 +5,7 @@ mod common;
 mod psf;
 mod stream;
 
-use trace_recorder::{EnableError, InitError, Start, sys};
+use trace_recorder::{InitError, Start, sys};
 
 fn started() -> bool {
     let trace = stream::trace();
@@ -22,29 +22,9 @@ fn test_init_fails_when_already_initialized() {
 }
 
 #[test]
-fn test_enable_fails_when_already_enabled() {
-    let mut recorder = common::init();
-    recorder.enable(Start::Now).unwrap();
-    assert_eq!(
-        recorder.enable(Start::Now),
-        Err(EnableError::AlreadyEnabled)
-    );
-}
-
-#[test]
-fn test_stop_before_enable_does_not_prevent_start() {
-    let mut recorder = common::init();
-    recorder.stop();
-
-    recorder.enable(Start::Now).unwrap();
-
-    assert!(started());
-}
-
-#[test]
 fn test_stop_prevents_subsequent_events_from_being_written() {
-    let mut recorder = common::init();
-    recorder.enable(Start::Now).unwrap();
+    let recorder = common::init();
+    let mut recorder = recorder.enable(Start::Now);
     let channel = recorder.user_event_channel("main").unwrap();
 
     recorder.stop();
@@ -57,8 +37,8 @@ fn test_stop_prevents_subsequent_events_from_being_written() {
 
 #[test]
 fn test_start_from_host_waits_for_complete_start_command() {
-    let mut recorder = common::init();
-    recorder.enable(Start::FromHost).unwrap();
+    let recorder = common::init();
+    let mut recorder = recorder.enable(Start::FromHost);
 
     stream::send_from_host(&common::START[..1]);
     recorder.poll();
@@ -71,16 +51,16 @@ fn test_start_from_host_waits_for_complete_start_command() {
 
 #[test]
 fn test_enable_awaiting_host_returns_once_started() {
-    let mut recorder = common::init();
+    let recorder = common::init();
     stream::send_from_host(&common::START);
-    recorder.enable(Start::AwaitHost).unwrap();
+    let _recorder = recorder.enable(Start::AwaitHost);
     assert!(started(), "returned without starting");
 }
 
 #[test]
 fn test_stop_command_takes_effect_only_when_complete() {
-    let mut recorder = common::init();
-    recorder.enable(Start::Now).unwrap();
+    let recorder = common::init();
+    let mut recorder = recorder.enable(Start::Now);
     let channel = recorder.user_event_channel("main").unwrap();
 
     stream::send_from_host(&common::STOP[..5]);
@@ -102,8 +82,7 @@ fn test_stop_command_takes_effect_only_when_complete() {
 
 #[test]
 fn test_trace_header_describes_platform_and_timestamps() {
-    let mut recorder = common::init();
-    recorder.enable(Start::Now).unwrap();
+    let _recorder = common::init().enable(Start::Now);
 
     let trace = stream::trace();
     assert_eq!(u32::from(trace.header.platform), sys::TRACE_KERNEL_VERSION);
@@ -119,8 +98,7 @@ fn test_trace_header_describes_platform_and_timestamps() {
 
 #[test]
 fn test_trace_starts_in_main_task() {
-    let mut recorder = common::init();
-    recorder.enable(Start::Now).unwrap();
+    let _recorder = common::init().enable(Start::Now);
 
     let trace = stream::trace();
     let [start] = trace.events(&[sys::PSF_EVENT_TRACE_START])[..] else {
@@ -131,8 +109,7 @@ fn test_trace_starts_in_main_task() {
 
 #[test]
 fn test_events_are_numbered_consecutively_in_time_order() {
-    let mut recorder = common::init();
-    recorder.enable(Start::Now).unwrap();
+    let recorder = common::init().enable(Start::Now);
     let channel = recorder.user_event_channel("main").unwrap();
 
     channel.print("first");

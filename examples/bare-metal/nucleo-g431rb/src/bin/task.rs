@@ -27,10 +27,10 @@ fn main() -> ! {
     let mut delay = Delay::new(nucleo_g431rb::init(), CORE_CLOCK_HZ);
     nucleo_g431rb::init_rtt();
 
-    let mut recorder = trace_recorder::init().unwrap();
+    let recorder = trace_recorder::init().unwrap();
     let sensor = recorder.register_task(id(&SENSOR), "sensor", 2).unwrap();
     let logger = recorder.register_task(id(&LOGGER), "logger", 1).unwrap();
-    recorder.enable(Start::FromHost).unwrap();
+    let mut recorder = recorder.enable(Start::FromHost);
 
     loop {
         sensor.switch_in();

@@ -6,7 +6,7 @@ use std::sync::OnceLock;
 use std::time::Instant;
 
 use trace_recorder::timestamp::TimestampSource;
-use trace_recorder::{Recorder, sys};
+use trace_recorder::{Initialized, Recorder, sys};
 
 pub struct HostClock;
 
@@ -24,7 +24,7 @@ unsafe impl TimestampSource for HostClock {
 
 trace_recorder::timestamp_source!(HostClock);
 
-pub fn init() -> Recorder {
+pub fn init() -> Recorder<Initialized> {
     assert_eq!(
         std::env::var("NEXTEST").as_deref(),
         Ok("1"),
@@ -43,7 +43,7 @@ const fn set_active(active: u8) -> [u8; 8] {
     [CODE, active, 0, 0, 0, 0, low, high]
 }
 
-pub fn fill_entry_table(recorder: &Recorder) {
+pub fn fill_entry_table<S>(recorder: &Recorder<S>) {
     let mut count = 0;
     while recorder.counter(&format!("counter {count}"), 0, ..).is_ok() {
         count += 1;

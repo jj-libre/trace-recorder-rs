@@ -4,7 +4,7 @@ use core::ops::{Bound, RangeBounds};
 
 use crate::{Recorder, sys};
 
-impl Recorder {
+impl<S> Recorder<S> {
     /// Creates a counter with an initial value and limits.
     ///
     /// `limits` can be any range, such as `0..=255`, `0..256`, `0..` or `..`;

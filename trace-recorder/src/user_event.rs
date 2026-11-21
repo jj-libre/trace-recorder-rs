@@ -2,7 +2,7 @@
 
 use crate::{CreateError, Recorder, sys};
 
-impl Recorder {
+impl<S> Recorder<S> {
     /// Registers a user event channel.
     ///
     /// Each channel uses one slot of the recorder's entry table; this fails if

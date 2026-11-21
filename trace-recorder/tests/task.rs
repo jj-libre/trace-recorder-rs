@@ -26,10 +26,10 @@ fn address(task: &'static u8) -> u64 {
 
 #[test]
 fn test_task_registered_before_enable_is_in_entry_table() {
-    let mut recorder = common::init();
+    let recorder = common::init();
     recorder.register_task(id(&SENSOR), "sensor", 3).unwrap();
 
-    recorder.enable(Start::Now).unwrap();
+    let _recorder = recorder.enable(Start::Now);
 
     let trace = stream::trace();
     let sensor = trace.entry("sensor");
@@ -39,8 +39,7 @@ fn test_task_registered_before_enable_is_in_entry_table() {
 
 #[test]
 fn test_task_registered_after_enable_is_created() {
-    let mut recorder = common::init();
-    recorder.enable(Start::Now).unwrap();
+    let recorder = common::init().enable(Start::Now);
 
     recorder.register_task(id(&LOGGER), "logger", 4).unwrap();
 
@@ -86,10 +85,10 @@ fn test_registering_task_beyond_full_entry_table_fails() {
 
 #[test]
 fn test_ready_and_switches_are_recorded_in_order() {
-    let mut recorder = common::init();
+    let recorder = common::init();
     let sensor = recorder.register_task(id(&SENSOR), "sensor", 3).unwrap();
     let logger = recorder.register_task(id(&LOGGER), "logger", 4).unwrap();
-    recorder.enable(Start::Now).unwrap();
+    let _recorder = recorder.enable(Start::Now);
 
     sensor.ready();
     sensor.switch_in();
@@ -105,9 +104,9 @@ fn test_ready_and_switches_are_recorded_in_order() {
 
 #[test]
 fn test_switch_records_task_priority() {
-    let mut recorder = common::init();
+    let recorder = common::init();
     let sensor = recorder.register_task(id(&SENSOR), "sensor", 3).unwrap();
-    recorder.enable(Start::Now).unwrap();
+    let _recorder = recorder.enable(Start::Now);
 
     sensor.switch_in();
 
@@ -120,8 +119,7 @@ fn test_switch_records_task_priority() {
 
 #[test]
 fn test_unregistering_task_emits_delete_and_allows_reregistration() {
-    let mut recorder = common::init();
-    recorder.enable(Start::Now).unwrap();
+    let recorder = common::init().enable(Start::Now);
 
     let logger = recorder.register_task(id(&LOGGER), "logger", 4).unwrap();
     logger.switch_in();

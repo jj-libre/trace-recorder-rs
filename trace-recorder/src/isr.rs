@@ -7,7 +7,7 @@ use core::sync::atomic::{AtomicPtr, Ordering};
 
 use crate::{CreateError, Recorder, sys};
 
-impl Recorder {
+impl<S> Recorder<S> {
     /// Registers `isr` so that [`Isr::enter`] records it.
     ///
     /// Each ISR uses one slot of the recorder's entry table; this fails if the
