@@ -568,6 +568,56 @@ void trc_rs_task_instance_finished(TraceTaskHandle_t task)
 #endif
 }
 
+traceResult trc_rs_runnable_register(const char* name, size_t length, TraceRunnableHandle_t* runnable)
+{
+	*runnable = 0;
+#if (TRC_USE_TRACEALYZER_RECORDER == 1)
+	TraceUnsignedBaseType_t buffer[TRC_RS_STRING_WORDS(TRC_ENTRY_TABLE_SLOT_SYMBOL_SIZE)];
+	TRACE_ALLOC_CRITICAL_SECTION();
+
+	_copy_string(buffer, sizeof(buffer), name, length);
+
+	TRACE_ENTER_CRITICAL_SECTION();
+	/* Upstream fails until tracing starts, but creates the entry anyway. */
+	(void)xTraceRunnableRegister((const char*)buffer, TRC_RUNNABLE_REGISTER_METHOD_USE_ENTRY_TABLE, runnable);
+	TRACE_EXIT_CRITICAL_SECTION();
+
+	return (*runnable != 0) ? TRC_SUCCESS : TRC_FAIL;
+#else
+	(void)name;
+	(void)length;
+	return TRC_SUCCESS;
+#endif
+}
+
+traceResult trc_rs_runnable_start(TraceRunnableHandle_t runnable)
+{
+#if (TRC_USE_TRACEALYZER_RECORDER == 1)
+	traceResult result;
+	TRACE_ALLOC_CRITICAL_SECTION();
+
+	TRACE_ENTER_CRITICAL_SECTION();
+	result = xTraceRunnableStart(runnable);
+	TRACE_EXIT_CRITICAL_SECTION();
+
+	return result;
+#else
+	(void)runnable;
+	return TRC_FAIL;
+#endif
+}
+
+void trc_rs_runnable_stop(void)
+{
+#if (TRC_USE_TRACEALYZER_RECORDER == 1)
+	TRACE_ALLOC_CRITICAL_SECTION();
+
+	TRACE_ENTER_CRITICAL_SECTION();
+	(void)xTraceRunnableStop();
+	TRACE_EXIT_CRITICAL_SECTION();
+#endif
+}
+
 traceResult trc_rs_idle_register(const char* name, size_t length)
 {
 #if (TRC_USE_TRACEALYZER_RECORDER == 1)

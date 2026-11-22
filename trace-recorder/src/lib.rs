@@ -9,6 +9,7 @@ pub mod isr;
 mod recorder;
 #[cfg(feature = "rtos-trace")]
 pub mod rtos_trace;
+pub mod runnable;
 pub mod state_machine;
 pub mod stream_port;
 pub mod task;
