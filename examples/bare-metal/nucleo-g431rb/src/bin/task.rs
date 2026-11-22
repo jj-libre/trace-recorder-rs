@@ -1,5 +1,6 @@
 //! Switches between two tasks in the main loop, as a cooperative scheduler
-//! would, once Tracealyzer starts recording.
+//! would, once Tracealyzer starts recording. Each run of the high-priority
+//! task is split into two instances.
 
 #![no_std]
 #![no_main]
@@ -15,8 +16,8 @@ use trace_recorder::stream_port::rtt::Rtt;
 
 trace_recorder::stream_port!(Rtt);
 
-static SENSOR: u8 = 0;
-static LOGGER: u8 = 0;
+static HIGH: u8 = 0;
+static LOW: u8 = 0;
 
 fn id(task: &'static u8) -> NonZeroUsize {
     NonNull::from(task).addr()
@@ -28,18 +29,20 @@ fn main() -> ! {
     nucleo_g431rb::init_rtt();
 
     let recorder = trace_recorder::init().unwrap();
-    let sensor = recorder.register_task(id(&SENSOR), "sensor", 2).unwrap();
-    let logger = recorder.register_task(id(&LOGGER), "logger", 1).unwrap();
+    let high = recorder.register_task(id(&HIGH), "high", 2).unwrap();
+    let low = recorder.register_task(id(&LOW), "low", 1).unwrap();
     let mut recorder = recorder.enable(Start::FromHost);
 
     loop {
-        sensor.switch_in();
+        high.switch_in();
         delay.delay_ms(5);
-        logger.ready();
+        high.finish_instance();
+        delay.delay_ms(5);
+        low.ready();
         delay.delay_ms(5);
 
-        logger.switch_in();
+        low.switch_in();
         recorder.poll();
-        delay.delay_ms(90);
+        delay.delay_ms(85);
     }
 }

@@ -60,10 +60,10 @@ pub enum TaskError {
 /// A task, returned by [`Recorder::register_task`].
 ///
 /// ```ignore
-/// let sensor = recorder.register_task(id, "sensor", 3)?;
+/// let worker = recorder.register_task(id, "worker", 3)?;
 ///
-/// sensor.ready();
-/// sensor.switch_in();
+/// worker.ready();
+/// worker.switch_in();
 /// ```
 #[derive(Debug)]
 pub struct Task(pub(crate) sys::TraceTaskHandle_t);
@@ -93,6 +93,33 @@ impl Task {
     pub fn switch_in(&self) {
         // SAFETY: The handle comes from `Recorder::register_task`.
         unsafe { sys::trc_rs_task_switch(self.0) }
+    }
+
+    /// Records that the task finished one instance of its work, such as
+    /// handling one request, so that Tracealyzer shows the next instance
+    /// separately, even without a task switch in between.
+    ///
+    /// Call it from the task itself: it does nothing unless the task is the
+    /// current one and no ISR recorded with [`Isr::enter`](crate::isr::Isr::enter)
+    /// is running. The event is dropped if tracing isn't running or there's no
+    /// room for it.
+    pub fn finish_instance(&self) {
+        // SAFETY: The handle comes from `Recorder::register_task`.
+        unsafe { sys::trc_rs_task_instance_finished(self.0) }
+    }
+
+    /// Renames the task. The name ends at its first NUL byte, if any, and long
+    /// names are truncated.
+    pub fn set_name(&self, name: &str) {
+        // SAFETY: The handle comes from `Recorder::register_task`, and `name`
+        // is valid for reads of `name.len()` bytes.
+        unsafe { sys::trc_rs_task_set_name(self.0, name.as_ptr().cast(), name.len()) }
+    }
+
+    /// Changes the task's priority. Later switches record the new priority.
+    pub fn set_priority(&self, priority: u32) {
+        // SAFETY: The handle comes from `Recorder::register_task`.
+        unsafe { sys::trc_rs_task_set_priority(self.0, priority) }
     }
 
     /// Unregisters the task and frees its slot, so that its ID can be used
