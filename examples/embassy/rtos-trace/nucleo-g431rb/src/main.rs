@@ -80,9 +80,11 @@ async fn host(mut recorder: Recorder) {
 
 #[embassy_executor::task]
 async fn tick(channel: UserEventChannel) {
+    let mut count: u32 = 0;
     loop {
         TICK.wait().await;
-        channel.print("tick");
+        count = count.wrapping_add(1);
+        trace_recorder::printf!(channel, "tick %u", count);
     }
 }
 

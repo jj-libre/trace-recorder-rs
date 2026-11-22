@@ -66,9 +66,6 @@ const char* trc_rs_take_error(void)
 
 #if (TRC_USE_TRACEALYZER_RECORDER == 1)
 
-/* The most characters xTracePrint takes from a message. */
-#define TRC_RS_PRINT_MAX_LENGTH 128u
-
 /* The most characters upstream takes from the name of an object or ISR. */
 #define TRC_RS_NAME_MAX_LENGTH 128u
 
@@ -136,6 +133,27 @@ void trc_rs_print(TraceStringHandle_t channel, const char* message, size_t lengt
 	(void)channel;
 	(void)message;
 	(void)length;
+#endif
+}
+
+void trc_rs_printf(TraceStringHandle_t channel, const char* format, size_t length, const TraceUnsignedBaseType_t* args)
+{
+#if (TRC_USE_TRACEALYZER_RECORDER == 1) && (TRC_CFG_INCLUDE_USER_EVENTS == 1)
+	TraceUnsignedBaseType_t buffer[TRC_RS_STRING_WORDS(TRC_RS_PRINT_MAX_LENGTH)];
+	TRACE_ALLOC_CRITICAL_SECTION();
+
+	_copy_string(buffer, sizeof(buffer), format, length);
+
+	TRACE_ENTER_CRITICAL_SECTION();
+	/* Upstream reads as many of the TRC_RS_PRINTF_MAX_ARGS arguments as the
+	 * format has placeholders. */
+	(void)xTracePrintF(channel, (const char*)buffer, args[0], args[1], args[2], args[3], args[4]);
+	TRACE_EXIT_CRITICAL_SECTION();
+#else
+	(void)channel;
+	(void)format;
+	(void)length;
+	(void)args;
 #endif
 }
 
