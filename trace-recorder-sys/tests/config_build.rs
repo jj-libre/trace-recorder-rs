@@ -120,6 +120,15 @@ fn test_builds_without_isr_tracing() {
 }
 
 #[test]
+fn test_builds_without_user_events() {
+    let path = header(
+        "no_user_events.h",
+        "#define TRC_CFG_INCLUDE_USER_EVENTS 0\n",
+    );
+    assert_succeeds(&build(path.to_str().unwrap()));
+}
+
+#[test]
 fn test_rejects_relative_path() {
     assert_fails_with(&build("trc_config.h"), "must be an absolute path");
 }
