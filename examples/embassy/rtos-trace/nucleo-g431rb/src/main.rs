@@ -58,8 +58,8 @@ fn main() -> ! {
 
     EXECUTOR.init(Executor::new()).run(|spawner| {
         spawn(spawner, host(recorder).unwrap(), "host");
-        spawn(spawner, sensor(channel).unwrap(), "sensor");
-        spawn(spawner, logger(channel).unwrap(), "logger");
+        spawn(spawner, tick(channel).unwrap(), "tick");
+        spawn(spawner, timer(channel).unwrap(), "timer");
     })
 }
 
@@ -79,18 +79,18 @@ async fn host(mut recorder: Recorder) {
 }
 
 #[embassy_executor::task]
-async fn sensor(channel: UserEventChannel) {
+async fn tick(channel: UserEventChannel) {
     loop {
         TICK.wait().await;
-        channel.print("sample");
+        channel.print("tick");
     }
 }
 
 #[embassy_executor::task]
-async fn logger(channel: UserEventChannel) {
+async fn timer(channel: UserEventChannel) {
     loop {
         Timer::after_millis(250).await;
-        channel.print("log");
+        channel.print("timeout");
     }
 }
 

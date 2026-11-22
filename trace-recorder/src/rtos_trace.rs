@@ -153,11 +153,10 @@ impl State {
 
     fn set_info(&mut self, id: u32, name: &str, priority: u32) {
         match self.task(id) {
-            // SAFETY: The handle comes from `create_task`, and `name` is
-            // valid for reads of `name.len()` bytes.
-            Some(task) => unsafe {
-                sys::trc_rs_task_set_info(task.0, name.as_ptr().cast(), name.len(), priority)
-            },
+            Some(task) => {
+                task.set_name(name);
+                task.set_priority(priority);
+            }
             None => {
                 self.task_or_new(id, name, priority);
             }

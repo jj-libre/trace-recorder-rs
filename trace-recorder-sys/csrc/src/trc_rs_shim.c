@@ -515,7 +515,7 @@ traceResult trc_rs_task_create(const char* name, size_t length, uint32_t priorit
 #endif
 }
 
-void trc_rs_task_set_info(TraceTaskHandle_t task, const char* name, size_t length, uint32_t priority)
+void trc_rs_task_set_name(TraceTaskHandle_t task, const char* name, size_t length)
 {
 #if (TRC_USE_TRACEALYZER_RECORDER == 1)
 	TraceUnsignedBaseType_t buffer[TRC_RS_STRING_WORDS(TRC_RS_NAME_MAX_LENGTH)];
@@ -524,14 +524,47 @@ void trc_rs_task_set_info(TraceTaskHandle_t task, const char* name, size_t lengt
 	_copy_string(buffer, sizeof(buffer), name, length);
 
 	TRACE_ENTER_CRITICAL_SECTION();
-	(void)xTraceObjectSetName((TraceObjectHandle_t)task, (const char*)buffer);
-	(void)xTraceTaskSetPriority(task, (TraceUnsignedBaseType_t)priority);
+	(void)xTraceTaskSetName(task, (const char*)buffer);
 	TRACE_EXIT_CRITICAL_SECTION();
 #else
 	(void)task;
 	(void)name;
 	(void)length;
+#endif
+}
+
+void trc_rs_task_set_priority(TraceTaskHandle_t task, uint32_t priority)
+{
+#if (TRC_USE_TRACEALYZER_RECORDER == 1)
+	TRACE_ALLOC_CRITICAL_SECTION();
+
+	TRACE_ENTER_CRITICAL_SECTION();
+	(void)xTraceTaskSetPriority(task, (TraceUnsignedBaseType_t)priority);
+	TRACE_EXIT_CRITICAL_SECTION();
+#else
+	(void)task;
 	(void)priority;
+#endif
+}
+
+void trc_rs_task_instance_finished(TraceTaskHandle_t task)
+{
+#if (TRC_USE_TRACEALYZER_RECORDER == 1)
+	void* id = 0;
+	void* current = 0;
+	TRACE_ALLOC_CRITICAL_SECTION();
+
+	TRACE_ENTER_CRITICAL_SECTION();
+	(void)xTraceEntryGetAddress((TraceEntryHandle_t)task, &id);
+	(void)xTraceTaskGetCurrent(&current);
+	/* Upstream always finishes the instance of what runs, even inside an ISR. */
+	if ((current == id) && (pxTraceISRData->cores[0].stackIndex < 0))
+	{
+		(void)xTraceTaskInstanceFinishedNow();
+	}
+	TRACE_EXIT_CRITICAL_SECTION();
+#else
+	(void)task;
 #endif
 }
 
