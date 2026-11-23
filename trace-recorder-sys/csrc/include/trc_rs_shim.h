@@ -44,7 +44,7 @@ traceResult trc_rs_enable(uint32_t start);
 traceResult trc_rs_poll(void);
 void trc_rs_stop(void);
 const char* trc_rs_take_error(void);
-traceResult trc_rs_user_event_channel_register(const char* name, size_t length, TraceStringHandle_t* channel);
+traceResult trc_rs_string_register(const char* text, size_t length, TraceStringHandle_t* string);
 void trc_rs_print(TraceStringHandle_t channel, const char* message, size_t length);
 void trc_rs_printf(TraceStringHandle_t channel, const char* format, size_t length, const TraceUnsignedBaseType_t* args);
 traceResult trc_rs_counter_create(const char* name, size_t length, int32_t initial, int32_t lower, int32_t upper, TraceCounterHandle_t* counter);

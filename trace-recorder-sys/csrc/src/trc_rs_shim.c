@@ -96,23 +96,23 @@ static void _copy_string(TraceUnsignedBaseType_t* buffer, size_t size, const cha
 
 /* Upstream checks whether tracing is enabled outside its critical section. */
 
-traceResult trc_rs_user_event_channel_register(const char* name, size_t length, TraceStringHandle_t* channel)
+traceResult trc_rs_string_register(const char* text, size_t length, TraceStringHandle_t* string)
 {
-	*channel = 0;
+	*string = 0;
 #if (TRC_USE_TRACEALYZER_RECORDER == 1) && (TRC_CFG_INCLUDE_USER_EVENTS == 1)
 	TraceUnsignedBaseType_t buffer[TRC_RS_STRING_WORDS(TRC_ENTRY_TABLE_SLOT_SYMBOL_SIZE)];
 	TRACE_ALLOC_CRITICAL_SECTION();
 
-	_copy_string(buffer, sizeof(buffer), name, length);
+	_copy_string(buffer, sizeof(buffer), text, length);
 
 	TRACE_ENTER_CRITICAL_SECTION();
-	/* Upstream fails until tracing starts, but registers the name anyway. */
-	(void)xTraceStringRegister((const char*)buffer, channel);
+	/* Upstream fails until tracing starts, but registers the string anyway. */
+	(void)xTraceStringRegister((const char*)buffer, string);
 	TRACE_EXIT_CRITICAL_SECTION();
 
-	return (*channel != 0) ? TRC_SUCCESS : TRC_FAIL;
+	return (*string != 0) ? TRC_SUCCESS : TRC_FAIL;
 #else
-	(void)name;
+	(void)text;
 	(void)length;
 	return TRC_SUCCESS;
 #endif
