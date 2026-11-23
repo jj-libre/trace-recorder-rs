@@ -98,47 +98,134 @@ fn test_printf_escaped_percent_takes_no_argument() {
 }
 
 #[test]
+fn test_printf_references_string_registered_before_enable() {
+    let recorder = common::init();
+    let channel = recorder.user_event_channel("adc").unwrap();
+    let busy = recorder.trace_string("busy").unwrap();
+    let _recorder = recorder.enable(Start::Now);
+
+    trace_recorder::printf!(channel, "%s", busy);
+
+    let trace = stream::trace();
+    let [print] = trace.events(&[sys::PSF_EVENT_USER_EVENT + 2])[..] else {
+        panic!("expected one print with one argument");
+    };
+    assert_eq!(print.word(1), trace.entry("busy").address);
+}
+
+#[test]
+fn test_printf_references_string_registered_after_enable() {
+    let recorder = common::init();
+    let channel = recorder.user_event_channel("adc").unwrap();
+    let recorder = recorder.enable(Start::Now);
+    let busy = recorder.trace_string("busy").unwrap();
+
+    trace_recorder::printf!(channel, "%s", busy);
+
+    let trace = stream::trace();
+    let [name, print] = trace.events(&[sys::PSF_EVENT_OBJ_NAME, sys::PSF_EVENT_USER_EVENT + 2])[..]
+    else {
+        panic!("expected the string's name, then one print");
+    };
+    assert_eq!(name.string(1), "busy");
+    assert_eq!(print.word(1), name.word(0));
+}
+
+#[test]
+fn test_printf_records_mixed_arguments_in_order() {
+    let recorder = common::init();
+    let channel = recorder.user_event_channel("adc").unwrap();
+    let idle = recorder.trace_string("idle").unwrap();
+    let busy = recorder.trace_string("busy").unwrap();
+    let _recorder = recorder.enable(Start::Now);
+
+    trace_recorder::printf!(channel, "%u %s %d %s", 1, idle, -2, busy);
+
+    let trace = stream::trace();
+    let [print] = trace.events(&[sys::PSF_EVENT_USER_EVENT + 5])[..] else {
+        panic!("expected one print with four arguments");
+    };
+    let args: Vec<_> = (1..=4).map(|i| print.word(i)).collect();
+    assert_eq!(
+        args,
+        [
+            1,
+            trace.entry("idle").address,
+            trace.word(-2),
+            trace.entry("busy").address,
+        ]
+    );
+}
+
+#[test]
+fn test_string_beyond_full_entry_table_fails() {
+    let recorder = common::init();
+    common::fill_entry_table(&recorder);
+
+    let string = recorder.trace_string("busy");
+
+    assert_eq!(string.unwrap_err(), CreateError::EntryTableFull);
+}
+
+#[test]
 fn test_format_with_padded_placeholders_is_valid() {
-    check_format("%05d %4x %X %u %%", 4);
+    check_format::<4>("%05d %4x %X %u %%");
+}
+
+#[test]
+fn test_format_marks_string_placeholders() {
+    assert_eq!(check_format("%s %d %s"), [true, false, true]);
 }
 
 #[test]
 fn test_format_at_limit_is_valid() {
-    check_format(&"x".repeat(128), 0);
+    check_format::<0>(&"x".repeat(128));
 }
 
 #[test]
 #[should_panic(expected = "placeholder other than")]
-fn test_format_with_string_placeholder_is_rejected() {
-    check_format("%s", 1);
+fn test_format_with_float_placeholder_is_rejected() {
+    check_format::<1>("%f");
+}
+
+#[test]
+#[should_panic(expected = "width for %s")]
+fn test_format_with_padded_string_placeholder_is_rejected() {
+    check_format::<1>("%5s");
 }
 
 #[test]
 #[should_panic(expected = "placeholder other than")]
 fn test_format_with_trailing_percent_is_rejected() {
-    check_format("100%", 0);
+    check_format::<0>("100%");
 }
 
 #[test]
 #[should_panic(expected = "number of arguments differs")]
 fn test_format_with_missing_argument_is_rejected() {
-    check_format("%d and %d", 1);
+    check_format::<1>("%d and %d");
+}
+
+#[test]
+#[should_panic(expected = "number of arguments differs")]
+fn test_format_with_extra_argument_is_rejected() {
+    check_format::<2>("%d");
 }
 
 #[test]
 #[should_panic(expected = "more than 5 placeholders")]
 fn test_format_with_six_placeholders_is_rejected() {
-    check_format("%d %d %d %d %d %d", 6);
+    check_format::<6>("%d %d %d %d %d %d");
 }
 
 #[test]
 #[should_panic(expected = "NUL byte")]
 fn test_format_with_nul_byte_is_rejected() {
-    check_format("%d\0%d", 2);
+    check_format::<2>("%d\0%d");
 }
 
 #[test]
 #[should_panic(expected = "longer than 128 bytes")]
 fn test_format_longer_than_limit_is_rejected() {
-    check_format(&"x".repeat(129), 0);
+    check_format::<0>(&"x".repeat(129));
 }
