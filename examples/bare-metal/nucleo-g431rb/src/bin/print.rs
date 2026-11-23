@@ -23,11 +23,12 @@ fn main() -> ! {
         recorder.trace_string("tick").unwrap(),
         recorder.trace_string("tock").unwrap(),
     ];
+    let format = trace_recorder::fixed_format!(recorder, "%s %u").unwrap();
     let mut recorder = recorder.enable(Start::FromHost);
 
     let mut count: u32 = 0;
     loop {
-        trace_recorder::printf!(channel, "%s %u", words[count as usize % 2], count);
+        channel.print_fixed(format, (words[count as usize % 2], count));
         count = count.wrapping_add(1);
         // Without a kernel, the application has to poll for host commands
         // itself.
