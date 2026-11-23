@@ -35,6 +35,9 @@
 /* The most arguments a format string takes. */
 #define TRC_RS_PRINTF_MAX_ARGS 5u
 
+/* The most arguments a registered format string takes. */
+#define TRC_RS_PRINT_FIXED_MAX_ARGS 4u
+
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -47,6 +50,7 @@ const char* trc_rs_take_error(void);
 traceResult trc_rs_string_register(const char* text, size_t length, TraceStringHandle_t* string);
 void trc_rs_print(TraceStringHandle_t channel, const char* message, size_t length);
 void trc_rs_printf(TraceStringHandle_t channel, const char* format, size_t length, const TraceUnsignedBaseType_t* args);
+void trc_rs_print_fixed(TraceStringHandle_t channel, TraceStringHandle_t format, size_t count, const TraceUnsignedBaseType_t* args);
 traceResult trc_rs_counter_create(const char* name, size_t length, int32_t initial, int32_t lower, int32_t upper, TraceCounterHandle_t* counter);
 void trc_rs_counter_set(TraceCounterHandle_t counter, int32_t value);
 int32_t trc_rs_counter_get(TraceCounterHandle_t counter);

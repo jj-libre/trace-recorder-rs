@@ -157,6 +157,41 @@ void trc_rs_printf(TraceStringHandle_t channel, const char* format, size_t lengt
 #endif
 }
 
+void trc_rs_print_fixed(TraceStringHandle_t channel, TraceStringHandle_t format, size_t count, const TraceUnsignedBaseType_t* args)
+{
+#if (TRC_USE_TRACEALYZER_RECORDER == 1) && (TRC_CFG_INCLUDE_USER_EVENTS == 1)
+	TRACE_ALLOC_CRITICAL_SECTION();
+
+	TRACE_ENTER_CRITICAL_SECTION();
+	switch (count)
+	{
+	case 0u:
+		(void)xTracePrintF0(channel, format);
+		break;
+	case 1u:
+		(void)xTracePrintF1(channel, format, args[0]);
+		break;
+	case 2u:
+		(void)xTracePrintF2(channel, format, args[0], args[1]);
+		break;
+	case 3u:
+		(void)xTracePrintF3(channel, format, args[0], args[1], args[2]);
+		break;
+	case 4u:
+		(void)xTracePrintF4(channel, format, args[0], args[1], args[2], args[3]);
+		break;
+	default:
+		break;
+	}
+	TRACE_EXIT_CRITICAL_SECTION();
+#else
+	(void)channel;
+	(void)format;
+	(void)count;
+	(void)args;
+#endif
+}
+
 traceResult trc_rs_counter_create(const char* name, size_t length, int32_t initial, int32_t lower, int32_t upper, TraceCounterHandle_t* counter)
 {
 	*counter = 0;
