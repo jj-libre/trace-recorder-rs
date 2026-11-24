@@ -31,6 +31,37 @@ impl<S> Recorder<S> {
         self.register_string(text).map(TraceString)
     }
 
+    /// Registers this program's ELF file, from which Tracealyzer reads the
+    /// channels and formats of [`print_compact!`](crate::print_compact).
+    ///
+    /// Tracealyzer looks for a file with exactly this name in the folders of
+    /// its "Definition File Paths" setting, so pass the file's name, such as
+    /// `env!("CARGO_BIN_NAME")`, and add its folder there. The file must be
+    /// the one the target runs, at the addresses the ELF gives. An ELF file
+    /// registered while tracing runs reaches Tracealyzer only if the event that
+    /// records its name isn't dropped, so register it before tracing starts.
+    ///
+    /// Uses one slot of the recorder's entry table. Fails with
+    /// [`ElfError::InvalidName`] if the name is empty, contains a NUL byte, or
+    /// is longer than `TRC_CFG_ENTRY_SYMBOL_MAX_LENGTH` bytes, 28 by default,
+    /// as Tracealyzer wouldn't find the file then; with
+    /// [`ElfError::EntryTableFull`] if the table is full.
+    ///
+    /// Does nothing if the recorder is disabled.
+    pub fn register_elf(&self, name: &str) -> Result<(), ElfError> {
+        if name.is_empty() || name.len() > MAX_SYMBOL_LENGTH || name.contains('\0') {
+            return Err(ElfError::InvalidName);
+        }
+        // SAFETY: The recorder is initialized, and `name` is valid for reads of
+        // `name.len()` bytes.
+        let result = unsafe { sys::trc_rs_elf_register(name.as_ptr().cast(), name.len()) };
+        if crate::recorder::succeeded(result) {
+            Ok(())
+        } else {
+            Err(ElfError::EntryTableFull)
+        }
+    }
+
     /// Registers a format for [`UserEventChannel::print_fixed`]; see
     /// [`fixed_format!`](crate::fixed_format).
     #[doc(hidden)]
@@ -48,6 +79,18 @@ impl<S> Recorder<S> {
             unsafe { sys::trc_rs_string_register(text.as_ptr().cast(), text.len(), handle) }
         })
     }
+}
+
+/// A failed [`Recorder::register_elf`] call.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, thiserror::Error)]
+#[non_exhaustive]
+pub enum ElfError {
+    /// The name is empty, contains a NUL byte, or is too long.
+    #[error("the ELF file's name is empty, contains a NUL byte, or is too long")]
+    InvalidName,
+    /// The recorder's entry table has no free slot.
+    #[error("the recorder's entry table is full")]
+    EntryTableFull,
 }
 
 /// A user event channel, returned by [`Recorder::user_event_channel`].
@@ -157,7 +200,7 @@ unsafe impl<const SIGNATURE: u8> Sync for FixedFormat<SIGNATURE> {}
 const MAX_ARGUMENTS: usize = sys::TRC_RS_PRINTF_MAX_ARGS as usize;
 const MAX_FORMAT_LENGTH: usize = sys::TRC_RS_PRINT_MAX_LENGTH as usize;
 const MAX_FIXED_ARGUMENTS: usize = sys::TRC_RS_PRINT_FIXED_MAX_ARGS as usize;
-const MAX_FIXED_FORMAT_LENGTH: usize = sys::TRC_CFG_ENTRY_SYMBOL_MAX_LENGTH as usize;
+const MAX_SYMBOL_LENGTH: usize = sys::TRC_CFG_ENTRY_SYMBOL_MAX_LENGTH as usize;
 
 /// Records a user event on a [`UserEventChannel`] whose text Tracealyzer
 /// formats from a printf-style format and up to 5 arguments.
@@ -175,7 +218,8 @@ const MAX_FIXED_FORMAT_LENGTH: usize = sys::TRC_CFG_ENTRY_SYMBOL_MAX_LENGTH as u
 /// unsigned for any number placeholder; see [`PrintfArg`]. The format and the
 /// arguments take at most 52 bytes on 32-bit targets and 112 bytes on 64-bit
 /// ones; the rest of the format is cut off. For shorter events, see
-/// [`fixed_format!`](crate::fixed_format).
+/// [`fixed_format!`](crate::fixed_format) and
+/// [`print_compact!`](crate::print_compact).
 ///
 /// Can be called from interrupt handlers. The event is dropped if tracing
 /// isn't running or there's no room for it.
@@ -268,6 +312,50 @@ macro_rules! fixed_format_type {
     };
 }
 
+/// Records a user event whose channel and format Tracealyzer reads from this
+/// program's ELF file, which [`Recorder::register_elf`] names.
+///
+/// Like [`fixed_format!`](crate::fixed_format), the event holds up to 4
+/// arguments but not the text; unlike it, the channel and format use no slots
+/// of the recorder's entry table and need no registration. Both are string
+/// literals or constants without NUL bytes; the format has the placeholders
+/// of [`printf!`](crate::printf), at most 4 of them, and anything else fails
+/// the build.
+///
+/// Tracealyzer can show these events only with the ELF file of the program
+/// that recorded them; see [`Recorder::register_elf`].
+///
+/// Can be called from interrupt handlers. The event is dropped if tracing
+/// isn't running or there's no room for it.
+///
+/// ```ignore
+/// recorder.register_elf(env!("CARGO_BIN_NAME"))?;
+/// trace_recorder::print_compact!("adc", "ADC %u: %d mV", id, millivolts);
+/// ```
+///
+/// ```compile_fail
+/// trace_recorder::print_compact!("adc", "%d and %d", 1);
+/// ```
+///
+/// ```compile_fail
+/// trace_recorder::print_compact!("adc", "%s", 1);
+/// ```
+#[macro_export]
+macro_rules! print_compact {
+    ($channel:expr, $format:expr $(, $arg:expr)* $(,)?) => {{
+        const __KINDS: [bool; <[&str]>::len(&[$(stringify!($arg)),*])] =
+            $crate::user_event::check_compact_format($format);
+        const _: () = $crate::user_event::check_channel($channel);
+        static __CHANNEL: [u8; $channel.len() + 1] = $crate::user_event::nul_terminated($channel);
+        static __FORMAT: [u8; $format.len() + 1] = $crate::user_event::nul_terminated($format);
+        $crate::user_event::print_compact(
+            &__CHANNEL,
+            &__FORMAT,
+            &$crate::__printf_words!(__KINDS; (0); []; $($arg,)*),
+        )
+    }};
+}
+
 /// The placeholders of a format: how many there are, and for each whether it
 /// is `%s`.
 struct Placeholders {
@@ -322,11 +410,32 @@ pub const fn check_format<const ARGS: usize>(format: &str) -> [bool; ARGS] {
         format.len() <= MAX_FORMAT_LENGTH,
         "the format is longer than 128 bytes"
     );
-    let placeholders = placeholders(
+    kinds(&placeholders(
         format,
         MAX_ARGUMENTS,
         "the format has more than 5 placeholders",
-    );
+    ))
+}
+
+/// Panics unless `format` is a valid format for
+/// [`print_compact!`](crate::print_compact) with `ARGS` arguments. Returns for
+/// each placeholder whether it is `%s`.
+///
+/// ```compile_fail
+/// trace_recorder::print_compact!("adc", "%d %d %d %d %d", 1, 2, 3, 4, 5);
+/// ```
+#[doc(hidden)]
+pub const fn check_compact_format<const ARGS: usize>(format: &str) -> [bool; ARGS] {
+    kinds(&placeholders(
+        format,
+        MAX_FIXED_ARGUMENTS,
+        "the format has more than 4 placeholders",
+    ))
+}
+
+/// Panics unless `placeholders` has `ARGS` placeholders. Returns for each
+/// whether it is `%s`.
+const fn kinds<const ARGS: usize>(placeholders: &Placeholders) -> [bool; ARGS] {
     assert!(
         placeholders.count == ARGS,
         "the number of arguments differs from the number of placeholders"
@@ -340,13 +449,64 @@ pub const fn check_format<const ARGS: usize>(format: &str) -> [bool; ARGS] {
     kinds
 }
 
+/// Panics if the channel of [`print_compact!`](crate::print_compact) contains
+/// a NUL byte.
+///
+/// ```compile_fail
+/// trace_recorder::print_compact!("ad\0c", "ready");
+/// ```
+#[doc(hidden)]
+pub const fn check_channel(channel: &str) {
+    let bytes = channel.as_bytes();
+    let mut i = 0;
+    while i < bytes.len() {
+        assert!(bytes[i] != 0, "the channel contains a NUL byte");
+        i += 1;
+    }
+}
+
+/// `text` followed by a NUL byte; `N` is one more than its length.
+#[doc(hidden)]
+pub const fn nul_terminated<const N: usize>(text: &str) -> [u8; N] {
+    let bytes = text.as_bytes();
+    let mut terminated = [0; N];
+    let mut i = 0;
+    while i < bytes.len() {
+        terminated[i] = bytes[i];
+        i += 1;
+    }
+    terminated
+}
+
+/// Records a compact user event; see [`print_compact!`](crate::print_compact).
+#[doc(hidden)]
+pub fn print_compact(
+    channel: &'static [u8],
+    format: &'static [u8],
+    args: &[sys::TraceUnsignedBaseType_t],
+) {
+    let mut words = [0; MAX_FIXED_ARGUMENTS];
+    let count = args.len().min(MAX_FIXED_ARGUMENTS);
+    words[..count].copy_from_slice(&args[..count]);
+    // SAFETY: `trc_rs_print_fixed` only records the addresses of `channel` and
+    // `format` and the first `count` words of `words`.
+    unsafe {
+        sys::trc_rs_print_fixed(
+            channel.as_ptr().cast_mut().cast(),
+            format.as_ptr().cast_mut().cast(),
+            count,
+            words.as_ptr(),
+        )
+    }
+}
+
 /// Panics unless `format` is a valid format for
 /// [`fixed_format!`](crate::fixed_format). Returns the signature of its
 /// [`FixedFormat`].
 #[doc(hidden)]
 pub const fn fixed_signature(format: &str) -> u8 {
     assert!(
-        format.len() <= MAX_FIXED_FORMAT_LENGTH,
+        format.len() <= MAX_SYMBOL_LENGTH,
         "the format is longer than TRC_CFG_ENTRY_SYMBOL_MAX_LENGTH"
     );
     let placeholders = placeholders(
@@ -365,8 +525,9 @@ pub const fn fixed_signature(format: &str) -> u8 {
     signature
 }
 
-/// An argument that [`printf!`](crate::printf) and
-/// [`UserEventChannel::print_fixed`] take: an integer of up to 32 bits for
+/// An argument that [`printf!`](crate::printf),
+/// [`UserEventChannel::print_fixed`] and [`print_compact!`](crate::print_compact)
+/// take: an integer of up to 32 bits for
 /// `%d`, `%u`, `%x` and `%X` (`STRING` is `false`), or a [`TraceString`] for
 /// `%s` (`STRING` is `true`).
 #[diagnostic::on_unimplemented(

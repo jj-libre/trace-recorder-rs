@@ -192,6 +192,27 @@ void trc_rs_print_fixed(TraceStringHandle_t channel, TraceStringHandle_t format,
 #endif
 }
 
+traceResult trc_rs_elf_register(const char* name, size_t length)
+{
+#if (TRC_USE_TRACEALYZER_RECORDER == 1)
+	TraceUnsignedBaseType_t buffer[TRC_RS_STRING_WORDS(TRC_ENTRY_TABLE_SLOT_SYMBOL_SIZE)];
+	traceResult result;
+	TRACE_ALLOC_CRITICAL_SECTION();
+
+	_copy_string(buffer, sizeof(buffer), name, length);
+
+	TRACE_ENTER_CRITICAL_SECTION();
+	result = xTraceDependencyRegister((const char*)buffer, TRC_DEPENDENCY_TYPE_ELF);
+	TRACE_EXIT_CRITICAL_SECTION();
+
+	return result;
+#else
+	(void)name;
+	(void)length;
+	return TRC_SUCCESS;
+#endif
+}
+
 traceResult trc_rs_counter_create(const char* name, size_t length, int32_t initial, int32_t lower, int32_t upper, TraceCounterHandle_t* counter)
 {
 	*counter = 0;
