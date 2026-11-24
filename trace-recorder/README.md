@@ -65,6 +65,7 @@ implementation, e.g. `cortex-m`'s `critical-section-single-core`.
 | Tasks | `Recorder::register_task` | |
 | Heap usage | `Recorder::heap`, `heap::TracedAllocator` for a `GlobalAlloc` | |
 | Heap usage of an `allocator-api2` allocator | `heap::TracedAllocator` | `allocator-api2` |
+| Event types of your own, described by an XML file | `Recorder::extension`, `Extension::event` | |
 | Tasks, interrupts, and idle time from an RTOS | `rtos_trace::RtosTraceAdapter`, a backend for [`rtos-trace`](https://crates.io/crates/rtos-trace) | `rtos-trace` |
 
 ## Timestamp sources

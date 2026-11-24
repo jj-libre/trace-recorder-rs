@@ -38,6 +38,15 @@
 /* The most arguments a registered format string takes. */
 #define TRC_RS_PRINT_FIXED_MAX_ARGS 4u
 
+/* Returned by trc_rs_extension_create if the event codes left are too few. */
+#define TRC_RS_EVENT_CODES_EXHAUSTED 3
+
+/* One more than the highest event code; the event header has 12 bits for it. */
+#define TRC_RS_EVENT_CODE_LIMIT 0x1000u
+
+/* The most words an extension event holds. */
+#define TRC_RS_EXTENSION_MAX_WORDS 6u
+
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -80,6 +89,8 @@ traceResult trc_rs_idle_register(const char* name, size_t length);
 traceResult trc_rs_heap_create(const char* name, size_t length, TraceHeapHandle_t* heap);
 void trc_rs_heap_alloc(TraceHeapHandle_t heap, void* address, TraceUnsignedBaseType_t size);
 void trc_rs_heap_free(TraceHeapHandle_t heap, void* address, TraceUnsignedBaseType_t size);
+traceResult trc_rs_extension_create(const char* name, size_t length, uint8_t major, uint8_t minor, uint16_t patch, uint32_t count, uint32_t* base);
+void trc_rs_extension_record(uint32_t code, size_t count, const TraceUnsignedBaseType_t* words);
 
 #ifdef __cplusplus
 }

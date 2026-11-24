@@ -1,8 +1,8 @@
 //! Prints whose channel and format Tracealyzer reads from the program's ELF
 //! file.
 
+use super::MAX_FIXED_ARGUMENTS;
 use super::format::{kinds, placeholders};
-use super::{MAX_FIXED_ARGUMENTS, MAX_SYMBOL_LENGTH};
 use crate::{Recorder, sys};
 
 impl<S> Recorder<S> {
@@ -24,7 +24,7 @@ impl<S> Recorder<S> {
     ///
     /// Does nothing if the recorder is disabled.
     pub fn register_elf(&self, name: &str) -> Result<(), ElfError> {
-        if name.is_empty() || name.len() > MAX_SYMBOL_LENGTH || name.contains('\0') {
+        if !crate::recorder::is_whole_entry_name(name) {
             return Err(ElfError::InvalidName);
         }
         // SAFETY: The recorder is initialized, and `name` is valid for reads of
