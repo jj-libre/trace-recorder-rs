@@ -10,7 +10,8 @@ use trace_recorder::{Initialized, Recorder, sys};
 
 pub struct HostClock;
 
-// SAFETY: `now` and `frequency_hz` don't panic, block, or call into the recorder.
+// SAFETY: `now` and `frequency_hz` don't panic, block, allocate, or call into
+// the recorder.
 unsafe impl TimestampSource for HostClock {
     fn now(&self) -> u32 {
         static START: OnceLock<Instant> = OnceLock::new();

@@ -10,11 +10,13 @@ categories.workspace = true
 keywords.workspace = true
 
 [features]
+allocator-api2 = ["dep:allocator-api2"]
 cortex-m-dwt = ["dep:cortex-m"]
 rtos-trace = ["dep:rtos-trace"]
 rtt = ["dep:rtt-target"]
 
 [dependencies]
+allocator-api2 = { version = "0.2.21", optional = true, default-features = false }
 cortex-m = { version = "0.7", optional = true }
 critical-section = "1.2"
 rtos-trace = { version = "0.2", optional = true, default-features = false }
@@ -23,6 +25,7 @@ thiserror = { version = "2", default-features = false }
 trace-recorder-sys.workspace = true
 
 [dev-dependencies]
+allocator-api2 = "0.2.21"
 critical-section = { version = "1.2", features = ["std"] }
 rtos-trace = "0.2"
 

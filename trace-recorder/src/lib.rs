@@ -4,6 +4,7 @@
 
 pub mod counter;
 mod critical_section;
+pub mod heap;
 pub mod interval;
 pub mod isr;
 mod recorder;

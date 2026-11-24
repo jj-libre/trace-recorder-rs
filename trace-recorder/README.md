@@ -63,6 +63,8 @@ implementation, e.g. `cortex-m`'s `critical-section-single-core`.
 | State machines | `Recorder::state_machine`, `StateMachine::state` | |
 | Interrupts | `Recorder::register_isr` | |
 | Tasks | `Recorder::register_task` | |
+| Heap usage | `Recorder::heap`, `heap::TracedAllocator` for a `GlobalAlloc` | |
+| Heap usage of an `allocator-api2` allocator | `heap::TracedAllocator` | `allocator-api2` |
 | Tasks, interrupts, and idle time from an RTOS | `rtos_trace::RtosTraceAdapter`, a backend for [`rtos-trace`](https://crates.io/crates/rtos-trace) | `rtos-trace` |
 
 ## Timestamp sources

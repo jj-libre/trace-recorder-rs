@@ -81,7 +81,7 @@ fn enable_trace() {
 }
 
 // SAFETY: `now` and `frequency_hz` only access registers and an atomic; they
-// don't panic, block, or call into the recorder.
+// don't panic, block, allocate, or call into the recorder.
 unsafe impl TimestampSource for Dwt {
     fn now(&self) -> u32 {
         enable_trace();

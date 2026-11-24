@@ -698,3 +698,55 @@ traceResult trc_rs_idle_register(const char* name, size_t length)
 	return TRC_SUCCESS;
 #endif
 }
+
+traceResult trc_rs_heap_create(const char* name, size_t length, TraceHeapHandle_t* heap)
+{
+	*heap = 0;
+#if (TRC_USE_TRACEALYZER_RECORDER == 1) && (TRC_USE_HEAPS == 1)
+	TraceUnsignedBaseType_t buffer[TRC_RS_STRING_WORDS(TRC_RS_NAME_MAX_LENGTH)];
+	traceResult result;
+	TRACE_ALLOC_CRITICAL_SECTION();
+
+	_copy_string(buffer, sizeof(buffer), name, length);
+
+	TRACE_ENTER_CRITICAL_SECTION();
+	result = xTraceHeapCreate((const char*)buffer, 0u, 0u, 0u, heap);
+	TRACE_EXIT_CRITICAL_SECTION();
+
+	return result;
+#else
+	(void)name;
+	(void)length;
+	return TRC_SUCCESS;
+#endif
+}
+
+void trc_rs_heap_alloc(TraceHeapHandle_t heap, void* address, TraceUnsignedBaseType_t size)
+{
+#if (TRC_USE_TRACEALYZER_RECORDER == 1) && (TRC_USE_HEAPS == 1)
+	TRACE_ALLOC_CRITICAL_SECTION();
+
+	TRACE_ENTER_CRITICAL_SECTION();
+	(void)xTraceHeapAlloc(heap, address, size);
+	TRACE_EXIT_CRITICAL_SECTION();
+#else
+	(void)heap;
+	(void)address;
+	(void)size;
+#endif
+}
+
+void trc_rs_heap_free(TraceHeapHandle_t heap, void* address, TraceUnsignedBaseType_t size)
+{
+#if (TRC_USE_TRACEALYZER_RECORDER == 1) && (TRC_USE_HEAPS == 1)
+	TRACE_ALLOC_CRITICAL_SECTION();
+
+	TRACE_ENTER_CRITICAL_SECTION();
+	(void)xTraceHeapFree(heap, address, size);
+	TRACE_EXIT_CRITICAL_SECTION();
+#else
+	(void)heap;
+	(void)address;
+	(void)size;
+#endif
+}
