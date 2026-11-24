@@ -76,6 +76,9 @@ traceResult trc_rs_runnable_register(const char* name, size_t length, TraceRunna
 traceResult trc_rs_runnable_start(TraceRunnableHandle_t runnable);
 void trc_rs_runnable_stop(void);
 traceResult trc_rs_idle_register(const char* name, size_t length);
+traceResult trc_rs_heap_create(const char* name, size_t length, TraceHeapHandle_t* heap);
+void trc_rs_heap_alloc(TraceHeapHandle_t heap, void* address, TraceUnsignedBaseType_t size);
+void trc_rs_heap_free(TraceHeapHandle_t heap, void* address, TraceUnsignedBaseType_t size);
 
 #ifdef __cplusplus
 }

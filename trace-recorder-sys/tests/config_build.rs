@@ -129,6 +129,12 @@ fn test_builds_without_user_events() {
 }
 
 #[test]
+fn test_builds_without_heaps() {
+    let path = header("no_heaps.h", "#define TRC_USE_HEAPS 0\n");
+    assert_succeeds(&build(path.to_str().unwrap()));
+}
+
+#[test]
 fn test_rejects_relative_path() {
     assert_fails_with(&build("trc_config.h"), "must be an absolute path");
 }
