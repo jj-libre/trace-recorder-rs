@@ -771,3 +771,82 @@ void trc_rs_heap_free(TraceHeapHandle_t heap, void* address, TraceUnsignedBaseTy
 	(void)size;
 #endif
 }
+
+traceResult trc_rs_extension_create(const char* name, size_t length, uint8_t major, uint8_t minor, uint16_t patch, uint32_t count, uint32_t* base)
+{
+	*base = 0u;
+#if (TRC_USE_TRACEALYZER_RECORDER == 1)
+	TraceUnsignedBaseType_t buffer[TRC_RS_STRING_WORDS(TRC_ENTRY_TABLE_SLOT_SYMBOL_SIZE)];
+	TraceExtensionHandle_t extension;
+	TraceUnsignedBaseType_t next;
+	traceResult result = TRC_RS_EVENT_CODES_EXHAUSTED;
+	TRACE_ALLOC_CRITICAL_SECTION();
+
+	_copy_string(buffer, sizeof(buffer), name, length);
+
+	TRACE_ENTER_CRITICAL_SECTION();
+	/* Upstream assigns codes beyond the event header's 12 bits, and keeps the
+	 * extension even if it can't be used, so the codes are checked first. */
+	next = pxTraceRecorderData->xExtensionBuffer.uxNextFreeExtensionEventId;
+	if ((next <= (TraceUnsignedBaseType_t)TRC_RS_EVENT_CODE_LIMIT) &&
+		((TraceUnsignedBaseType_t)count <= (TraceUnsignedBaseType_t)TRC_RS_EVENT_CODE_LIMIT - next))
+	{
+		result = xTraceExtensionCreate((const char*)buffer, major, minor, patch, count, &extension);
+		if (result == TRC_SUCCESS)
+		{
+			*base = (uint32_t)next;
+		}
+	}
+	TRACE_EXIT_CRITICAL_SECTION();
+
+	return result;
+#else
+	(void)name;
+	(void)length;
+	(void)major;
+	(void)minor;
+	(void)patch;
+	(void)count;
+	return TRC_SUCCESS;
+#endif
+}
+
+void trc_rs_extension_record(uint32_t code, size_t count, const TraceUnsignedBaseType_t* words)
+{
+#if (TRC_USE_TRACEALYZER_RECORDER == 1)
+	TRACE_ALLOC_CRITICAL_SECTION();
+
+	TRACE_ENTER_CRITICAL_SECTION();
+	switch (count)
+	{
+	case 0u:
+		(void)xTraceEventCreate0(code);
+		break;
+	case 1u:
+		(void)xTraceEventCreate1(code, words[0]);
+		break;
+	case 2u:
+		(void)xTraceEventCreate2(code, words[0], words[1]);
+		break;
+	case 3u:
+		(void)xTraceEventCreate3(code, words[0], words[1], words[2]);
+		break;
+	case 4u:
+		(void)xTraceEventCreate4(code, words[0], words[1], words[2], words[3]);
+		break;
+	case 5u:
+		(void)xTraceEventCreate5(code, words[0], words[1], words[2], words[3], words[4]);
+		break;
+	case 6u:
+		(void)xTraceEventCreate6(code, words[0], words[1], words[2], words[3], words[4], words[5]);
+		break;
+	default:
+		break;
+	}
+	TRACE_EXIT_CRITICAL_SECTION();
+#else
+	(void)code;
+	(void)count;
+	(void)words;
+#endif
+}

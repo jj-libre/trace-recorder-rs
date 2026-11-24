@@ -146,6 +146,14 @@ pub enum CreateError {
     EntryTableFull,
 }
 
+/// Whether `name` reaches Tracealyzer whole as the name of an entry: not
+/// empty, without NUL bytes, and not longer than the entry table's names.
+pub(crate) fn is_whole_entry_name(name: &str) -> bool {
+    !name.is_empty()
+        && name.len() <= sys::TRC_CFG_ENTRY_SYMBOL_MAX_LENGTH as usize
+        && !name.contains('\0')
+}
+
 pub(crate) fn succeeded(result: sys::traceResult) -> bool {
     result == sys::TRC_SUCCESS as sys::traceResult
 }
