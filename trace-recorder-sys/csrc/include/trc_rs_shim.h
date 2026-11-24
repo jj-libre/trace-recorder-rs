@@ -51,6 +51,7 @@ traceResult trc_rs_string_register(const char* text, size_t length, TraceStringH
 void trc_rs_print(TraceStringHandle_t channel, const char* message, size_t length);
 void trc_rs_printf(TraceStringHandle_t channel, const char* format, size_t length, const TraceUnsignedBaseType_t* args);
 void trc_rs_print_fixed(TraceStringHandle_t channel, TraceStringHandle_t format, size_t count, const TraceUnsignedBaseType_t* args);
+traceResult trc_rs_elf_register(const char* name, size_t length);
 traceResult trc_rs_counter_create(const char* name, size_t length, int32_t initial, int32_t lower, int32_t upper, TraceCounterHandle_t* counter);
 void trc_rs_counter_set(TraceCounterHandle_t counter, int32_t value);
 int32_t trc_rs_counter_get(TraceCounterHandle_t counter);
