@@ -13,7 +13,7 @@ use core::mem::MaybeUninit;
 use cortex_m::delay::Delay;
 use cortex_m_rt::entry;
 use embedded_alloc::LlffHeap;
-use nucleo_g431rb::CORE_CLOCK_HZ;
+use nucleo_g431rb::{Board, CORE_CLOCK_HZ};
 use trace_recorder::Start;
 use trace_recorder::heap::TracedAllocator;
 use trace_recorder::stream_port::rtt::Rtt;
@@ -27,7 +27,8 @@ static ALLOCATOR: TracedAllocator<LlffHeap> = TracedAllocator::new(LlffHeap::emp
 
 #[entry]
 fn main() -> ! {
-    let mut delay = Delay::new(nucleo_g431rb::init(), CORE_CLOCK_HZ);
+    let board = Board::init();
+    let mut delay = Delay::new(board.syst, CORE_CLOCK_HZ);
     nucleo_g431rb::init_rtt();
 
     static mut MEMORY: [MaybeUninit<u8>; HEAP_SIZE] = [MaybeUninit::uninit(); HEAP_SIZE];

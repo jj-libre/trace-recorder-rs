@@ -10,7 +10,7 @@ use core::ptr::NonNull;
 
 use cortex_m::delay::Delay;
 use cortex_m_rt::entry;
-use nucleo_g431rb::CORE_CLOCK_HZ;
+use nucleo_g431rb::{Board, CORE_CLOCK_HZ};
 use trace_recorder::Start;
 use trace_recorder::stream_port::rtt::Rtt;
 
@@ -25,7 +25,8 @@ fn id(task: &'static u8) -> NonZeroUsize {
 
 #[entry]
 fn main() -> ! {
-    let mut delay = Delay::new(nucleo_g431rb::init(), CORE_CLOCK_HZ);
+    let board = Board::init();
+    let mut delay = Delay::new(board.syst, CORE_CLOCK_HZ);
     nucleo_g431rb::init_rtt();
 
     let recorder = trace_recorder::init().unwrap();
