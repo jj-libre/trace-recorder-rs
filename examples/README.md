@@ -18,6 +18,7 @@ One binary per feature, each streaming over RTT except `uart`. Run one with
 | `interval` | Intervals |
 | `state_machine` | A state machine |
 | `task` | Tasks of a cooperative scheduler |
+| `runnable` | A runnable of the `main` task |
 | `isr` | An interrupt |
 | `heap` | Heap usage through a traced global allocator |
 | `extension` | Events of TraceRecorder's extension example |
