@@ -8,7 +8,7 @@
 use cortex_m::delay::Delay;
 use cortex_m_rt::entry;
 use embedded_io::{Read, ReadReady, Write};
-use nucleo_g431rb::CORE_CLOCK_HZ;
+use nucleo_g431rb::{Board, CORE_CLOCK_HZ};
 use stm32g4xx_hal::prelude::*;
 use stm32g4xx_hal::rcc::Config;
 use stm32g4xx_hal::serial::LowPowerConfig;
@@ -22,7 +22,8 @@ trace_recorder::stream_port!(TRACE);
 
 #[entry]
 fn main() -> ! {
-    let mut delay = Delay::new(nucleo_g431rb::init(), CORE_CLOCK_HZ);
+    let board = Board::init();
+    let mut delay = Delay::new(board.syst, CORE_CLOCK_HZ);
 
     let dp = stm32::Peripherals::take().unwrap();
     let pwr = dp.PWR.constrain().freeze();

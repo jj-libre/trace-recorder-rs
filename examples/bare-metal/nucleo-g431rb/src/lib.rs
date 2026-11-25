@@ -15,15 +15,22 @@ pub const CORE_CLOCK_HZ: u32 = 16_000_000;
 
 trace_recorder::timestamp_source!(Dwt);
 
-/// Starts the cycle counter and returns the SysTick timer.
-///
-/// # Panics
-///
-/// Panics if called more than once.
-pub fn init() -> SYST {
-    let cp = cortex_m::Peripherals::take().unwrap();
-    Dwt::enable(CORE_CLOCK_HZ).unwrap();
-    cp.SYST
+/// The board's resources the examples use.
+pub struct Board {
+    pub syst: SYST,
+}
+
+impl Board {
+    /// Starts the cycle counter.
+    ///
+    /// # Panics
+    ///
+    /// Panics if called more than once.
+    pub fn init() -> Self {
+        let cp = cortex_m::Peripherals::take().unwrap();
+        Dwt::enable(CORE_CLOCK_HZ).unwrap();
+        Self { syst: cp.SYST }
+    }
 }
 
 /// Sets up the RTT channels Tracealyzer streams over (up and down channel 1)
