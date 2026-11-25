@@ -1,0 +1,10 @@
+[build]
+target = "riscv32imc-unknown-none-elf"
+
+[target.riscv32imc-unknown-none-elf]
+runner = "espflash flash --chip esp32c3"
+rustflags = ["-C", "link-arg=-Tlinkall.x"]
+
+[env]
+CC_riscv32imc_unknown_none_elf = "riscv-none-elf-gcc"
+AR_riscv32imc_unknown_none_elf = "riscv-none-elf-ar"

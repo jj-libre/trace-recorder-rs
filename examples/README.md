@@ -1,7 +1,7 @@
 # Examples
 
-Each example is its own workspace and flashes with [probe-rs](https://probe.rs).
-Run it from its directory.
+Each example is its own workspace and flashes with [probe-rs](https://probe.rs)
+unless noted. Run it from its directory.
 
 ## [Bare metal](bare-metal/nucleo-g431rb)
 
@@ -28,3 +28,14 @@ One binary per feature, each streaming over RTT except `uart`. Run one with
 
 `cargo run --release` shows Embassy tasks, an interrupt, and idle time,
 reported through `rtos-trace`.
+
+## [esp-rtos](esp-rtos/esp32c3)
+
+`cargo run --release` shows esp-rtos threads and idle time, reported through
+`rtos-trace`. It flashes with [espflash](https://github.com/esp-rs/espflash) and
+needs a RISC-V GCC with newlib, such as
+[xPack's](https://xpack-dev-tools.github.io/riscv-none-elf-gcc-xpack/).
+
+The trace streams over the USB serial port. Turn off "Enable RTS" and "Enable
+DTR" in Tracealyzer; otherwise the program stops when Tracealyzer closes the
+port, until the next reset.

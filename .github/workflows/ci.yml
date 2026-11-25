@@ -112,7 +112,20 @@ jobs:
     timeout-minutes: 20
     strategy:
       matrix:
-        example: [bare-metal/nucleo-g431rb, embassy/rtos-trace/nucleo-g431rb]
+        include:
+          - example: bare-metal/nucleo-g431rb
+            target: thumbv7em-none-eabihf
+            packages: gcc-arm-none-eabi libnewlib-arm-none-eabi
+          - example: embassy/rtos-trace/nucleo-g431rb
+            target: thumbv7em-none-eabihf
+            packages: gcc-arm-none-eabi libnewlib-arm-none-eabi
+          - example: esp-rtos/esp32c3
+            target: riscv32imc-unknown-none-elf
+            packages: gcc-riscv64-unknown-elf picolibc-riscv64-unknown-elf
+    env:
+      CC_riscv32imc_unknown_none_elf: riscv64-unknown-elf-gcc
+      AR_riscv32imc_unknown_none_elf: riscv64-unknown-elf-ar
+      CFLAGS_riscv32imc_unknown_none_elf: --specs=picolibc.specs
     defaults:
       run:
         working-directory: examples/${{ matrix.example }}
@@ -122,10 +135,10 @@ jobs:
           submodules: true
       - run: >-
           sudo apt-get update && sudo apt-get install -y --no-install-recommends
-          libclang-dev gcc-arm-none-eabi libnewlib-arm-none-eabi
+          libclang-dev ${{ matrix.packages }}
       - uses: dtolnay/rust-toolchain@stable
         with:
-          targets: thumbv7em-none-eabihf
+          targets: ${{ matrix.target }}
           components: rustfmt
       - uses: Swatinem/rust-cache@v2
         with:
