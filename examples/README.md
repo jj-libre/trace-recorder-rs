@@ -14,6 +14,7 @@ One binary per feature, each streaming over RTT except `uart`. Run one with
 | `printf` | User events with a format, a number and a registered string |
 | `fixed_format` | User events with a format registered once |
 | `compact` | User events whose text Tracealyzer reads from the ELF file |
+| `counter` | A counter and its limits |
 | `interval` | Intervals |
 | `state_machine` | A state machine |
 | `task` | Tasks of a cooperative scheduler |
