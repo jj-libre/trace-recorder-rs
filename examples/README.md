@@ -11,6 +11,7 @@ One binary per feature, each streaming over RTT except `uart`. Run one with
 | Binary | Shows |
 | --- | --- |
 | `print` | User events |
+| `printf` | User events with a format, a number and a registered string |
 | `fixed_format` | User events with a format registered once |
 | `compact` | User events whose text Tracealyzer reads from the ELF file |
 | `interval` | Intervals |
