@@ -1,0 +1,21 @@
+[package]
+name = "esp32c3-esp-rtos"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[workspace]
+
+[dependencies]
+esp-alloc = "0.11"
+esp-bootloader-esp-idf = { version = "0.6", features = ["esp32c3"] }
+esp-hal = { version = "1.2", features = ["esp32c3", "unstable"] }
+esp-radio-rtos-driver = "0.4"
+esp-rtos = { version = "0.4", features = ["esp32c3", "embassy", "esp-alloc", "esp-radio", "rtos-trace"] }
+panic-halt = "1.0"
+rtos-trace = "0.2"
+trace-recorder = { path = "../../../trace-recorder", features = ["rtos-trace"] }
+
+[profile.release]
+debug = true
+opt-level = "s"
