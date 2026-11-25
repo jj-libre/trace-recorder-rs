@@ -20,7 +20,6 @@ use static_cell::StaticCell;
 use trace_recorder::rtos_trace::RtosTraceAdapter;
 use trace_recorder::stream_port::rtt::Rtt;
 use trace_recorder::timestamp::dwt::Dwt;
-use trace_recorder::user_event::UserEventChannel;
 use trace_recorder::{Recorder, Start};
 
 /// Core clock with Embassy's default configuration (HSI16).
@@ -45,9 +44,7 @@ fn main() -> ! {
     init_rtt();
 
     // Before the executor runs any task.
-    let recorder = trace_recorder::init().unwrap();
-    let channel = recorder.user_event_channel("app").unwrap();
-    let recorder = recorder.enable(Start::FromHost);
+    let recorder = trace_recorder::init().unwrap().enable(Start::FromHost);
 
     // Every 10 ms.
     cp.SYST.set_clock_source(SystClkSource::Core);
@@ -58,8 +55,8 @@ fn main() -> ! {
 
     EXECUTOR.init(Executor::new()).run(|spawner| {
         spawn(spawner, host(recorder).unwrap(), "host");
-        spawn(spawner, tick(channel).unwrap(), "tick");
-        spawn(spawner, timer(channel).unwrap(), "timer");
+        spawn(spawner, tick().unwrap(), "tick");
+        spawn(spawner, timer().unwrap(), "timer");
     })
 }
 
@@ -79,20 +76,16 @@ async fn host(mut recorder: Recorder) {
 }
 
 #[embassy_executor::task]
-async fn tick(channel: UserEventChannel) {
-    let mut count: u32 = 0;
+async fn tick() {
     loop {
         TICK.wait().await;
-        count = count.wrapping_add(1);
-        trace_recorder::printf!(channel, "tick %u", count);
     }
 }
 
 #[embassy_executor::task]
-async fn timer(channel: UserEventChannel) {
+async fn timer() {
     loop {
         Timer::after_millis(250).await;
-        channel.print("timeout");
     }
 }
 
