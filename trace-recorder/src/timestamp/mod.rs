@@ -21,6 +21,8 @@ compile_error!("feature `cortex-m-dwt` needs a DWT cycle counter, which ARMv6-M 
     target_has_atomic = "32"
 ))]
 pub mod dwt;
+#[cfg(feature = "embassy-time")]
+pub mod embassy;
 
 /// A free-running, up-counting 32-bit counter.
 ///
