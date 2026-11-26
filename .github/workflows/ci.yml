@@ -122,6 +122,9 @@ jobs:
           - example: bare-metal/nucleo-g431rb
             target: thumbv7em-none-eabihf
             packages: gcc-arm-none-eabi libnewlib-arm-none-eabi
+          - example: bare-metal/pico2-riscv
+            target: riscv32imac-unknown-none-elf
+            packages: gcc-riscv64-unknown-elf picolibc-riscv64-unknown-elf
           - example: embassy/rtos-trace/nucleo-g431rb
             target: thumbv7em-none-eabihf
             packages: gcc-arm-none-eabi libnewlib-arm-none-eabi
@@ -135,6 +138,9 @@ jobs:
       CC_riscv32imc_unknown_none_elf: riscv64-unknown-elf-gcc
       AR_riscv32imc_unknown_none_elf: riscv64-unknown-elf-ar
       CFLAGS_riscv32imc_unknown_none_elf: --specs=picolibc.specs
+      CC_riscv32imac_unknown_none_elf: riscv64-unknown-elf-gcc
+      AR_riscv32imac_unknown_none_elf: riscv64-unknown-elf-ar
+      CFLAGS_riscv32imac_unknown_none_elf: --specs=picolibc.specs
     defaults:
       run:
         working-directory: examples/${{ matrix.example }}
