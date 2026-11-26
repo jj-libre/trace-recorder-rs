@@ -244,7 +244,7 @@ fn test_traced_allocator_frees_through_wrapped_allocator() {
     assert_eq!(allocator.allocator().frees.load(Ordering::Relaxed), 1);
 }
 
-#[cfg(feature = "allocator-api2")]
+#[cfg(feature = "heap-allocator-api2")]
 mod allocator_api2 {
     use std::ptr::NonNull;
     use std::sync::atomic::{AtomicUsize, Ordering};

@@ -14,7 +14,7 @@ esp-radio-rtos-driver = "0.4"
 esp-rtos = { version = "0.4", features = ["esp32c3", "embassy", "esp-alloc", "esp-radio", "rtos-trace"] }
 panic-halt = "1.0"
 rtos-trace = "0.2"
-trace-recorder = { path = "../../../trace-recorder", features = ["rtos-trace"] }
+trace-recorder = { path = "../../../trace-recorder", features = ["trace-rtos-trace"] }
 
 [profile.release]
 debug = true

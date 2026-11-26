@@ -1,44 +1,44 @@
 //! Timestamp source for the recorder.
 
 #[cfg(all(
-    feature = "cortex-m-dwt",
+    feature = "timestamp-cortex-m-dwt",
     not(docsrs),
     not(all(target_arch = "arm", target_os = "none"))
 ))]
-compile_error!("feature `cortex-m-dwt` needs a bare-metal Cortex-M target");
+compile_error!("feature `timestamp-cortex-m-dwt` needs a bare-metal Cortex-M target");
 
 #[cfg(all(
-    feature = "cortex-m-dwt",
+    feature = "timestamp-cortex-m-dwt",
     not(docsrs),
     target_arch = "arm",
     target_os = "none",
     not(target_has_atomic = "32")
 ))]
-compile_error!("feature `cortex-m-dwt` needs a DWT cycle counter, which ARMv6-M lacks");
+compile_error!("feature `timestamp-cortex-m-dwt` needs a DWT cycle counter, which ARMv6-M lacks");
 
 #[cfg(all(
-    feature = "cortex-m-dwt",
+    feature = "timestamp-cortex-m-dwt",
     any(
         docsrs,
         all(target_arch = "arm", target_os = "none", target_has_atomic = "32")
     )
 ))]
-pub mod dwt;
-#[cfg(feature = "embassy-time")]
-pub mod embassy;
+pub mod cortex_m_dwt;
+#[cfg(feature = "timestamp-embassy-time")]
+pub mod embassy_time;
 
 #[cfg(all(
-    feature = "riscv-mcycle",
+    feature = "timestamp-riscv-mcycle",
     not(docsrs),
     not(all(
         any(target_arch = "riscv32", target_arch = "riscv64"),
         target_os = "none"
     ))
 ))]
-compile_error!("feature `riscv-mcycle` needs a bare-metal RISC-V target");
+compile_error!("feature `timestamp-riscv-mcycle` needs a bare-metal RISC-V target");
 
 #[cfg(all(
-    feature = "riscv-mcycle",
+    feature = "timestamp-riscv-mcycle",
     any(
         docsrs,
         all(
@@ -47,7 +47,7 @@ compile_error!("feature `riscv-mcycle` needs a bare-metal RISC-V target");
         )
     )
 ))]
-pub mod mcycle;
+pub mod riscv_mcycle;
 
 /// A free-running, up-counting 32-bit counter.
 ///

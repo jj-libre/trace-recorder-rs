@@ -1,6 +1,6 @@
 # Built only for the target.
 exclude = [
-  "src/timestamp/dwt.rs",
-  "src/timestamp/mcycle.rs",
+  "src/timestamp/cortex_m_dwt.rs",
+  "src/timestamp/riscv_mcycle.rs",
   "src/stream_port/rtt.rs",
 ]

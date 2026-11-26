@@ -9,7 +9,7 @@ publish = false
 [dependencies]
 panic-halt = "1.0"
 rp235x-hal = { version = "0.4", features = ["binary-info", "critical-section-impl", "rt"] }
-trace-recorder = { path = "../../../trace-recorder", features = ["riscv-mcycle"] }
+trace-recorder = { path = "../../../trace-recorder", features = ["timestamp-riscv-mcycle"] }
 usb-device = "0.3"
 usbd-serial = "0.2"
 
