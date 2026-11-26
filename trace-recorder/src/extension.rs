@@ -78,6 +78,17 @@ pub struct ExtensionVersion {
     pub patch: u16,
 }
 
+impl ExtensionVersion {
+    /// Creates the version `major.minor.patch`.
+    pub const fn new(major: u8, minor: u8, patch: u16) -> Self {
+        Self {
+            major,
+            minor,
+            patch,
+        }
+    }
+}
+
 /// A failed [`Recorder::extension`] call.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, thiserror::Error)]
 #[non_exhaustive]

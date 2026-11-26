@@ -23,11 +23,7 @@ fn main() -> ! {
     nucleo_g431rb::init_rtt();
 
     let recorder = trace_recorder::init().unwrap();
-    let version = ExtensionVersion {
-        major: 1,
-        minor: 2,
-        patch: 3,
-    };
+    let version = ExtensionVersion::new(1, 2, 3);
     let extension = recorder.extension("MyExtension", version, 4).unwrap();
     let [a, b, c, d] = [0, 1, 2, 3].map(|id| extension.event(id).unwrap());
     let mut recorder = recorder.enable(Start::FromHost);
