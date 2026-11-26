@@ -54,9 +54,9 @@ jobs:
           targets: thumbv7em-none-eabihf,thumbv6m-none-eabi
           components: clippy
       - uses: Swatinem/rust-cache@v2
-      - run: cargo clippy --workspace --all-targets --features rtt,rtos-trace,allocator-api2 -- -D warnings
+      - run: cargo clippy --workspace --all-targets --features rtt,rtos-trace,allocator-api2,embassy-time -- -D warnings
       - run: cargo clippy -p trace-recorder --target thumbv7em-none-eabihf --all-features -- -D warnings
-      - run: cargo clippy -p trace-recorder --target thumbv6m-none-eabi --features rtt,rtos-trace,allocator-api2 -- -D warnings
+      - run: cargo clippy -p trace-recorder --target thumbv6m-none-eabi --features rtt,rtos-trace,allocator-api2,embassy-time -- -D warnings
 
   test:
     runs-on: ubuntu-latest
@@ -69,8 +69,8 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
       - uses: taiki-e/install-action@nextest
       - uses: Swatinem/rust-cache@v2
-      - run: cargo nextest run --workspace --features rtos-trace,allocator-api2
-      - run: cargo test --doc -p trace-recorder --features rtos-trace,allocator-api2
+      - run: cargo nextest run --workspace --features rtos-trace,allocator-api2,embassy-time
+      - run: cargo test --doc -p trace-recorder --features rtos-trace,allocator-api2,embassy-time
       - run: cargo package --workspace
 
   coverage:
@@ -88,7 +88,7 @@ jobs:
         with:
           tool: cargo-llvm-cov,nextest,cargo-crap
       - uses: Swatinem/rust-cache@v2
-      - run: cargo llvm-cov nextest -p trace-recorder --features rtos-trace,allocator-api2
+      - run: cargo llvm-cov nextest -p trace-recorder --features rtos-trace,allocator-api2,embassy-time
       - run: cargo llvm-cov report -p trace-recorder --lcov --output-path lcov.info
       - run: cargo crap -p trace-recorder --lcov lcov.info --format markdown --fail-above >> "$GITHUB_STEP_SUMMARY"
 
