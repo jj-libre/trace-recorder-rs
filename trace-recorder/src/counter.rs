@@ -1,7 +1,10 @@
 //! Counters, plotted in Tracealyzer over time.
 
+use core::cell::Cell;
 use core::ops::{Bound, RangeBounds, RangeInclusive};
 use core::{ptr, slice, str};
+
+use critical_section::Mutex;
 
 use crate::{Recorder, sys};
 
@@ -56,6 +59,38 @@ impl<S> Recorder<S> {
         .map(Counter)
         .map_err(|_| CounterError::EntryTableFull)
     }
+
+    /// Sets the [`LimitCallback`], replacing the previous one.
+    pub fn set_counter_limit_callback(&self, callback: LimitCallback) {
+        critical_section::with(|cs| {
+            LIMIT_CALLBACK.borrow(cs).set(Some(callback));
+            // SAFETY: The recorder is initialized, and `call_limit_callback`
+            // matches the callback type.
+            unsafe { sys::trc_rs_counter_set_callback(Some(call_limit_callback)) };
+        });
+    }
+}
+
+/// A function called with a counter and its new value whenever the counter is
+/// set outside its limits, set by [`Recorder::set_counter_limit_callback`].
+///
+/// It runs inside the recorder's critical section, wherever the counter is
+/// set, possibly in an interrupt handler, and also while tracing isn't
+/// running. Keep it short and don't block in it. Setting any counter outside
+/// its limits from it calls it again. A panic in it stops the program inside
+/// the critical section.
+pub type LimitCallback = fn(Counter, i32);
+
+static LIMIT_CALLBACK: Mutex<Cell<Option<LimitCallback>>> = Mutex::new(Cell::new(None));
+
+/// Called by the recorder inside its critical section when `handle`'s counter
+/// was set outside its limits.
+extern "C" fn call_limit_callback(handle: sys::TraceCounterHandle_t) {
+    let counter = Counter(handle);
+    let callback = critical_section::with(|cs| LIMIT_CALLBACK.borrow(cs).get());
+    if let Some(callback) = callback {
+        callback(counter, counter.get());
+    }
 }
 
 /// A failed [`Recorder::counter`] call.
@@ -74,7 +109,10 @@ pub enum CounterError {
 ///
 /// Values outside the counter's limits are marked in Tracealyzer. The value is
 /// kept while tracing isn't running; only the events are dropped then.
-#[derive(Clone, Copy, Debug)]
+///
+/// Copies of a counter compare equal; if the recorder is disabled, all
+/// counters do.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Counter(sys::TraceCounterHandle_t);
 
 // SAFETY: The handle is null or points into the recorder's entry table,
