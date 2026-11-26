@@ -266,6 +266,42 @@ int32_t trc_rs_counter_get(TraceCounterHandle_t counter)
 #endif
 }
 
+void trc_rs_counter_limits(TraceCounterHandle_t counter, int32_t* lower, int32_t* upper)
+{
+#if (TRC_USE_TRACEALYZER_RECORDER == 1)
+	TraceBaseType_t value = 0;
+
+	(void)xTraceCounterGetLowerLimit(counter, &value);
+	*lower = (int32_t)value;
+	(void)xTraceCounterGetUpperLimit(counter, &value);
+	*upper = (int32_t)value;
+#else
+	(void)counter;
+	*lower = 0;
+	*upper = 0;
+#endif
+}
+
+size_t trc_rs_counter_name(TraceCounterHandle_t counter, const char** name)
+{
+#if (TRC_USE_TRACEALYZER_RECORDER == 1)
+	size_t length = 0;
+
+	(void)xTraceCounterGetName(counter, name);
+	/* A name that fills its entry isn't terminated. */
+	while ((length < TRC_ENTRY_TABLE_SYMBOL_LENGTH) && ((*name)[length] != (char)0))
+	{
+		length++;
+	}
+
+	return length;
+#else
+	(void)counter;
+	*name = "";
+	return 0;
+#endif
+}
+
 traceResult trc_rs_isr_register(const char* name, size_t length, uint32_t priority, TraceISRHandle_t* isr)
 {
 	*isr = 0;

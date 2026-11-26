@@ -53,6 +53,87 @@ fn test_add_wraps_around_on_overflow() {
 }
 
 #[test]
+fn test_sub_wraps_around_on_overflow() {
+    let recorder = common::init();
+    let level = recorder.counter("level", i32::MIN, ..).unwrap();
+
+    level.sub(1);
+
+    assert_eq!(level.get(), i32::MAX);
+}
+
+#[test]
+fn test_limits_are_the_given_range() {
+    let recorder = common::init();
+
+    let bounded = recorder.counter("bounded", 0, -11..11).unwrap();
+    let unbounded = recorder.counter("unbounded", 0, ..).unwrap();
+
+    assert_eq!(bounded.limits(), -11..=10);
+    assert_eq!(unbounded.limits(), i32::MIN..=i32::MAX);
+}
+
+#[test]
+fn test_name_is_the_given_name() {
+    let recorder = common::init();
+
+    let level = recorder.counter("level", 0, ..).unwrap();
+
+    assert_eq!(level.name(), "level");
+}
+
+#[test]
+fn test_name_outlasts_stopped_tracing() {
+    let recorder = common::init();
+    let level = recorder.counter("level", 0, ..).unwrap();
+    let mut recorder = recorder.enable(Start::Now);
+
+    recorder.stop();
+
+    assert_eq!(level.name(), "level");
+}
+
+#[test]
+fn test_long_name_is_truncated() {
+    let recorder = common::init();
+
+    let counter = recorder.counter(LONG_NAME, 0, ..).unwrap();
+
+    let symbol_length = sys::TRC_CFG_ENTRY_SYMBOL_MAX_LENGTH as usize;
+    assert_eq!(counter.name(), &LONG_NAME[..symbol_length]);
+}
+
+#[test]
+fn test_truncated_name_drops_split_character() {
+    let recorder = common::init();
+    let whole = "a".repeat(sys::TRC_CFG_ENTRY_SYMBOL_MAX_LENGTH as usize - 1);
+
+    let counter = recorder.counter(&format!("{whole}é"), 0, ..).unwrap();
+
+    assert_eq!(counter.name(), whole);
+}
+
+#[test]
+fn test_increase_adds_one() {
+    let recorder = common::init();
+    let level = recorder.counter("level", 0, ..).unwrap();
+
+    level.increase();
+
+    assert_eq!(level.get(), 1);
+}
+
+#[test]
+fn test_decrease_subtracts_one() {
+    let recorder = common::init();
+    let level = recorder.counter("level", 0, ..).unwrap();
+
+    level.decrease();
+
+    assert_eq!(level.get(), -1);
+}
+
+#[test]
 fn test_set_records_change_with_value() {
     let recorder = common::init();
     let level = recorder.counter("level", 0, -10..=10).unwrap();
