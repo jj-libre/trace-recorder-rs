@@ -96,7 +96,7 @@ fn test_ready_hook_records_task_ready() {
 }
 
 #[test]
-fn test_task_exit_switches_to_scheduler() {
+fn test_task_exit_readies_and_switches_to_scheduler() {
     let _recorder = start();
 
     trace::task_exec_begin(TASK);
@@ -104,14 +104,16 @@ fn test_task_exit_switches_to_scheduler() {
 
     let trace = stream::trace();
     let scheduling = trace.scheduling();
-    assert_eq!(
-        scheduling,
-        [Activate(TASK_NAME_FROM_ID), Activate("scheduler")]
-    );
+    let exit = [
+        Activate(TASK_NAME_FROM_ID),
+        Ready("scheduler"),
+        Activate("scheduler"),
+    ];
+    assert_eq!(scheduling, exit);
 }
 
 #[test]
-fn test_isr_exit_to_scheduler_switches_to_scheduler() {
+fn test_isr_exit_to_scheduler_readies_and_switches_to_scheduler() {
     let _recorder = start();
 
     trace::isr_enter();
@@ -119,7 +121,8 @@ fn test_isr_exit_to_scheduler_switches_to_scheduler() {
 
     let trace = stream::trace();
     let scheduling = trace.scheduling();
-    assert_eq!(scheduling, [IsrBegin("ISR"), Activate("scheduler")]);
+    let exit = [IsrBegin("ISR"), Ready("scheduler"), Activate("scheduler")];
+    assert_eq!(scheduling, exit);
 }
 
 #[test]
