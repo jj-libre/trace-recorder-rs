@@ -64,6 +64,8 @@ traceResult trc_rs_elf_register(const char* name, size_t length);
 traceResult trc_rs_counter_create(const char* name, size_t length, int32_t initial, int32_t lower, int32_t upper, TraceCounterHandle_t* counter);
 void trc_rs_counter_set(TraceCounterHandle_t counter, int32_t value);
 int32_t trc_rs_counter_get(TraceCounterHandle_t counter);
+void trc_rs_counter_limits(TraceCounterHandle_t counter, int32_t* lower, int32_t* upper);
+size_t trc_rs_counter_name(TraceCounterHandle_t counter, const char** name);
 traceResult trc_rs_isr_register(const char* name, size_t length, uint32_t priority, TraceISRHandle_t* isr);
 traceResult trc_rs_isr_begin(TraceISRHandle_t isr);
 uint32_t trc_rs_isr_end(uint32_t switch_pending);

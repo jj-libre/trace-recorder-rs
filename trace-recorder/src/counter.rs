@@ -1,6 +1,7 @@
 //! Counters, plotted in Tracealyzer over time.
 
-use core::ops::{Bound, RangeBounds};
+use core::ops::{Bound, RangeBounds, RangeInclusive};
+use core::{ptr, slice, str};
 
 use crate::{Recorder, sys};
 
@@ -77,8 +78,9 @@ pub enum CounterError {
 pub struct Counter(sys::TraceCounterHandle_t);
 
 // SAFETY: The handle is null or points into the recorder's entry table,
-// which lives for the whole program. The counter is only read and set inside
-// the recorder's critical section.
+// which lives for the whole program. The value is only read and set inside
+// the recorder's critical section; the limits and the name don't change after
+// the counter is created.
 unsafe impl Send for Counter {}
 // SAFETY: See `Send`.
 unsafe impl Sync for Counter {}
@@ -106,13 +108,62 @@ impl Counter {
     ///
     /// Can be called from interrupt handlers.
     pub fn add(&self, value: i32) {
-        // The recorder's critical section is this one, so the read and the
-        // set happen as one step.
+        self.update(|current| current.wrapping_add(value));
+    }
+
+    /// Subtracts `value` from the counter, wrapping around on overflow.
+    ///
+    /// Can be called from interrupt handlers.
+    pub fn sub(&self, value: i32) {
+        self.update(|current| current.wrapping_sub(value));
+    }
+
+    /// Adds 1 to the counter, as [`add`](Self::add) does.
+    pub fn increase(&self) {
+        self.add(1);
+    }
+
+    /// Subtracts 1 from the counter, as [`sub`](Self::sub) does.
+    pub fn decrease(&self) {
+        self.sub(1);
+    }
+
+    /// Returns the counter's limits; always `0..=0` if the recorder is
+    /// disabled.
+    pub fn limits(&self) -> RangeInclusive<i32> {
+        let (mut lower, mut upper) = (0, 0);
+        // SAFETY: The handle comes from `Recorder::counter`, and `lower` and
+        // `upper` are valid for writes.
+        unsafe { sys::trc_rs_counter_limits(self.0, &mut lower, &mut upper) };
+        lower..=upper
+    }
+
+    /// Returns the counter's name as the recorder stores it: truncated to
+    /// `TRC_CFG_ENTRY_SYMBOL_MAX_LENGTH` bytes, 28 by default, without a
+    /// character the truncation split. Empty if the recorder is disabled.
+    pub fn name(&self) -> &'static str {
+        let mut name = ptr::null();
+        // SAFETY: The handle comes from `Recorder::counter`, and `name` is
+        // valid for writes.
+        let length = unsafe { sys::trc_rs_counter_name(self.0, &mut name) };
+        // SAFETY: The shim returns `length` readable bytes of the entry table,
+        // which lives for the whole program. Counters are never deleted, so
+        // the recorder doesn't write them again.
+        let bytes = unsafe { slice::from_raw_parts(name.cast::<u8>(), length) };
+        // Truncation may have split the last character.
+        str::from_utf8(bytes).unwrap_or_else(|error| {
+            str::from_utf8(&bytes[..error.valid_up_to()]).unwrap_or_default()
+        })
+    }
+
+    /// Sets the counter to `f` of its value. The recorder's critical section
+    /// is this one, so the read and the set happen as one step.
+    fn update(&self, f: impl FnOnce(i32) -> i32) {
         critical_section::with(|_| {
             // SAFETY: The handle comes from `Recorder::counter`.
             let current = unsafe { sys::trc_rs_counter_get(self.0) };
             // SAFETY: As above.
-            unsafe { sys::trc_rs_counter_set(self.0, current.wrapping_add(value)) }
+            unsafe { sys::trc_rs_counter_set(self.0, f(current)) }
         });
     }
 }
