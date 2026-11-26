@@ -24,6 +24,15 @@ One binary per feature, each streaming over RTT except `uart`. Run one with
 | `extension` | Events of TraceRecorder's extension example |
 | `uart` | User events over a UART instead of RTT |
 
+## [Bare metal on RISC-V](bare-metal/pico2-riscv)
+
+`cargo run --release` shows a user event on the Pico 2's RISC-V cores, with
+timestamps from their `mcycle` counter. It flashes with
+[picotool](https://github.com/raspberrypi/picotool) while the Pico 2 is in
+BOOTSEL mode, and needs a RISC-V GCC like the esp-rtos example.
+
+The trace streams over the USB serial port, so it needs no debug probe.
+
 ## [Embassy](embassy/rtos-trace/nucleo-g431rb)
 
 `cargo run --release` shows Embassy tasks, an interrupt, and idle time,
