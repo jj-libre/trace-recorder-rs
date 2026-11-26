@@ -2,12 +2,14 @@
 
 #[cfg(all(
     feature = "cortex-m-dwt",
+    not(docsrs),
     not(all(target_arch = "arm", target_os = "none"))
 ))]
 compile_error!("feature `cortex-m-dwt` needs a bare-metal Cortex-M target");
 
 #[cfg(all(
     feature = "cortex-m-dwt",
+    not(docsrs),
     target_arch = "arm",
     target_os = "none",
     not(target_has_atomic = "32")
@@ -16,9 +18,10 @@ compile_error!("feature `cortex-m-dwt` needs a DWT cycle counter, which ARMv6-M 
 
 #[cfg(all(
     feature = "cortex-m-dwt",
-    target_arch = "arm",
-    target_os = "none",
-    target_has_atomic = "32"
+    any(
+        docsrs,
+        all(target_arch = "arm", target_os = "none", target_has_atomic = "32")
+    )
 ))]
 pub mod dwt;
 #[cfg(feature = "embassy-time")]
@@ -26,6 +29,7 @@ pub mod embassy;
 
 #[cfg(all(
     feature = "riscv-mcycle",
+    not(docsrs),
     not(all(
         any(target_arch = "riscv32", target_arch = "riscv64"),
         target_os = "none"
@@ -35,8 +39,13 @@ compile_error!("feature `riscv-mcycle` needs a bare-metal RISC-V target");
 
 #[cfg(all(
     feature = "riscv-mcycle",
-    any(target_arch = "riscv32", target_arch = "riscv64"),
-    target_os = "none"
+    any(
+        docsrs,
+        all(
+            any(target_arch = "riscv32", target_arch = "riscv64"),
+            target_os = "none"
+        )
+    )
 ))]
 pub mod mcycle;
 
