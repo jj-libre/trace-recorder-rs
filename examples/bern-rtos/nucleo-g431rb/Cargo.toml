@@ -1,0 +1,25 @@
+[package]
+name = "nucleo-g431rb-bern-rtos"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[workspace]
+
+[dependencies]
+bern-kernel = { version = "0.3.1", features = ["trace"] }
+cortex-m = { version = "0.7", features = ["critical-section-single-core"] }
+cortex-m-rt = "0.7"
+panic-halt = "1.0"
+rtos-trace = "0.2"
+rtt-target = "0.6"
+stm32g4xx-hal = { version = "0.1", features = ["stm32g431"] }
+trace-recorder = { path = "../../../trace-recorder", features = ["cortex-m-dwt", "rtt", "rtos-trace"] }
+
+# Bern's configuration for the STM32G431RB.
+[patch.crates-io]
+bern-conf = { path = "conf" }
+
+[profile.release]
+debug = true
+opt-level = "s"

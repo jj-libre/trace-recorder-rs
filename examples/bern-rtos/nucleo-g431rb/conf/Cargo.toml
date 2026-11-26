@@ -1,0 +1,12 @@
+[package]
+name = "bern-conf"
+version = "0.2.0"
+edition = "2024"
+publish = false
+
+[lib]
+path = "conf.rs"
+
+[dependencies]
+bern-conf-type = "0.2"
+bern-units = "0.1"

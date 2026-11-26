@@ -1,0 +1,6 @@
+MEMORY
+{
+  FLASH : ORIGIN = 0x08000000, LENGTH = 128K
+  /* SRAM1 (16K) and SRAM2 (6K), followed by the CCM SRAM alias (10K). */
+  RAM   : ORIGIN = 0x20000000, LENGTH = 32K
+}

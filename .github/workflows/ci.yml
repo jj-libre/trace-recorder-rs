@@ -119,6 +119,9 @@ jobs:
           - example: embassy/rtos-trace/nucleo-g431rb
             target: thumbv7em-none-eabihf
             packages: gcc-arm-none-eabi libnewlib-arm-none-eabi
+          - example: bern-rtos/nucleo-g431rb
+            target: thumbv7em-none-eabihf
+            packages: gcc-arm-none-eabi libnewlib-arm-none-eabi
           - example: esp-rtos/esp32c3
             target: riscv32imc-unknown-none-elf
             packages: gcc-riscv64-unknown-elf picolibc-riscv64-unknown-elf
