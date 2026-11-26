@@ -163,6 +163,13 @@ impl State {
         }
     }
 
+    /// Readies the scheduler before switching to it, so that each of its runs
+    /// is a separate instance.
+    fn switch_to_scheduler(&self) {
+        self.scheduler.ready();
+        self.scheduler.switch_in();
+    }
+
     fn fail(&mut self, error: &'static str) {
         self.error.get_or_insert(error);
     }
@@ -208,7 +215,7 @@ impl RtosTrace for RtosTraceAdapter {
     }
 
     fn task_exec_end() {
-        with_state(|state| state.scheduler.switch_in());
+        with_state(|state| state.switch_to_scheduler());
     }
 
     fn task_ready_begin(id: u32) {
@@ -259,7 +266,7 @@ fn exit_isr(switch_pending: bool) {
                 // SAFETY: Ends nothing if no ISR began.
                 let to_scheduler = unsafe { sys::trc_rs_isr_end(u32::from(switch_pending)) };
                 if to_scheduler != 0 {
-                    state.scheduler.switch_in();
+                    state.switch_to_scheduler();
                 }
             }
         }
