@@ -7,11 +7,7 @@ mod stream;
 use trace_recorder::extension::{ExtensionError, ExtensionVersion, ExtensionWord};
 use trace_recorder::{Start, sys};
 
-const VERSION: ExtensionVersion = ExtensionVersion {
-    major: 1,
-    minor: 2,
-    patch: 3,
-};
+const VERSION: ExtensionVersion = ExtensionVersion::new(1, 2, 3);
 
 /// One more than the highest event code.
 const CODE_LIMIT: u32 = sys::TRC_RS_EVENT_CODE_LIMIT;
