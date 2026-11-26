@@ -29,6 +29,13 @@ One binary per feature, each streaming over RTT except `uart`. Run one with
 `cargo run --release` shows Embassy tasks, an interrupt, and idle time,
 reported through `rtos-trace`.
 
+## [Bern RTOS](bern-rtos/nucleo-g431rb)
+
+`cargo run --release` shows Bern RTOS threads, interrupts, and idle time,
+reported through `rtos-trace`. Bern runs threads unprivileged, so only
+privileged code may call the recorder: `main` before the kernel starts, and
+interrupt handlers.
+
 ## [esp-rtos](esp-rtos/esp32c3)
 
 `cargo run --release` shows esp-rtos threads and idle time, reported through
