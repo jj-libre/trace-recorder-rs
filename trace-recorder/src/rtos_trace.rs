@@ -47,6 +47,8 @@ struct State {
     tasks: [Option<(u32, Task)>; TASKS],
     /// The context that runs between tasks.
     scheduler: Task,
+    /// Whether the scheduler is the context the recorder runs.
+    in_scheduler: bool,
     /// The context that runs while no task is ready.
     idle: Task,
     /// The ISR all ISRs are recorded as.
@@ -83,6 +85,7 @@ pub(crate) fn initialize() -> Result<(), crate::CreateError> {
     let state = State {
         tasks: [const { None }; TASKS],
         scheduler,
+        in_scheduler: false,
         idle,
         isr,
         skipped_isrs: 0,
@@ -165,8 +168,11 @@ impl State {
 
     /// Readies the scheduler before switching to it, so that each of its runs
     /// is a separate instance.
-    fn switch_to_scheduler(&self) {
-        self.scheduler.ready();
+    fn switch_to_scheduler(&mut self) {
+        if !self.in_scheduler {
+            self.scheduler.ready();
+            self.in_scheduler = true;
+        }
         self.scheduler.switch_in();
     }
 
@@ -210,6 +216,7 @@ impl RtosTrace for RtosTraceAdapter {
         with_state(|state| {
             if let Some(task) = state.seen(id) {
                 task.switch_in();
+                state.in_scheduler = false;
             }
         });
     }
@@ -229,7 +236,10 @@ impl RtosTrace for RtosTraceAdapter {
     fn task_ready_end(_id: u32) {}
 
     fn system_idle() {
-        with_state(|state| state.idle.switch_in());
+        with_state(|state| {
+            state.idle.switch_in();
+            state.in_scheduler = false;
+        });
     }
 
     fn isr_enter() {

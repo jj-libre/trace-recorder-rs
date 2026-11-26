@@ -126,6 +126,60 @@ fn test_isr_exit_to_scheduler_readies_and_switches_to_scheduler() {
 }
 
 #[test]
+fn test_running_scheduler_is_not_readied_again() {
+    let _recorder = start();
+
+    trace::isr_enter();
+    trace::isr_exit_to_scheduler();
+    trace::task_exec_end();
+
+    let trace = stream::trace();
+    let scheduling = trace.scheduling();
+    let exit = [IsrBegin("ISR"), Ready("scheduler"), Activate("scheduler")];
+    assert_eq!(scheduling, exit);
+}
+
+#[test]
+fn test_scheduler_is_readied_again_after_task() {
+    let _recorder = start();
+
+    trace::task_exec_end();
+    trace::task_exec_begin(TASK);
+    trace::task_exec_end();
+
+    let trace = stream::trace();
+    let scheduling = trace.scheduling();
+    let runs = [
+        Ready("scheduler"),
+        Activate("scheduler"),
+        Activate(TASK_NAME_FROM_ID),
+        Ready("scheduler"),
+        Activate("scheduler"),
+    ];
+    assert_eq!(scheduling, runs);
+}
+
+#[test]
+fn test_scheduler_is_readied_again_after_idle() {
+    let _recorder = start();
+
+    trace::task_exec_end();
+    trace::system_idle();
+    trace::task_exec_end();
+
+    let trace = stream::trace();
+    let scheduling = trace.scheduling();
+    let runs = [
+        Ready("scheduler"),
+        Activate("scheduler"),
+        Activate("IDLE"),
+        Ready("scheduler"),
+        Activate("scheduler"),
+    ];
+    assert_eq!(scheduling, runs);
+}
+
+#[test]
 fn test_system_idle_switches_to_idle_task() {
     let _recorder = start();
 
