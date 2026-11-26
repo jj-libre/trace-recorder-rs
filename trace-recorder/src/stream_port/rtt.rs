@@ -28,7 +28,7 @@ static CHANNELS: Mutex<RefCell<Option<(UpChannel, DownChannel)>>> = Mutex::new(R
 /// trace_recorder::stream_port!(trace_recorder::stream_port::rtt::Rtt);
 /// ```
 ///
-/// Needs the feature `rtt`. Tracealyzer expects the channels at index 1 by
+/// Needs the feature `stream-port-rtt`. Tracealyzer expects the channels at index 1 by
 /// default.
 ///
 /// Every time tracing starts, the recorder writes the trace header and its

@@ -16,9 +16,9 @@ use esp_rtos::CurrentThreadHandle;
 use panic_halt as _;
 use rtos_trace::TaskInfo;
 use trace_recorder::Start;
-use trace_recorder::rtos_trace::RtosTraceAdapter;
 use trace_recorder::stream_port::buffer::StreamBuffer;
 use trace_recorder::timestamp::TimestampSource;
+use trace_recorder::trace::rtos_trace::RtosTraceAdapter;
 
 esp_bootloader_esp_idf::esp_app_desc!();
 

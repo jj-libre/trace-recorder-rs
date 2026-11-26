@@ -6,7 +6,7 @@ mod stream;
 
 use psf::Scheduling::{Activate, IsrBegin, IsrResume, Ready};
 use rtos_trace::{TaskInfo, trace};
-use trace_recorder::rtos_trace::RtosTraceAdapter;
+use trace_recorder::trace::rtos_trace::RtosTraceAdapter;
 use trace_recorder::{Recorder, Start, sys};
 
 rtos_trace::global_trace! { RtosTraceAdapter }
@@ -28,7 +28,7 @@ fn test_hooks_before_init_are_ignored() {
     trace::isr_exit();
 
     assert!(stream::trace().scheduling().is_empty());
-    assert_eq!(trace_recorder::rtos_trace::take_error(), None);
+    assert_eq!(trace_recorder::trace::rtos_trace::take_error(), None);
 }
 
 #[test]
@@ -249,9 +249,9 @@ fn test_task_beyond_full_entry_table_reports_error() {
 
     fill_entry_table();
 
-    let error = trace_recorder::rtos_trace::take_error();
+    let error = trace_recorder::trace::rtos_trace::take_error();
     assert_eq!(error, Some("Registering an rtos-trace task failed"));
-    assert_eq!(trace_recorder::rtos_trace::take_error(), None);
+    assert_eq!(trace_recorder::trace::rtos_trace::take_error(), None);
 }
 
 #[test]

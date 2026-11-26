@@ -16,14 +16,14 @@ static FREQUENCY_HZ: AtomicU32 = AtomicU32::new(0);
 /// The DWT cycle counter, which counts at the core clock.
 ///
 /// ```ignore
-/// use trace_recorder::timestamp::dwt::Dwt;
+/// use trace_recorder::timestamp::cortex_m_dwt::Dwt;
 ///
 /// trace_recorder::timestamp_source!(Dwt);
 ///
 /// Dwt::enable(clocks.sysclk().raw())?;
 /// ```
 ///
-/// Needs the feature `cortex-m-dwt`. Nothing else may reset or stop the
+/// Needs the feature `timestamp-cortex-m-dwt`. Nothing else may reset or stop the
 /// counter while tracing; for example, RTIC's DWT/SysTick monotonic resets it
 /// when it starts, so it has to start first.
 #[derive(Debug)]

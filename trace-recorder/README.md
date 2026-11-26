@@ -11,14 +11,14 @@ which streams traces from bare-metal targets to Tracealyzer.
 ```toml
 # Cargo.toml
 [dependencies]
-trace-recorder = { version = "0.1", features = ["cortex-m-dwt", "rtt"] }
+trace-recorder = { version = "0.1", features = ["timestamp-cortex-m-dwt", "stream-port-rtt"] }
 ```
 
 ```rust
 // src/main.rs
 use trace_recorder::Start;
 use trace_recorder::stream_port::rtt::Rtt;
-use trace_recorder::timestamp::dwt::Dwt;
+use trace_recorder::timestamp::cortex_m_dwt::Dwt;
 
 trace_recorder::timestamp_source!(Dwt);
 trace_recorder::stream_port!(Rtt);
@@ -64,24 +64,24 @@ implementation, e.g. `cortex-m`'s `critical-section-single-core`.
 | Interrupts | `Recorder::register_isr` | |
 | Tasks | `Recorder::register_task` | |
 | Heap usage | `Recorder::heap`, `heap::TracedAllocator` for a `GlobalAlloc` | |
-| Heap usage of an `allocator-api2` allocator | `heap::TracedAllocator` | `allocator-api2` |
+| Heap usage of an `allocator-api2` allocator | `heap::TracedAllocator` | `heap-allocator-api2` |
 | Event types of your own, described by an XML file | `Recorder::extension`, `Extension::event` | |
-| Tasks, interrupts, and idle time from an RTOS | `rtos_trace::RtosTraceAdapter`, a backend for [`rtos-trace`](https://crates.io/crates/rtos-trace) | `rtos-trace` |
+| Tasks, interrupts, and idle time from an RTOS | `trace::rtos_trace::RtosTraceAdapter`, a backend for [`rtos-trace`](https://crates.io/crates/rtos-trace) | `trace-rtos-trace` |
 
 ## Timestamp sources
 
 | Source | Description | Cargo feature |
 | --- | --- | --- |
-| `timestamp::dwt::Dwt` | DWT cycle counter of Cortex-M3 and later | `cortex-m-dwt` |
-| `timestamp::mcycle::Mcycle` | `mcycle` cycle counter of RISC-V cores in machine mode | `riscv-mcycle` |
-| `timestamp::embassy::EmbassyTime` | Tick counter of the Embassy time driver, on any chip | `embassy-time` |
+| `timestamp::cortex_m_dwt::Dwt` | DWT cycle counter of Cortex-M3 and later | `timestamp-cortex-m-dwt` |
+| `timestamp::riscv_mcycle::Mcycle` | `mcycle` cycle counter of RISC-V cores in machine mode | `timestamp-riscv-mcycle` |
+| `timestamp::embassy_time::EmbassyTime` | Tick counter of the Embassy time driver, on any chip | `timestamp-embassy-time` |
 | Custom | Implement `TimestampSource` for a free-running 32-bit counter | |
 
 ## Stream ports
 
 | Port | Description | Cargo feature |
 | --- | --- | --- |
-| `stream_port::rtt::Rtt` | RTT channels from `rtt-target`, read by a debug probe | `rtt` |
+| `stream_port::rtt::Rtt` | RTT channels from `rtt-target`, read by a debug probe | `stream-port-rtt` |
 | `stream_port::buffer::StreamBuffer` | A buffer the application drains to any transport, such as a UART | |
 | Custom | Implement `StreamPort` | |
 

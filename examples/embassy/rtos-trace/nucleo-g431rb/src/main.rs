@@ -17,9 +17,9 @@ use panic_halt as _;
 use rtos_trace::trace;
 use rtt_target::rtt_init;
 use static_cell::StaticCell;
-use trace_recorder::rtos_trace::RtosTraceAdapter;
 use trace_recorder::stream_port::rtt::Rtt;
-use trace_recorder::timestamp::embassy::EmbassyTime;
+use trace_recorder::timestamp::embassy_time::EmbassyTime;
+use trace_recorder::trace::rtos_trace::RtosTraceAdapter;
 use trace_recorder::{Recorder, Start};
 
 /// Core clock with Embassy's default configuration (HSI16).

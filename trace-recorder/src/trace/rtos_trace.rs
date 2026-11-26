@@ -1,7 +1,7 @@
 //! A backend for [`rtos-trace`](rtos_trace), for RTOSes that report through it.
 //!
 //! ```ignore
-//! use trace_recorder::rtos_trace::RtosTraceAdapter;
+//! use trace_recorder::trace::rtos_trace::RtosTraceAdapter;
 //!
 //! rtos_trace::global_trace! { RtosTraceAdapter }
 //! ```

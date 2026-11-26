@@ -14,12 +14,12 @@ all-features = true
 rustdoc-args = ["--cfg", "docsrs"]
 
 [features]
-allocator-api2 = ["dep:allocator-api2"]
-cortex-m-dwt = ["dep:cortex-m"]
-embassy-time = ["dep:embassy-time-driver"]
-riscv-mcycle = ["dep:riscv"]
-rtos-trace = ["dep:rtos-trace"]
-rtt = ["dep:rtt-target"]
+heap-allocator-api2 = ["dep:allocator-api2"]
+timestamp-cortex-m-dwt = ["dep:cortex-m"]
+timestamp-embassy-time = ["dep:embassy-time-driver"]
+timestamp-riscv-mcycle = ["dep:riscv"]
+trace-rtos-trace = ["dep:rtos-trace"]
+stream-port-rtt = ["dep:rtt-target"]
 
 [dependencies]
 allocator-api2 = { version = "0.4", optional = true, default-features = false }
@@ -42,4 +42,4 @@ workspace = true
 
 [[test]]
 name = "rtos_trace"
-required-features = ["rtos-trace"]
+required-features = ["trace-rtos-trace"]

@@ -10,12 +10,12 @@ const _: () = assert!(
 /// The tick counter of the Embassy time driver, for any chip that has one.
 ///
 /// ```ignore
-/// use trace_recorder::timestamp::embassy::EmbassyTime;
+/// use trace_recorder::timestamp::embassy_time::EmbassyTime;
 ///
 /// trace_recorder::timestamp_source!(EmbassyTime);
 /// ```
 ///
-/// Needs the feature `embassy-time`. The resolution is Embassy's tick rate,
+/// Needs the feature `timestamp-embassy-time`. The resolution is Embassy's tick rate,
 /// often 1 MHz; timestamps keep the lower 32 bits of the tick count.
 #[derive(Debug)]
 pub struct EmbassyTime;

@@ -9,13 +9,12 @@ pub mod heap;
 pub mod interval;
 pub mod isr;
 mod recorder;
-#[cfg(feature = "rtos-trace")]
-pub mod rtos_trace;
 pub mod runnable;
 pub mod state_machine;
 pub mod stream_port;
 pub mod task;
 pub mod timestamp;
+pub mod trace;
 pub mod user_event;
 
 pub use recorder::{CreateError, Enabled, InitError, Initialized, Recorder, Start, init};

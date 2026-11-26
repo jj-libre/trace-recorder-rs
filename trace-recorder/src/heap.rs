@@ -138,7 +138,7 @@ impl HeapSlot {
 
 /// An allocator that records its allocations and frees on a [`Heap`].
 ///
-/// It implements [`GlobalAlloc`], and with the `allocator-api2` feature
+/// It implements [`GlobalAlloc`], and with the `heap-allocator-api2` feature
 /// `allocator_api2::alloc::Allocator` of `allocator-api2`, for an allocator
 /// that implements it.
 /// It records nothing until a heap is attached, so it can wrap the global
@@ -202,7 +202,7 @@ unsafe impl<A: GlobalAlloc> GlobalAlloc for TracedAllocator<A> {
     }
 }
 
-#[cfg(feature = "allocator-api2")]
+#[cfg(feature = "heap-allocator-api2")]
 // SAFETY: Allocating and freeing are passed on to the wrapped allocator
 // unchanged; recording only adds events.
 unsafe impl<A: allocator_api2::alloc::Allocator> allocator_api2::alloc::Allocator
