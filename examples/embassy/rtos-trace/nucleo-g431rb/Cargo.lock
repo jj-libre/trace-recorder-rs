@@ -1039,8 +1039,8 @@ dependencies = [
 name = "trace-recorder"
 version = "0.1.0"
 dependencies = [
- "cortex-m",
  "critical-section",
+ "embassy-time-driver",
  "rtos-trace",
  "rtt-target",
  "thiserror",

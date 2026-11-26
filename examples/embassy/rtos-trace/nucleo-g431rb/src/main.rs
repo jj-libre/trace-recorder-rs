@@ -19,13 +19,13 @@ use rtt_target::rtt_init;
 use static_cell::StaticCell;
 use trace_recorder::rtos_trace::RtosTraceAdapter;
 use trace_recorder::stream_port::rtt::Rtt;
-use trace_recorder::timestamp::dwt::Dwt;
+use trace_recorder::timestamp::embassy::EmbassyTime;
 use trace_recorder::{Recorder, Start};
 
 /// Core clock with Embassy's default configuration (HSI16).
 const CORE_CLOCK_HZ: u32 = 16_000_000;
 
-trace_recorder::timestamp_source!(Dwt);
+trace_recorder::timestamp_source!(EmbassyTime);
 trace_recorder::stream_port!(Rtt);
 rtos_trace::global_trace! { RtosTraceAdapter }
 
@@ -40,7 +40,6 @@ static TICKS: AtomicU32 = AtomicU32::new(0);
 fn main() -> ! {
     embassy_stm32::init(Default::default());
     let mut cp = cortex_m::Peripherals::take().unwrap();
-    Dwt::enable(CORE_CLOCK_HZ).unwrap();
     init_rtt();
 
     // Before the executor runs any task.
