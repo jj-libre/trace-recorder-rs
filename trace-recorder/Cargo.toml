@@ -13,6 +13,7 @@ keywords.workspace = true
 allocator-api2 = ["dep:allocator-api2"]
 cortex-m-dwt = ["dep:cortex-m"]
 embassy-time = ["dep:embassy-time-driver"]
+riscv-mcycle = ["dep:riscv"]
 rtos-trace = ["dep:rtos-trace"]
 rtt = ["dep:rtt-target"]
 
@@ -21,6 +22,7 @@ allocator-api2 = { version = "0.2.21", optional = true, default-features = false
 cortex-m = { version = "0.7", optional = true }
 critical-section = "1.2"
 embassy-time-driver = { version = "0.2", optional = true }
+riscv = { version = "0.16", optional = true, default-features = false }
 rtos-trace = { version = "0.2", optional = true, default-features = false }
 rtt-target = { version = "0.6", optional = true }
 thiserror = { version = "2", default-features = false }

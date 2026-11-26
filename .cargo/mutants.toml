@@ -7,5 +7,6 @@ gitignore = true
 exclude_globs = [
   # Built only for the target.
   "trace-recorder/src/timestamp/dwt.rs",
+  "trace-recorder/src/timestamp/mcycle.rs",
   "trace-recorder/src/stream_port/rtt.rs",
 ]
