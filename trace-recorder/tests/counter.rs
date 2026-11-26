@@ -5,9 +5,111 @@ mod psf;
 mod stream;
 
 use std::ops::Bound;
+use std::sync::{Mutex, OnceLock};
 
-use trace_recorder::counter::CounterError;
+use trace_recorder::counter::{Counter, CounterError};
 use trace_recorder::{Start, sys};
+
+static CALLS: Mutex<Vec<(Counter, i32)>> = Mutex::new(Vec::new());
+static OTHER_CALLS: Mutex<Vec<(Counter, i32)>> = Mutex::new(Vec::new());
+static NAMES: Mutex<Vec<&str>> = Mutex::new(Vec::new());
+
+fn record_call(counter: Counter, value: i32) {
+    CALLS.lock().unwrap().push((counter, value));
+}
+
+fn record_other_call(counter: Counter, value: i32) {
+    OTHER_CALLS.lock().unwrap().push((counter, value));
+}
+
+fn record_name(counter: Counter, _value: i32) {
+    NAMES.lock().unwrap().push(counter.name());
+}
+
+#[test]
+fn test_limit_callback_gets_counter_and_value_beyond_limits() {
+    let recorder = common::init();
+    let level = recorder.counter("level", 0, -10..=10).unwrap();
+    recorder.set_counter_limit_callback(record_call);
+
+    level.set(10);
+    level.set(11);
+    level.set(-11);
+
+    assert_eq!(*CALLS.lock().unwrap(), [(level, 11), (level, -11)]);
+}
+
+#[test]
+fn test_limit_callback_tells_counters_apart() {
+    let recorder = common::init();
+    let first = recorder.counter("first", 0, 0..=1).unwrap();
+    let second = recorder.counter("second", 0, 0..=1).unwrap();
+    recorder.set_counter_limit_callback(record_call);
+    let _recorder = recorder.enable(Start::Now);
+
+    second.add(2);
+
+    let calls = CALLS.lock().unwrap();
+    assert_eq!(*calls, [(second, 2)]);
+    assert_ne!(calls[0].0, first);
+}
+
+#[test]
+fn test_replaced_limit_callback_is_not_called() {
+    let recorder = common::init();
+    let level = recorder.counter("level", 0, 0..=1).unwrap();
+    recorder.set_counter_limit_callback(record_call);
+
+    recorder.set_counter_limit_callback(record_other_call);
+    level.set(2);
+
+    assert!(CALLS.lock().unwrap().is_empty());
+    assert_eq!(*OTHER_CALLS.lock().unwrap(), [(level, 2)]);
+}
+
+#[test]
+fn test_limit_callback_is_not_called_for_earlier_values() {
+    let recorder = common::init();
+    let level = recorder.counter("level", 0, 0..=1).unwrap();
+    level.set(2);
+
+    recorder.set_counter_limit_callback(record_call);
+
+    assert!(CALLS.lock().unwrap().is_empty());
+}
+
+static SECOND: OnceLock<Counter> = OnceLock::new();
+
+fn record_and_exceed_second(counter: Counter, value: i32) {
+    record_call(counter, value);
+    let second = SECOND.get().unwrap();
+    if counter != *second {
+        second.set(2);
+    }
+}
+
+#[test]
+fn test_limit_callback_is_called_again_from_itself() {
+    let recorder = common::init();
+    let first = recorder.counter("first", 0, 0..=1).unwrap();
+    let second = *SECOND.get_or_init(|| recorder.counter("second", 0, 0..=1).unwrap());
+    recorder.set_counter_limit_callback(record_and_exceed_second);
+
+    first.set(2);
+
+    assert_eq!(*CALLS.lock().unwrap(), [(first, 2), (second, 2)]);
+}
+
+#[test]
+fn test_limit_callback_can_use_the_counter() {
+    let recorder = common::init();
+    let level = recorder.counter("level", 0, 0..=1).unwrap();
+    recorder.set_counter_limit_callback(record_name);
+
+    level.set(2);
+
+    assert_eq!(*NAMES.lock().unwrap(), ["level"]);
+}
 
 #[test]
 fn test_counter_entry_holds_initial_value_and_limits() {

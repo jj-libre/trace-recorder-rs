@@ -266,6 +266,15 @@ int32_t trc_rs_counter_get(TraceCounterHandle_t counter)
 #endif
 }
 
+void trc_rs_counter_set_callback(TraceCounterCallback_t callback)
+{
+#if (TRC_USE_TRACEALYZER_RECORDER == 1)
+	(void)xTraceCounterSetCallback(callback);
+#else
+	(void)callback;
+#endif
+}
+
 void trc_rs_counter_limits(TraceCounterHandle_t counter, int32_t* lower, int32_t* upper)
 {
 #if (TRC_USE_TRACEALYZER_RECORDER == 1)
