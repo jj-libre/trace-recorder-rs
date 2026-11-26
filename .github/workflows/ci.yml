@@ -49,14 +49,20 @@ jobs:
       - run: >-
           sudo apt-get update && sudo apt-get install -y --no-install-recommends
           libclang-dev gcc-arm-none-eabi libnewlib-arm-none-eabi
+          gcc-riscv64-unknown-elf picolibc-riscv64-unknown-elf
       - uses: dtolnay/rust-toolchain@stable
         with:
-          targets: thumbv7em-none-eabihf,thumbv6m-none-eabi
+          targets: thumbv7em-none-eabihf,thumbv6m-none-eabi,riscv32imac-unknown-none-elf
           components: clippy
       - uses: Swatinem/rust-cache@v2
       - run: cargo clippy --workspace --all-targets --features rtt,rtos-trace,allocator-api2,embassy-time -- -D warnings
-      - run: cargo clippy -p trace-recorder --target thumbv7em-none-eabihf --all-features -- -D warnings
+      - run: cargo clippy -p trace-recorder --target thumbv7em-none-eabihf --features rtt,rtos-trace,allocator-api2,embassy-time,cortex-m-dwt -- -D warnings
       - run: cargo clippy -p trace-recorder --target thumbv6m-none-eabi --features rtt,rtos-trace,allocator-api2,embassy-time -- -D warnings
+      - run: cargo clippy -p trace-recorder --target riscv32imac-unknown-none-elf --features rtt,rtos-trace,allocator-api2,embassy-time,riscv-mcycle -- -D warnings
+        env:
+          CC_riscv32imac_unknown_none_elf: riscv64-unknown-elf-gcc
+          AR_riscv32imac_unknown_none_elf: riscv64-unknown-elf-ar
+          CFLAGS_riscv32imac_unknown_none_elf: --specs=picolibc.specs
 
   test:
     runs-on: ubuntu-latest

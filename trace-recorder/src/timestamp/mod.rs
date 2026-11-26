@@ -24,6 +24,22 @@ pub mod dwt;
 #[cfg(feature = "embassy-time")]
 pub mod embassy;
 
+#[cfg(all(
+    feature = "riscv-mcycle",
+    not(all(
+        any(target_arch = "riscv32", target_arch = "riscv64"),
+        target_os = "none"
+    ))
+))]
+compile_error!("feature `riscv-mcycle` needs a bare-metal RISC-V target");
+
+#[cfg(all(
+    feature = "riscv-mcycle",
+    any(target_arch = "riscv32", target_arch = "riscv64"),
+    target_os = "none"
+))]
+pub mod mcycle;
+
 /// A free-running, up-counting 32-bit counter.
 ///
 /// Install exactly one with [`timestamp_source!`](crate::timestamp_source).
