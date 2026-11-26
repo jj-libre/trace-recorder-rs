@@ -139,7 +139,8 @@ impl HeapSlot {
 /// An allocator that records its allocations and frees on a [`Heap`].
 ///
 /// It implements [`GlobalAlloc`], and with the `allocator-api2` feature
-/// `allocator_api2::alloc::Allocator`, for an allocator that implements it.
+/// `allocator_api2::alloc::Allocator` of `allocator-api2`, for an allocator
+/// that implements it.
 /// It records nothing until a heap is attached, so it can wrap the global
 /// allocator, which exists before the recorder:
 ///

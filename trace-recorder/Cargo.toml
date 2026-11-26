@@ -18,7 +18,7 @@ rtos-trace = ["dep:rtos-trace"]
 rtt = ["dep:rtt-target"]
 
 [dependencies]
-allocator-api2 = { version = "0.2.21", optional = true, default-features = false }
+allocator-api2 = { version = "0.4", optional = true, default-features = false }
 cortex-m = { version = "0.7", optional = true }
 critical-section = "1.2"
 embassy-time-driver = { version = "0.2", optional = true }
@@ -29,7 +29,7 @@ thiserror = { version = "2", default-features = false }
 trace-recorder-sys.workspace = true
 
 [dev-dependencies]
-allocator-api2 = "0.2.21"
+allocator-api2 = "0.4"
 critical-section = { version = "1.2", features = ["std"] }
 rtos-trace = "0.2"
 
