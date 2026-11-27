@@ -21,11 +21,11 @@ pub struct Board {
 }
 
 impl Board {
-    /// Starts the cycle counter.
+    /// Takes the core peripherals and starts the cycle counter.
     ///
     /// # Panics
     ///
-    /// Panics if called more than once.
+    /// Panics if called more than once, or if the core has no cycle counter.
     pub fn init() -> Self {
         let cp = cortex_m::Peripherals::take().unwrap();
         Dwt::enable(CORE_CLOCK_HZ).unwrap();

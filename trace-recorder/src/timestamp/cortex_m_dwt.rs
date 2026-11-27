@@ -1,4 +1,4 @@
-//! The DWT cycle counter of Cortex-M3 and later.
+//! The DWT cycle counter of Cortex-M cores that have one.
 
 use core::sync::atomic::{AtomicU32, Ordering};
 
@@ -23,9 +23,9 @@ static FREQUENCY_HZ: AtomicU32 = AtomicU32::new(0);
 /// Dwt::enable(clocks.sysclk().raw())?;
 /// ```
 ///
-/// Needs the feature `timestamp-cortex-m-dwt`. Nothing else may reset or stop the
-/// counter while tracing; for example, RTIC's DWT/SysTick monotonic resets it
-/// when it starts, so it has to start first.
+/// Needs the feature `timestamp-cortex-m-dwt`. Nothing else may reset or stop
+/// the counter while tracing; for example, RTIC's DWT/SysTick monotonic resets
+/// it when it starts, so it has to start first.
 #[derive(Debug)]
 pub struct Dwt;
 
@@ -67,8 +67,9 @@ pub enum DwtError {
     NoCycleCounter,
 }
 
-/// Sets DEMCR.TRCENA, as `DCB::enable_trace` does. J-Link clears it when it
-/// disconnects, which stops the DWT and makes its registers unreadable.
+/// Sets DEMCR.TRCENA, as `DCB::enable_trace` does. Debuggers such as J-Link
+/// clear it when they disconnect, which stops the DWT and makes its registers
+/// unreadable.
 fn enable_trace() {
     // SAFETY: Only sets TRCENA, as `DCB::enable_trace` does; a debugger may
     // change DEMCR at any time anyway.

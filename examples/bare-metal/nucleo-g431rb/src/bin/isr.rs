@@ -33,8 +33,6 @@ fn main() -> ! {
     syst.enable_counter();
 
     loop {
-        // Without a kernel, the application has to poll for host commands
-        // itself.
         recorder.poll();
     }
 }

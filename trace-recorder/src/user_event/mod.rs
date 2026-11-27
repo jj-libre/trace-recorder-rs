@@ -78,8 +78,8 @@ impl UserEventChannel {
     /// Can be called from interrupt handlers. The event is dropped if tracing
     /// isn't running or there's no room for it.
     pub fn print(&self, message: &str) {
-        // SAFETY: The handle comes from `Recorder::user_event_channel`, and `message` is
-        // valid for reads of `message.len()` bytes.
+        // SAFETY: The handle comes from `Recorder::user_event_channel`, and
+        // `message` is valid for reads of `message.len()` bytes.
         unsafe { sys::trc_rs_print(self.0, message.as_ptr().cast(), message.len()) }
     }
 }

@@ -15,9 +15,9 @@ impl<S> Recorder<S> {
     /// a missing bound means no limit on that side.
     ///
     /// Each counter uses one slot of the recorder's entry table; this fails if
-    /// the table is full, or with [`CounterError::InvalidLimits`] if `limits` doesn't
-    /// contain `initial`. The name ends at its first NUL byte, if any, and long
-    /// names are truncated.
+    /// the table is full, or with [`CounterError::InvalidLimits`] if `limits`
+    /// doesn't contain `initial`. The name ends at its first NUL byte, if any,
+    /// and long names are truncated.
     ///
     /// Does nothing if the recorder is disabled.
     pub fn counter(
@@ -188,7 +188,6 @@ impl Counter {
         // which lives for the whole program. Counters are never deleted, so
         // the recorder doesn't write them again.
         let bytes = unsafe { slice::from_raw_parts(name.cast::<u8>(), length) };
-        // Truncation may have split the last character.
         str::from_utf8(bytes).unwrap_or_else(|error| {
             str::from_utf8(&bytes[..error.valid_up_to()]).unwrap_or_default()
         })

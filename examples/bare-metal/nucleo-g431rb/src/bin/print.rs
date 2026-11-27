@@ -23,8 +23,6 @@ fn main() -> ! {
 
     loop {
         channel.print("tick");
-        // Without a kernel, the application has to poll for host commands
-        // itself.
         recorder.poll();
         delay.delay_ms(100);
     }

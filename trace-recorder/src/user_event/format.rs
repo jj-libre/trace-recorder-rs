@@ -87,8 +87,7 @@ pub(super) const fn kinds<const ARGS: usize>(placeholders: &Placeholders) -> [bo
 /// An argument that [`printf!`](crate::printf),
 /// [`UserEventChannel::print_fixed`](super::UserEventChannel::print_fixed) and
 /// [`print_compact!`](crate::print_compact) take: an integer of up to 32 bits
-/// for `%d`, `%u`, `%x` and `%X` (`STRING` is `false`), or a [`TraceString`]
-/// for `%s` (`STRING` is `true`).
+/// for `%d`, `%u`, `%x` and `%X`, or a [`TraceString`] for `%s`.
 #[diagnostic::on_unimplemented(
     message = "`{Self}` doesn't fit this placeholder",
     note = "`%s` takes a `TraceString`; `%d`, `%u`, `%x` and `%X` take an integer of up to 32 bits"

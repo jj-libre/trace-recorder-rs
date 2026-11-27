@@ -58,7 +58,7 @@ fn main() -> ! {
         &mut pac.RESETS,
     ));
     let mut serial = SerialPort::new(&usb_bus);
-    // A test VID/PID from pid.codes.
+    // obdev's shared VID/PID for CDC-ACM devices.
     let mut usb = UsbDeviceBuilder::new(&usb_bus, UsbVidPid(0x16c0, 0x27dd))
         .strings(&[StringDescriptors::default().product("trace-recorder")])
         .unwrap()

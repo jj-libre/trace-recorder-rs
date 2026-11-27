@@ -60,10 +60,8 @@ impl UserEventChannel {
 /// A format registered with [`fixed_format!`](crate::fixed_format) for
 /// [`UserEventChannel::print_fixed`].
 ///
-/// `SIGNATURE` encodes the placeholders: bit `n` marks `n` placeholders, and
-/// bit `i < n` is set if placeholder `i` is `%s`. Name the type with
-/// [`fixed_format_type!`](crate::fixed_format_type). Formats with the same
-/// placeholders have the same type.
+/// Formats with the same placeholders have the same type; name it with
+/// [`fixed_format_type!`](crate::fixed_format_type).
 #[derive(Clone, Copy, Debug)]
 pub struct FixedFormat<const SIGNATURE: u8>(sys::TraceStringHandle_t);
 
@@ -89,8 +87,9 @@ unsafe impl<const SIGNATURE: u8> Sync for FixedFormat<SIGNATURE> {}
 /// otherwise Tracealyzer can't show the events that use it. So register
 /// formats before tracing starts.
 ///
-/// Name the type of a format with [`fixed_format_type!`](crate::fixed_format_type),
-/// using a constant for the format:
+/// Name the type of a format with
+/// [`fixed_format_type!`](crate::fixed_format_type), using a constant for the
+/// format:
 ///
 /// ```ignore
 /// const READING: &str = "ADC %u: %d mV";
@@ -160,7 +159,7 @@ impl<A, B, C> sealed::Sealed for (A, B, C) {}
 impl<A, B, C, D> sealed::Sealed for (A, B, C, D) {}
 
 /// Implements `FixedArgs` for each tuple of up to 4 arguments and each choice
-/// of number or string per argument, walking the tree of these choices.
+/// of number or string per argument.
 macro_rules! fixed_args {
     (@impl $signature:expr; $($arg:ident $string:tt $index:tt)*) => {
         impl<$($arg: PrintfArg<$string>),*> FixedArgs<{ $signature }> for ($($arg,)*) {

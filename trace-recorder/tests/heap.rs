@@ -165,9 +165,10 @@ fn test_traced_allocator_records_alloc_and_dealloc() {
     allocator.attach(recorder.heap("heap").unwrap());
     let layout = Layout::from_size_align(24, 8).unwrap();
 
-    // SAFETY: The layout isn't zero-sized, and the block is freed with it.
+    // SAFETY: The layout isn't zero-sized.
     let address = unsafe { allocator.alloc(layout) };
-    // SAFETY: As above.
+    assert!(!address.is_null());
+    // SAFETY: `address` came from this allocator with `layout`.
     unsafe { allocator.dealloc(address, layout) };
 
     let trace = stream::trace();
@@ -199,9 +200,10 @@ fn test_traced_allocator_without_heap_records_nothing() {
     let allocator = TracedAllocator::new(System);
     let layout = Layout::new::<u64>();
 
-    // SAFETY: The layout isn't zero-sized, and the block is freed with it.
+    // SAFETY: The layout isn't zero-sized.
     let address = unsafe { allocator.alloc(layout) };
-    // SAFETY: As above.
+    assert!(!address.is_null());
+    // SAFETY: `address` came from this allocator with `layout`.
     unsafe { allocator.dealloc(address, layout) };
 
     let trace = stream::trace();
@@ -217,6 +219,7 @@ fn test_traced_allocator_realloc_records_new_block_before_freeing_old() {
 
     // SAFETY: The layout isn't zero-sized.
     let old = unsafe { allocator.alloc(layout) };
+    assert!(!old.is_null());
     // SAFETY: `old` came from this allocator with `layout`, and 32 isn't zero.
     let new = unsafe { allocator.realloc(old, layout, 32) };
 
@@ -236,9 +239,10 @@ fn test_traced_allocator_frees_through_wrapped_allocator() {
     let allocator = TracedAllocator::new(Counting::default());
     let layout = Layout::new::<u64>();
 
-    // SAFETY: The layout isn't zero-sized, and the block is freed with it.
+    // SAFETY: The layout isn't zero-sized.
     let address = unsafe { allocator.alloc(layout) };
-    // SAFETY: As above.
+    assert!(!address.is_null());
+    // SAFETY: `address` came from this allocator with `layout`.
     unsafe { allocator.dealloc(address, layout) };
 
     assert_eq!(allocator.allocator().frees.load(Ordering::Relaxed), 1);

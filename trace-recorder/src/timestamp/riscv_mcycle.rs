@@ -18,8 +18,9 @@ static FREQUENCY_HZ: AtomicU32 = AtomicU32::new(0);
 /// Mcycle::enable(clocks.system_clock.freq().to_Hz())?;
 /// ```
 ///
-/// Needs the feature `timestamp-riscv-mcycle`, machine mode, and the `mcountinhibit`
-/// register, which cores implementing the privileged spec 1.11 or later have.
+/// Needs the feature `timestamp-riscv-mcycle`, machine mode, and the
+/// `mcountinhibit` register, which cores implementing the privileged spec 1.11
+/// or later have.
 /// Some cores stop the counter at reset, such as the RP2350's Hazard3;
 /// [`enable`](Self::enable) starts it. Nothing else may stop or reset it while
 /// tracing.

@@ -1,7 +1,7 @@
 //! Heap usage, shown in Tracealyzer's memory heap views.
 //!
 //! Tracealyzer shows the allocations and frees of all heaps as one heap,
-//! "System Heap" in Tracealyzer 4.12, as the events don't tell heaps apart.
+//! "System Heap", as the events don't tell heaps apart.
 //! So create one [`Heap`] and record all allocations on it:
 //!
 //! - wrap the global allocator, or any other, in a [`TracedAllocator`];

@@ -100,9 +100,9 @@ impl Task {
     /// separately, even without a task switch in between.
     ///
     /// Call it from the task itself: it does nothing unless the task is the
-    /// current one and no ISR recorded with [`Isr::enter`](crate::isr::Isr::enter)
-    /// is running. The event is dropped if tracing isn't running or there's no
-    /// room for it.
+    /// current one and no ISR recorded with
+    /// [`Isr::enter`](crate::isr::Isr::enter) is running. The event is dropped
+    /// if tracing isn't running or there's no room for it.
     pub fn finish_instance(&self) {
         // SAFETY: The handle comes from `Recorder::register_task`.
         unsafe { sys::trc_rs_task_instance_finished(self.0) }

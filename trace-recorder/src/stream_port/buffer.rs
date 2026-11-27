@@ -131,7 +131,6 @@ unsafe impl<const N: usize> StreamPort for StreamBuffer<N> {
     }
 }
 
-/// A ring of `N` bytes.
 #[derive(Debug)]
 struct Ring<const N: usize> {
     bytes: [u8; N],

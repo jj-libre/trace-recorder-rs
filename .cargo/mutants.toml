@@ -5,7 +5,7 @@ features = ["trace-rtos-trace", "heap-allocator-api2", "timestamp-embassy-time"]
 gitignore = true
 
 exclude_globs = [
-  # Built only for the target.
+  # Only built for embedded targets.
   "trace-recorder/src/timestamp/cortex_m_dwt.rs",
   "trace-recorder/src/timestamp/riscv_mcycle.rs",
   "trace-recorder/src/stream_port/rtt.rs",
