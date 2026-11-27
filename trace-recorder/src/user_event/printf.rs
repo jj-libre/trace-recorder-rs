@@ -74,6 +74,7 @@ impl UserEventChannel {
 /// Panics unless `format` is a valid format for [`printf!`](crate::printf)
 /// with `ARGS` arguments. Returns for each placeholder whether it is `%s`.
 #[doc(hidden)]
+#[must_use]
 pub const fn check_format<const ARGS: usize>(format: &str) -> [bool; ARGS] {
     assert!(
         format.len() <= MAX_FORMAT_LENGTH,

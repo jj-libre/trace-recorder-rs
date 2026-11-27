@@ -12,11 +12,16 @@ static INITIALIZED: Mutex<Cell<bool>> = Mutex::new(Cell::new(false));
 
 /// Initializes the recorder.
 ///
-/// Succeeds only once per program; a failed initialization can't be retried,
-/// because the recorder may be left partly initialized.
-///
 /// With `TRC_RECORDER_BUFFER_ALLOCATION_CUSTOM`, call `sys::xTraceSetBuffer`
-/// first; otherwise this fails.
+/// first.
+///
+/// # Errors
+///
+/// A failed initialization can't be retried, because the recorder may be left
+/// partly initialized.
+///
+/// - [`InitError::AlreadyInitialized`] if `init` was already called.
+/// - [`InitError::Failed`] if the recorder failed to initialize.
 pub fn init() -> Result<Recorder<Initialized>, InitError> {
     if critical_section::with(|cs| INITIALIZED.borrow(cs).replace(true)) {
         return Err(InitError::AlreadyInitialized);
@@ -155,7 +160,7 @@ pub(crate) fn is_whole_entry_name(name: &str) -> bool {
 }
 
 pub(crate) fn succeeded(result: sys::traceResult) -> bool {
-    result == sys::TRC_SUCCESS as sys::traceResult
+    result == sys::traceResult::from(sys::TRC_SUCCESS)
 }
 
 /// Creates a recorder object with `create`, which writes its handle, and

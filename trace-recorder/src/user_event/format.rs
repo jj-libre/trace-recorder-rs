@@ -55,9 +55,7 @@ pub(super) const fn placeholders(format: &str, max: usize, too_many: &str) -> Pl
                 );
                 let string = bytes[i] == b's';
                 assert!(!string || i == width, "the format has a width for %s");
-                if placeholders.count == max {
-                    panic!("{}", too_many);
-                }
+                assert!(placeholders.count < max, "{}", too_many);
                 placeholders.strings[placeholders.count] = string;
                 placeholders.count += 1;
             }
@@ -116,6 +114,7 @@ macro_rules! printf_arg {
     ($($integer:ty),*) => {$(
         impl sealed::Sealed for $integer {}
 
+        #[allow(clippy::cast_lossless, reason = "signed integers are sign-extended")]
         impl PrintfArg<false> for $integer {
             fn word(self) -> sys::TraceUnsignedBaseType_t {
                 self as sys::TraceUnsignedBaseType_t

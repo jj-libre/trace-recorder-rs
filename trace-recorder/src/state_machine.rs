@@ -5,11 +5,14 @@ use crate::{CreateError, Recorder, sys};
 impl<S> Recorder<S> {
     /// Creates a state machine, which has no state until one is entered.
     ///
-    /// Each state machine uses one slot of the recorder's entry table; this
-    /// fails if the table is full. The name ends at its first NUL byte, if
-    /// any, and long names are truncated.
+    /// Each state machine uses one slot of the recorder's entry table. The
+    /// name ends at its first NUL byte, if any, and long names are truncated.
     ///
     /// Does nothing if the recorder is disabled.
+    ///
+    /// # Errors
+    ///
+    /// [`CreateError::EntryTableFull`] if the entry table is full.
     pub fn state_machine(&self, name: &str) -> Result<StateMachine, CreateError> {
         crate::recorder::create(|handle| {
             // SAFETY: The recorder is initialized, `name` is valid for reads of
@@ -29,7 +32,7 @@ impl<S> Recorder<S> {
 ///
 /// running.enter();
 /// ```
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct StateMachine(sys::TraceStateMachineHandle_t);
 
 // SAFETY: The handle is null or points into the recorder's entry table, which
@@ -42,11 +45,14 @@ unsafe impl Sync for StateMachine {}
 impl StateMachine {
     /// Creates a state of this state machine.
     ///
-    /// Each state uses one slot of the recorder's entry table; this fails if
-    /// the table is full. The name ends at its first NUL byte, if any, and
-    /// long names are truncated.
+    /// Each state uses one slot of the recorder's entry table. The name ends
+    /// at its first NUL byte, if any, and long names are truncated.
     ///
     /// Does nothing if the recorder is disabled.
+    ///
+    /// # Errors
+    ///
+    /// [`CreateError::EntryTableFull`] if the entry table is full.
     pub fn state(&self, name: &str) -> Result<State, CreateError> {
         crate::recorder::create(|handle| {
             // SAFETY: The recorder is initialized, because the handle comes
@@ -69,7 +75,7 @@ impl StateMachine {
 }
 
 /// A state of a state machine, returned by [`StateMachine::state`].
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct State {
     machine: sys::TraceStateMachineHandle_t,
     state: sys::TraceStateMachineStateHandle_t,

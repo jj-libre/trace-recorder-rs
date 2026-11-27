@@ -31,12 +31,16 @@ use crate::{CreateError, Recorder, sys};
 impl<S> Recorder<S> {
     /// Creates a heap to record allocations on.
     ///
-    /// Each heap uses one slot of the recorder's entry table; this fails if
-    /// the table is full. The name ends at its first NUL byte, if any, and
-    /// long names are truncated. Tracealyzer 4.12 shows every heap as "System
-    /// Heap"; see the [module documentation](crate::heap).
+    /// Each heap uses one slot of the recorder's entry table. The name ends at
+    /// its first NUL byte, if any, and long names are truncated. Tracealyzer
+    /// shows every heap as "System Heap"; see the
+    /// [module documentation](crate::heap).
     ///
     /// Does nothing if heaps are disabled.
+    ///
+    /// # Errors
+    ///
+    /// [`CreateError::EntryTableFull`] if the entry table is full.
     pub fn heap(&self, name: &str) -> Result<Heap, CreateError> {
         crate::recorder::create(|handle| {
             // SAFETY: The recorder is initialized, `name` is valid for reads of
@@ -48,7 +52,7 @@ impl<S> Recorder<S> {
 }
 
 /// A heap, returned by [`Recorder::heap`].
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Heap(sys::TraceHeapHandle_t);
 
 // SAFETY: The handle is null or points into the recorder's entry table,
@@ -69,7 +73,7 @@ impl Heap {
     pub fn record_alloc(&self, address: *mut u8, size: usize) {
         // SAFETY: The handle comes from `Recorder::heap`.
         unsafe {
-            sys::trc_rs_heap_alloc(self.0, address.cast(), size as sys::TraceUnsignedBaseType_t)
+            sys::trc_rs_heap_alloc(self.0, address.cast(), size as sys::TraceUnsignedBaseType_t);
         }
     }
 
@@ -82,7 +86,7 @@ impl Heap {
     pub fn record_free(&self, address: *mut u8, size: usize) {
         // SAFETY: The handle comes from `Recorder::heap`.
         unsafe {
-            sys::trc_rs_heap_free(self.0, address.cast(), size as sys::TraceUnsignedBaseType_t)
+            sys::trc_rs_heap_free(self.0, address.cast(), size as sys::TraceUnsignedBaseType_t);
         }
     }
 }
@@ -106,6 +110,7 @@ pub struct HeapSlot(AtomicPtr<c_void>);
 
 impl HeapSlot {
     /// Creates a slot without a heap.
+    #[must_use]
     pub const fn new() -> Self {
         Self(AtomicPtr::new(ptr::null_mut()))
     }

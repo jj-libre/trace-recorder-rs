@@ -32,6 +32,7 @@ static STATE: Mutex<RefCell<Option<State>>> = Mutex::new(RefCell::new(None));
 pub struct RtosTraceAdapter;
 
 /// Returns the first error the adapter ran into, if any, and clears it.
+#[must_use]
 pub fn take_error() -> Option<&'static str> {
     critical_section::with(|cs| {
         STATE
@@ -222,7 +223,7 @@ impl RtosTrace for RtosTraceAdapter {
     }
 
     fn task_exec_end() {
-        with_state(|state| state.switch_to_scheduler());
+        with_state(State::switch_to_scheduler);
     }
 
     fn task_ready_begin(id: u32) {
@@ -270,14 +271,13 @@ impl RtosTrace for RtosTraceAdapter {
 
 fn exit_isr(switch_pending: bool) {
     with_state(|state| {
-        match state.skipped_isrs.checked_sub(1) {
-            Some(rest) => state.skipped_isrs = rest,
-            None => {
-                // SAFETY: Ends nothing if no ISR began.
-                let to_scheduler = unsafe { sys::trc_rs_isr_end(u32::from(switch_pending)) };
-                if to_scheduler != 0 {
-                    state.switch_to_scheduler();
-                }
+        if let Some(rest) = state.skipped_isrs.checked_sub(1) {
+            state.skipped_isrs = rest;
+        } else {
+            // SAFETY: Ends nothing if no ISR began.
+            let to_scheduler = unsafe { sys::trc_rs_isr_end(u32::from(switch_pending)) };
+            if to_scheduler != 0 {
+                state.switch_to_scheduler();
             }
         }
     });

@@ -17,12 +17,11 @@ fn main() {
     println!("cargo::rerun-if-changed={}", vendor.display());
     println!("cargo::rerun-if-env-changed={CONFIG_VAR}");
 
-    if !vendor.join("include").join("trcRecorder.h").exists() {
-        panic!(
-            "TraceRecorder sources not found at {}; run `git submodule update --init`",
-            vendor.display()
-        );
-    }
+    assert!(
+        vendor.join("include").join("trcRecorder.h").exists(),
+        "TraceRecorder sources not found at {}; run `git submodule update --init`",
+        vendor.display()
+    );
 
     let upstream_kernel_port = vendor.join("kernelports").join("BareMetal");
     let custom_kernel_port = csrc.join("kernelports").join("baremetal");

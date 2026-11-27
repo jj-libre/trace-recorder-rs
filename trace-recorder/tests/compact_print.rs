@@ -136,13 +136,13 @@ fn test_compact_format_marks_string_placeholders() {
 #[test]
 #[should_panic(expected = "more than 4 placeholders")]
 fn test_compact_format_with_five_placeholders_is_rejected() {
-    check_compact_format::<5>("%d %d %d %d %d");
+    let _ = check_compact_format::<5>("%d %d %d %d %d");
 }
 
 #[test]
 #[should_panic(expected = "number of arguments differs")]
 fn test_compact_format_with_missing_argument_is_rejected() {
-    check_compact_format::<0>("%d");
+    let _ = check_compact_format::<0>("%d");
 }
 
 #[test]

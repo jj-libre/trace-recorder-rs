@@ -14,20 +14,23 @@ impl<S> Recorder<S> {
     /// Creates an extension with `event_count` events.
     ///
     /// Uses one slot of the recorder's entry table and `event_count` of the
-    /// event codes, which all extensions share. Fails with
-    /// [`ExtensionError::InvalidName`] if the name is empty, contains a NUL
-    /// byte, or is longer than `TRC_CFG_ENTRY_SYMBOL_MAX_LENGTH` bytes, 28 by
-    /// default, as Tracealyzer wouldn't find the XML file then; with
-    /// [`ExtensionError::NoEvents`] if `event_count` is 0; with
-    /// [`ExtensionError::EventCodesExhausted`] if too few event codes are
-    /// left; with [`ExtensionError::EntryTableFull`] if the table is full.
-    /// A failed call uses neither a slot nor codes.
-    ///
-    /// An extension created while tracing runs reaches Tracealyzer only if
-    /// the event that records it isn't dropped, so create extensions before
-    /// tracing starts.
+    /// event codes, which all extensions share. An extension created while
+    /// tracing runs reaches Tracealyzer only if the event that records it
+    /// isn't dropped, so create extensions before tracing starts.
     ///
     /// Does nothing if the recorder is disabled.
+    ///
+    /// # Errors
+    ///
+    /// A failed call uses neither a slot nor codes.
+    ///
+    /// - [`ExtensionError::InvalidName`] if the name is empty, contains a NUL
+    ///   byte, or is longer than `TRC_CFG_ENTRY_SYMBOL_MAX_LENGTH` bytes, 28
+    ///   by default, as Tracealyzer wouldn't find the XML file then.
+    /// - [`ExtensionError::NoEvents`] if `event_count` is 0.
+    /// - [`ExtensionError::EventCodesExhausted`] if too few event codes are
+    ///   left.
+    /// - [`ExtensionError::EntryTableFull`] if the entry table is full.
     pub fn extension(
         &self,
         name: &str,
@@ -51,7 +54,7 @@ impl<S> Recorder<S> {
                 version.minor,
                 version.patch,
                 event_count,
-                &mut base,
+                &raw mut base,
             )
         };
         match result {
@@ -59,7 +62,7 @@ impl<S> Recorder<S> {
                 base,
                 count: event_count,
             }),
-            r if r == sys::TRC_RS_EVENT_CODES_EXHAUSTED as sys::traceResult => {
+            r if r == sys::traceResult::from(sys::TRC_RS_EVENT_CODES_EXHAUSTED) => {
                 Err(ExtensionError::EventCodesExhausted)
             }
             _ => Err(ExtensionError::EntryTableFull),
@@ -80,6 +83,7 @@ pub struct ExtensionVersion {
 
 impl ExtensionVersion {
     /// Creates the version `major.minor.patch`.
+    #[must_use]
     pub const fn new(major: u8, minor: u8, patch: u16) -> Self {
         Self {
             major,
@@ -108,7 +112,7 @@ pub enum ExtensionError {
 }
 
 /// An extension, returned by [`Recorder::extension`].
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Extension {
     base: u32,
     count: u32,
@@ -117,6 +121,7 @@ pub struct Extension {
 impl Extension {
     /// The event with the number `id`, or `None` if the extension has no
     /// such event.
+    #[must_use]
     pub fn event(&self, id: u32) -> Option<ExtensionEvent> {
         (id < self.count).then_some(ExtensionEvent(self.base + id))
     }
@@ -126,7 +131,7 @@ impl Extension {
 pub type ExtensionWord = sys::TraceUnsignedBaseType_t;
 
 /// An event of an [`Extension`], returned by [`Extension::event`].
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct ExtensionEvent(u32);
 
 impl ExtensionEvent {

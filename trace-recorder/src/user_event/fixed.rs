@@ -62,7 +62,7 @@ impl UserEventChannel {
 ///
 /// Formats with the same placeholders have the same type; name it with
 /// [`fixed_format_type!`](crate::fixed_format_type).
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct FixedFormat<const SIGNATURE: u8>(sys::TraceStringHandle_t);
 
 // SAFETY: The handle is null or points into the recorder's entry table,
@@ -118,6 +118,7 @@ macro_rules! fixed_format_type {
 /// [`fixed_format!`](crate::fixed_format). Returns the signature of its
 /// [`FixedFormat`].
 #[doc(hidden)]
+#[must_use]
 pub const fn fixed_signature(format: &str) -> u8 {
     assert!(
         format.len() <= MAX_SYMBOL_LENGTH,

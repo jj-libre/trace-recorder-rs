@@ -9,11 +9,14 @@ impl<S> Recorder<S> {
     /// is enabled, or the task last switched in with
     /// [`Task::switch_in`](crate::task::Task::switch_in).
     ///
-    /// Each runnable uses one slot of the recorder's entry table; this fails if
-    /// the table is full. The name ends at its first NUL byte, if any, and long
-    /// names are truncated.
+    /// Each runnable uses one slot of the recorder's entry table. The name ends
+    /// at its first NUL byte, if any, and long names are truncated.
     ///
     /// Does nothing if the recorder is disabled.
+    ///
+    /// # Errors
+    ///
+    /// [`CreateError::EntryTableFull`] if the entry table is full.
     pub fn runnable(&self, name: &str) -> Result<Runnable, CreateError> {
         crate::recorder::create(|handle| {
             // SAFETY: The recorder is initialized, `name` is valid for reads of
@@ -41,7 +44,7 @@ impl<S> Recorder<S> {
 ///     // ...
 /// }
 /// ```
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Runnable(sys::TraceRunnableHandle_t);
 
 // SAFETY: The handle is null or points into the recorder's entry table, which

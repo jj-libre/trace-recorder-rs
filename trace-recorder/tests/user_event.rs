@@ -332,18 +332,18 @@ fn test_fixed_signature_without_placeholders_marks_none() {
 #[test]
 #[should_panic(expected = "more than 4 placeholders")]
 fn test_fixed_format_with_five_placeholders_is_rejected() {
-    fixed_signature("%d %d %d %d %d");
+    let _ = fixed_signature("%d %d %d %d %d");
 }
 
 #[test]
 #[should_panic(expected = "longer than TRC_CFG_ENTRY_SYMBOL_MAX_LENGTH")]
 fn test_fixed_format_longer_than_limit_is_rejected() {
-    fixed_signature(&"x".repeat(sys::TRC_CFG_ENTRY_SYMBOL_MAX_LENGTH as usize + 1));
+    let _ = fixed_signature(&"x".repeat(sys::TRC_CFG_ENTRY_SYMBOL_MAX_LENGTH as usize + 1));
 }
 
 #[test]
 fn test_format_with_padded_placeholders_is_valid() {
-    check_format::<4>("%05d %4x %X %u %%");
+    assert_eq!(check_format("%05d %4x %X %u %%"), [false; 4]);
 }
 
 #[test]
@@ -353,53 +353,53 @@ fn test_format_marks_string_placeholders() {
 
 #[test]
 fn test_format_at_limit_is_valid() {
-    check_format::<0>(&"x".repeat(128));
+    assert_eq!(check_format(&"x".repeat(128)), []);
 }
 
 #[test]
 #[should_panic(expected = "placeholder other than")]
 fn test_format_with_float_placeholder_is_rejected() {
-    check_format::<1>("%f");
+    let _ = check_format::<1>("%f");
 }
 
 #[test]
 #[should_panic(expected = "width for %s")]
 fn test_format_with_padded_string_placeholder_is_rejected() {
-    check_format::<1>("%5s");
+    let _ = check_format::<1>("%5s");
 }
 
 #[test]
 #[should_panic(expected = "placeholder other than")]
 fn test_format_with_trailing_percent_is_rejected() {
-    check_format::<0>("100%");
+    let _ = check_format::<0>("100%");
 }
 
 #[test]
 #[should_panic(expected = "number of arguments differs")]
 fn test_format_with_missing_argument_is_rejected() {
-    check_format::<1>("%d and %d");
+    let _ = check_format::<1>("%d and %d");
 }
 
 #[test]
 #[should_panic(expected = "number of arguments differs")]
 fn test_format_with_extra_argument_is_rejected() {
-    check_format::<2>("%d");
+    let _ = check_format::<2>("%d");
 }
 
 #[test]
 #[should_panic(expected = "more than 5 placeholders")]
 fn test_format_with_six_placeholders_is_rejected() {
-    check_format::<6>("%d %d %d %d %d %d");
+    let _ = check_format::<6>("%d %d %d %d %d %d");
 }
 
 #[test]
 #[should_panic(expected = "NUL byte")]
 fn test_format_with_nul_byte_is_rejected() {
-    check_format::<2>("%d\0%d");
+    let _ = check_format::<2>("%d\0%d");
 }
 
 #[test]
 #[should_panic(expected = "longer than 128 bytes")]
 fn test_format_longer_than_limit_is_rejected() {
-    check_format::<0>(&"x".repeat(129));
+    let _ = check_format::<0>(&"x".repeat(129));
 }

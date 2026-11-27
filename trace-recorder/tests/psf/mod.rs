@@ -73,7 +73,7 @@ impl Trace {
     /// `value` as a parameter word, sign-extended to the word size.
     pub fn word(&self, value: i32) -> u64 {
         match self.header.word_size {
-            8 => value as i64 as u64,
+            8 => i64::from(value) as u64,
             _ => u64::from(value as u32),
         }
     }
