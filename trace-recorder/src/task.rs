@@ -9,13 +9,17 @@ impl<S> Recorder<S> {
     /// Registers a task with its name and priority, as shown in Tracealyzer.
     ///
     /// `id` identifies the task in the trace; use an address the task owns,
-    /// such as its control block. This fails with [`TaskError::IdUnavailable`]
-    /// if a registered task or object already uses `id`, and with
-    /// [`TaskError::EntryTableFull`] if the entry table is full; each task uses
-    /// one slot. The name ends at its first NUL byte, if any, and long names are
-    /// truncated.
+    /// such as its control block. Each task uses one slot of the recorder's
+    /// entry table. The name ends at its first NUL byte, if any, and long
+    /// names are truncated.
     ///
     /// Does nothing if the recorder is disabled.
+    ///
+    /// # Errors
+    ///
+    /// - [`TaskError::IdUnavailable`] if a registered task or object already
+    ///   uses `id`.
+    /// - [`TaskError::EntryTableFull`] if the entry table is full.
     pub fn register_task(
         &self,
         id: NonZeroUsize,
@@ -32,10 +36,10 @@ impl<S> Recorder<S> {
                 name.as_ptr().cast(),
                 name.len(),
                 priority,
-                &mut handle,
+                &raw mut handle,
             )
         };
-        if result == sys::TRC_RS_ID_UNAVAILABLE as sys::traceResult {
+        if result == sys::traceResult::from(sys::TRC_RS_ID_UNAVAILABLE) {
             Err(TaskError::IdUnavailable)
         } else if crate::recorder::succeeded(result) {
             Ok(Task(handle))

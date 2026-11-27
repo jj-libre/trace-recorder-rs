@@ -5,11 +5,14 @@ use crate::{CreateError, Recorder, sys};
 impl<S> Recorder<S> {
     /// Creates a set of interval channels.
     ///
-    /// Each set uses one slot of the recorder's entry table; this fails if the
-    /// table is full. The name ends at its first NUL byte, if any, and long
-    /// names are truncated.
+    /// Each set uses one slot of the recorder's entry table. The name ends at
+    /// its first NUL byte, if any, and long names are truncated.
     ///
     /// Does nothing if the recorder is disabled.
+    ///
+    /// # Errors
+    ///
+    /// [`CreateError::EntryTableFull`] if the entry table is full.
     pub fn interval_channel_set(&self, name: &str) -> Result<IntervalChannelSet, CreateError> {
         crate::recorder::create(|handle| {
             // SAFETY: The recorder is initialized, `name` is valid for reads of
@@ -24,7 +27,7 @@ impl<S> Recorder<S> {
 
 /// A set of interval channels, returned by
 /// [`Recorder::interval_channel_set`].
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct IntervalChannelSet(sys::TraceIntervalChannelSetHandle_t);
 
 // SAFETY: The handle is null or points into the recorder's entry table,
@@ -38,11 +41,14 @@ unsafe impl Sync for IntervalChannelSet {}
 impl IntervalChannelSet {
     /// Creates an interval channel in this set.
     ///
-    /// Each channel uses one slot of the recorder's entry table; this fails if
-    /// the table is full. The name ends at its first NUL byte, if any, and
-    /// long names are truncated.
+    /// Each channel uses one slot of the recorder's entry table. The name ends
+    /// at its first NUL byte, if any, and long names are truncated.
     ///
     /// Does nothing if the recorder is disabled.
+    ///
+    /// # Errors
+    ///
+    /// [`CreateError::EntryTableFull`] if the entry table is full.
     pub fn channel(&self, name: &str) -> Result<IntervalChannel, CreateError> {
         crate::recorder::create(|handle| {
             // SAFETY: The recorder is initialized, because the set handle comes
@@ -62,7 +68,7 @@ impl IntervalChannelSet {
 }
 
 /// An interval channel, returned by [`IntervalChannelSet::channel`].
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct IntervalChannel(sys::TraceIntervalChannelHandle_t);
 
 // SAFETY: The handle is null or points into the recorder's entry table,

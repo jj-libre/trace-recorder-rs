@@ -12,14 +12,16 @@ impl<S> Recorder<S> {
     /// Creates a counter with an initial value and limits.
     ///
     /// `limits` can be any range, such as `0..=255`, `0..256`, `0..` or `..`;
-    /// a missing bound means no limit on that side.
-    ///
-    /// Each counter uses one slot of the recorder's entry table; this fails if
-    /// the table is full, or with [`CounterError::InvalidLimits`] if `limits`
-    /// doesn't contain `initial`. The name ends at its first NUL byte, if any,
-    /// and long names are truncated.
+    /// a missing bound means no limit on that side. Each counter uses one slot
+    /// of the recorder's entry table. The name ends at its first NUL byte, if
+    /// any, and long names are truncated.
     ///
     /// Does nothing if the recorder is disabled.
+    ///
+    /// # Errors
+    ///
+    /// - [`CounterError::InvalidLimits`] if `limits` doesn't contain `initial`.
+    /// - [`CounterError::EntryTableFull`] if the entry table is full.
     pub fn counter(
         &self,
         name: &str,
@@ -135,6 +137,7 @@ impl Counter {
     /// Returns the counter's value; always `0` if the recorder is disabled.
     ///
     /// Can be called from interrupt handlers.
+    #[must_use]
     pub fn get(&self) -> i32 {
         critical_section::with(|_| {
             // SAFETY: The handle comes from `Recorder::counter`.
@@ -168,22 +171,24 @@ impl Counter {
 
     /// Returns the counter's limits; always `0..=0` if the recorder is
     /// disabled.
+    #[must_use]
     pub fn limits(&self) -> RangeInclusive<i32> {
         let (mut lower, mut upper) = (0, 0);
         // SAFETY: The handle comes from `Recorder::counter`, and `lower` and
         // `upper` are valid for writes.
-        unsafe { sys::trc_rs_counter_limits(self.0, &mut lower, &mut upper) };
+        unsafe { sys::trc_rs_counter_limits(self.0, &raw mut lower, &raw mut upper) };
         lower..=upper
     }
 
     /// Returns the counter's name as the recorder stores it: truncated to
     /// `TRC_CFG_ENTRY_SYMBOL_MAX_LENGTH` bytes, 28 by default, without a
     /// character the truncation split. Empty if the recorder is disabled.
+    #[must_use]
     pub fn name(&self) -> &'static str {
         let mut name = ptr::null();
         // SAFETY: The handle comes from `Recorder::counter`, and `name` is
         // valid for writes.
-        let length = unsafe { sys::trc_rs_counter_name(self.0, &mut name) };
+        let length = unsafe { sys::trc_rs_counter_name(self.0, &raw mut name) };
         // SAFETY: The shim returns `length` readable bytes of the entry table,
         // which lives for the whole program. Counters are never deleted, so
         // the recorder doesn't write them again.

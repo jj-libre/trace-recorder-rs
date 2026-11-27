@@ -75,6 +75,7 @@ impl<const N: usize> StreamBuffer<N> {
     ///
     /// static TRACE: StreamBuffer<{ MIN_START_CAPACITY - 1 }> = StreamBuffer::new();
     /// ```
+    #[must_use]
     pub const fn new() -> Self {
         let () = Self::VALID;
         Self {

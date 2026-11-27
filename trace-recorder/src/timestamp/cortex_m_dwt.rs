@@ -34,7 +34,14 @@ impl Dwt {
     ///
     /// Call it after configuring the clocks and before
     /// [`Recorder::enable`](crate::Recorder::enable); the core clock must stay
-    /// at `frequency_hz` while tracing. Starts nothing if this fails.
+    /// at `frequency_hz` while tracing.
+    ///
+    /// # Errors
+    ///
+    /// A failed call starts nothing.
+    ///
+    /// - [`DwtError::ZeroFrequency`] if `frequency_hz` is 0.
+    /// - [`DwtError::NoCycleCounter`] if the core has no cycle counter.
     pub fn enable(frequency_hz: u32) -> Result<(), DwtError> {
         if frequency_hz == 0 {
             return Err(DwtError::ZeroFrequency);

@@ -10,10 +10,14 @@ use crate::{CreateError, Recorder, sys};
 impl<S> Recorder<S> {
     /// Registers `isr` so that [`Isr::enter`] records it.
     ///
-    /// Each ISR uses one slot of the recorder's entry table; this fails if the
-    /// table is full. Registering an ISR again does nothing.
+    /// Each ISR uses one slot of the recorder's entry table. Registering an
+    /// ISR again does nothing.
     ///
     /// Does nothing if the recorder is disabled.
+    ///
+    /// # Errors
+    ///
+    /// [`CreateError::EntryTableFull`] if the entry table is full.
     pub fn register_isr(&self, isr: &Isr) -> Result<(), CreateError> {
         critical_section::with(|_| {
             if !isr.handle.load(Ordering::Relaxed).is_null() {
@@ -61,6 +65,7 @@ impl Isr {
     /// Describes an ISR with its name and hardware priority, as shown in
     /// Tracealyzer. The name ends at its first NUL byte, if any, and long names
     /// are truncated.
+    #[must_use]
     pub const fn new(name: &'static str, priority: u32) -> Self {
         Self {
             name,

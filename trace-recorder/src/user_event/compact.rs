@@ -16,13 +16,16 @@ impl<S> Recorder<S> {
     /// registered while tracing runs reaches Tracealyzer only if the event that
     /// records its name isn't dropped, so register it before tracing starts.
     ///
-    /// Uses one slot of the recorder's entry table. Fails with
-    /// [`ElfError::InvalidName`] if the name is empty, contains a NUL byte, or
-    /// is longer than `TRC_CFG_ENTRY_SYMBOL_MAX_LENGTH` bytes, 28 by default,
-    /// as Tracealyzer wouldn't find the file then; with
-    /// [`ElfError::EntryTableFull`] if the table is full.
+    /// Uses one slot of the recorder's entry table.
     ///
     /// Does nothing if the recorder is disabled.
+    ///
+    /// # Errors
+    ///
+    /// - [`ElfError::InvalidName`] if the name is empty, contains a NUL byte,
+    ///   or is longer than `TRC_CFG_ENTRY_SYMBOL_MAX_LENGTH` bytes, 28 by
+    ///   default, as Tracealyzer wouldn't find the file then.
+    /// - [`ElfError::EntryTableFull`] if the entry table is full.
     pub fn register_elf(&self, name: &str) -> Result<(), ElfError> {
         if !crate::recorder::is_whole_entry_name(name) {
             return Err(ElfError::InvalidName);
@@ -102,6 +105,7 @@ macro_rules! print_compact {
 /// trace_recorder::print_compact!("adc", "%d %d %d %d %d", 1, 2, 3, 4, 5);
 /// ```
 #[doc(hidden)]
+#[must_use]
 pub const fn check_compact_format<const ARGS: usize>(format: &str) -> [bool; ARGS] {
     kinds(&placeholders(
         format,
@@ -128,6 +132,7 @@ pub const fn check_channel(channel: &str) {
 
 /// `text` followed by a NUL byte; `N` is one more than its length.
 #[doc(hidden)]
+#[must_use]
 pub const fn nul_terminated<const N: usize>(text: &str) -> [u8; N] {
     let bytes = text.as_bytes();
     let mut terminated = [0; N];
@@ -157,6 +162,6 @@ pub fn print_compact(
             format.as_ptr().cast_mut().cast(),
             count,
             words.as_ptr(),
-        )
+        );
     }
 }

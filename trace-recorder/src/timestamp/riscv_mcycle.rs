@@ -32,7 +32,12 @@ impl Mcycle {
     ///
     /// Call it after configuring the clocks and before
     /// [`Recorder::enable`](crate::Recorder::enable); the core clock must stay
-    /// at `frequency_hz` while tracing. Starts nothing if this fails.
+    /// at `frequency_hz` while tracing.
+    ///
+    /// # Errors
+    ///
+    /// [`McycleError::ZeroFrequency`] if `frequency_hz` is 0; the counter
+    /// isn't started then.
     pub fn enable(frequency_hz: u32) -> Result<(), McycleError> {
         if frequency_hz == 0 {
             return Err(McycleError::ZeroFrequency);

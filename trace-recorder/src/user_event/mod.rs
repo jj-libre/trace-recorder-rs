@@ -24,13 +24,17 @@ use crate::{CreateError, Recorder, sys};
 impl<S> Recorder<S> {
     /// Registers a user event channel.
     ///
-    /// Each channel uses one slot of the recorder's entry table; this fails if
-    /// the table is full. The name ends at its first NUL byte, if any, and
-    /// long names are truncated. A channel registered while tracing runs gets
-    /// its name in Tracealyzer only if the event that records the name isn't
-    /// dropped, so register channels before tracing starts.
+    /// Each channel uses one slot of the recorder's entry table. The name ends
+    /// at its first NUL byte, if any, and long names are truncated. A channel
+    /// registered while tracing runs gets its name in Tracealyzer only if the
+    /// event that records the name isn't dropped, so register channels before
+    /// tracing starts.
     ///
     /// Does nothing if user events are disabled.
+    ///
+    /// # Errors
+    ///
+    /// [`CreateError::EntryTableFull`] if the entry table is full.
     pub fn user_event_channel(&self, name: &str) -> Result<UserEventChannel, CreateError> {
         self.register_string(name).map(UserEventChannel)
     }
@@ -39,13 +43,16 @@ impl<S> Recorder<S> {
     /// and [`UserEventChannel::print_fixed`].
     ///
     /// Each string uses one slot of the recorder's entry table, even if the
-    /// same text is registered again; this fails if the table is full. The
-    /// text ends at its first NUL byte, if any, and long text is truncated. A
-    /// string registered while tracing runs gets its text in Tracealyzer only
-    /// if the event that records the text isn't dropped, so register strings
-    /// before tracing starts.
+    /// same text is registered again. The text ends at its first NUL byte, if
+    /// any, and long text is truncated. A string registered while tracing runs
+    /// gets its text in Tracealyzer only if the event that records the text
+    /// isn't dropped, so register strings before tracing starts.
     ///
     /// Does nothing if user events are disabled.
+    ///
+    /// # Errors
+    ///
+    /// [`CreateError::EntryTableFull`] if the entry table is full.
     pub fn trace_string(&self, text: &str) -> Result<TraceString, CreateError> {
         self.register_string(text).map(TraceString)
     }
@@ -60,7 +67,7 @@ impl<S> Recorder<S> {
 }
 
 /// A user event channel, returned by [`Recorder::user_event_channel`].
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct UserEventChannel(sys::TraceStringHandle_t);
 
 // SAFETY: The handle is null or points into the recorder's entry table,
@@ -86,7 +93,7 @@ impl UserEventChannel {
 
 /// A string for the `%s` placeholder of [`printf!`](crate::printf) and
 /// [`UserEventChannel::print_fixed`], returned by [`Recorder::trace_string`].
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct TraceString(sys::TraceStringHandle_t);
 
 // SAFETY: The handle is null or points into the recorder's entry table,
