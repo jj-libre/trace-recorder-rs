@@ -1,6 +1,6 @@
 /*
- * Default TraceRecorder configuration. Every option can be overridden by
- * defining it before this header is processed.
+ * Defaults for the TraceRecorder options that the header named by
+ * TRACE_RECORDER_CONFIG leaves out.
  *
  * Only options that have an effect with the BareMetal kernel port are listed.
  */

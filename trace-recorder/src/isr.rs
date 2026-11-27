@@ -99,7 +99,8 @@ pub struct IsrGuard {
 impl Drop for IsrGuard {
     fn drop(&mut self) {
         if self.began {
-            // SAFETY: Ends nothing if no ISR began.
+            // SAFETY: `began` means that the matching `trc_rs_isr_begin`
+            // succeeded.
             unsafe { sys::trc_rs_isr_end(0) };
         }
     }

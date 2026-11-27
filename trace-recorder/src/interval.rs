@@ -28,8 +28,9 @@ impl<S> Recorder<S> {
 pub struct IntervalChannelSet(sys::TraceIntervalChannelSetHandle_t);
 
 // SAFETY: The handle is null or points into the recorder's entry table,
-// which lives for the whole program. It is only passed to `trc_rs_interval_channel_create`,
-// which runs inside the recorder's critical section.
+// which lives for the whole program. It is only passed to
+// `trc_rs_interval_channel_create`, which runs inside the recorder's critical
+// section.
 unsafe impl Send for IntervalChannelSet {}
 // SAFETY: See `Send`.
 unsafe impl Sync for IntervalChannelSet {}
@@ -65,8 +66,9 @@ impl IntervalChannelSet {
 pub struct IntervalChannel(sys::TraceIntervalChannelHandle_t);
 
 // SAFETY: The handle is null or points into the recorder's entry table,
-// which lives for the whole program. It is only passed to `trc_rs_interval_start` and
-// `trc_rs_interval_stop`, which run inside the recorder's critical section.
+// which lives for the whole program. It is only passed to
+// `trc_rs_interval_start` and `trc_rs_interval_stop`, which run inside the
+// recorder's critical section.
 unsafe impl Send for IntervalChannel {}
 // SAFETY: See `Send`.
 unsafe impl Sync for IntervalChannel {}

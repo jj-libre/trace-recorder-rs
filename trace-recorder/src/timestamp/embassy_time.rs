@@ -15,8 +15,8 @@ const _: () = assert!(
 /// trace_recorder::timestamp_source!(EmbassyTime);
 /// ```
 ///
-/// Needs the feature `timestamp-embassy-time`. The resolution is Embassy's tick rate,
-/// often 1 MHz; timestamps keep the lower 32 bits of the tick count.
+/// Needs the feature `timestamp-embassy-time`. The resolution is Embassy's
+/// tick rate; timestamps keep the lower 32 bits of the tick count.
 #[derive(Debug)]
 pub struct EmbassyTime;
 

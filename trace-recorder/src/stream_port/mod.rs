@@ -141,7 +141,6 @@ mod tests {
 
     use super::{COMMAND_SIZE, StreamPort, read, write};
 
-    /// A port that fails the test when used.
     struct Unused;
 
     // SAFETY: Its methods are never called.

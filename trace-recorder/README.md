@@ -72,7 +72,7 @@ implementation, e.g. `cortex-m`'s `critical-section-single-core`.
 
 | Source | Description | Cargo feature |
 | --- | --- | --- |
-| `timestamp::cortex_m_dwt::Dwt` | DWT cycle counter of Cortex-M3 and later | `timestamp-cortex-m-dwt` |
+| `timestamp::cortex_m_dwt::Dwt` | DWT cycle counter of Cortex-M cores that have one | `timestamp-cortex-m-dwt` |
 | `timestamp::riscv_mcycle::Mcycle` | `mcycle` cycle counter of RISC-V cores in machine mode | `timestamp-riscv-mcycle` |
 | `timestamp::embassy_time::EmbassyTime` | Tick counter of the Embassy time driver, on any chip | `timestamp-embassy-time` |
 | Custom | Implement `TimestampSource` for a free-running 32-bit counter | |

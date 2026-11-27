@@ -28,8 +28,8 @@ static CHANNELS: Mutex<RefCell<Option<(UpChannel, DownChannel)>>> = Mutex::new(R
 /// trace_recorder::stream_port!(trace_recorder::stream_port::rtt::Rtt);
 /// ```
 ///
-/// Needs the feature `stream-port-rtt`. Tracealyzer expects the channels at index 1 by
-/// default.
+/// Needs the feature `stream-port-rtt`. Tracealyzer expects the channels at
+/// index 1 by default.
 ///
 /// Every time tracing starts, the recorder writes the trace header and its
 /// entry table, retrying until the up channel takes them. With
@@ -61,7 +61,8 @@ unsafe impl StreamPort for Rtt {
     fn write(&self, data: &[u8]) -> bool {
         critical_section::with(|cs| {
             CHANNELS.borrow_ref_mut(cs).as_mut().is_some_and(|(up, _)| {
-                // Only this mode writes all or nothing, and a probe may change it.
+                // Only this mode writes all or nothing, and a probe may change
+                // it.
                 up.set_mode(ChannelMode::NoBlockSkip);
                 up.write(data) == data.len()
             })

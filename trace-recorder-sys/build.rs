@@ -4,7 +4,6 @@ use std::env;
 use std::path::{Path, PathBuf};
 use std::process;
 
-/// Names the user's configuration header.
 const CONFIG_VAR: &str = "TRACE_RECORDER_CONFIG";
 
 fn main() {
