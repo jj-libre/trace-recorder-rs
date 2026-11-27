@@ -27,13 +27,16 @@ fn test_print_compact_records_channel_format_and_arguments() {
     trace_recorder::print_compact!("adc", "%u %s %d", 1, busy, -2);
 
     let trace = stream::trace();
-    let [print] = trace.events(&[sys::PSF_EVENT_USER_EVENT_FIXED + 3])[..] else {
-        panic!("expected one compact print with three arguments");
-    };
+    let [print] = trace
+        .exactly(&[sys::PSF_EVENT_USER_EVENT_FIXED + 3])
+        .unwrap();
     assert_eq!(string_at(print, 0), "adc");
     assert_eq!(string_at(print, 1), "%u %s %d");
     let arguments: Vec<_> = (2..5).map(|i| print.word(i)).collect();
-    assert_eq!(arguments, [1, trace.entry("busy").address, trace.word(-2)]);
+    assert_eq!(
+        arguments,
+        [1, trace.entry("busy").unwrap().address, trace.word(-2)]
+    );
 }
 
 #[test]
@@ -43,14 +46,12 @@ fn test_print_compact_without_arguments_records_format() {
     trace_recorder::print_compact!("adc", "ready");
 
     let trace = stream::trace();
-    let [print] = trace.events(&[sys::PSF_EVENT_USER_EVENT_FIXED])[..] else {
-        panic!("expected one compact print without arguments");
-    };
+    let [print] = trace.exactly(&[sys::PSF_EVENT_USER_EVENT_FIXED]).unwrap();
     assert_eq!(string_at(print, 1), "ready");
 }
 
 #[test]
-fn test_print_compact_takes_constants() {
+fn test_print_compact_accepts_const_channel_and_format() {
     const CHANNEL: &str = "adc";
     const FORMAT: &str = "tick %u";
     let _recorder = common::init().enable(Start::Now);
@@ -58,9 +59,9 @@ fn test_print_compact_takes_constants() {
     trace_recorder::print_compact!(CHANNEL, FORMAT, 3);
 
     let trace = stream::trace();
-    let [print] = trace.events(&[sys::PSF_EVENT_USER_EVENT_FIXED + 1])[..] else {
-        panic!("expected one compact print with one argument");
-    };
+    let [print] = trace
+        .exactly(&[sys::PSF_EVENT_USER_EVENT_FIXED + 1])
+        .unwrap();
     assert_eq!(string_at(print, 0), CHANNEL);
     assert_eq!(string_at(print, 1), FORMAT);
     assert_eq!(print.word(2), 3);
@@ -74,7 +75,7 @@ fn test_elf_registered_before_enable_is_in_entry_table() {
     let _recorder = recorder.enable(Start::Now);
 
     let trace = stream::trace();
-    let elf = trace.entry("firmware");
+    let elf = trace.entry("firmware").unwrap();
     assert_ne!(elf.options & sys::TRC_ENTRY_OPTION_DEPENDENCY, 0);
     assert_eq!(elf.states[0], u64::from(sys::TRC_DEPENDENCY_TYPE_ELF));
 }
@@ -88,7 +89,7 @@ fn test_elf_name_at_length_limit_is_registered_whole() {
     let _recorder = recorder.enable(Start::Now);
 
     let trace = stream::trace();
-    assert_eq!(trace.entry(&name).symbol, name);
+    assert_eq!(trace.entry(&name).unwrap().symbol, name);
 }
 
 #[test]

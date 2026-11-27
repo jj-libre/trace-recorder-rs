@@ -189,28 +189,76 @@ mod tests {
     #[test]
     fn test_default_buffer_is_empty() {
         let buffer = StreamBuffer::<MIN_START_CAPACITY>::default();
-        assert_eq!(buffer.drain_into(&mut [0; 8]), 0);
+
+        let drained = buffer.drain_into(&mut [0; 8]);
+
+        assert_eq!(drained, 0);
     }
 
     #[test]
-    fn test_ring_wraps() {
+    fn test_ring_pops_oldest_bytes_first() {
         let mut ring = Ring::<4>::new();
         ring.push(&[1, 2, 3]);
-        let mut buf = [0; 4];
-        assert_eq!(ring.pop(&mut buf[..2]), 2);
-        assert_eq!(buf[..2], [1, 2]);
+        let mut buf = [0; 2];
+
+        let popped = ring.pop(&mut buf);
+
+        assert_eq!((popped, buf), (2, [1, 2]));
+    }
+
+    /// Holds `[3, 4, 5, 6]`, wrapped around the end of its bytes.
+    fn wrapped_ring() -> Ring<4> {
+        let mut ring = Ring::<4>::new();
+        ring.push(&[1, 2, 3]);
+        ring.pop(&mut [0; 2]);
         ring.push(&[4, 5, 6]);
-        assert_eq!(ring.free(), 0);
-        assert_eq!(ring.pop(&mut buf), 4);
-        assert_eq!(buf, [3, 4, 5, 6]);
-        assert_eq!(ring.pop(&mut buf), 0);
+        ring
     }
 
     #[test]
-    fn test_empty_ring() {
+    fn test_ring_pops_in_order_across_wrap() {
+        let mut ring = wrapped_ring();
+        let mut buf = [0; 4];
+
+        let popped = ring.pop(&mut buf);
+
+        assert_eq!((popped, buf), (4, [3, 4, 5, 6]));
+    }
+
+    #[test]
+    fn test_full_ring_has_no_space() {
+        let ring = wrapped_ring();
+
+        let free = ring.free();
+
+        assert_eq!(free, 0);
+    }
+
+    #[test]
+    fn test_ring_is_empty_after_popping_all_bytes() {
+        let mut ring = wrapped_ring();
+        ring.pop(&mut [0; 4]);
+
+        let popped = ring.pop(&mut [0; 4]);
+
+        assert_eq!(popped, 0);
+    }
+
+    #[test]
+    fn test_zero_capacity_ring_has_no_space() {
         let mut ring = Ring::<0>::new();
+
         ring.push(&[]);
+
         assert_eq!(ring.free(), 0);
-        assert_eq!(ring.pop(&mut [0; 4]), 0);
+    }
+
+    #[test]
+    fn test_zero_capacity_ring_pops_nothing() {
+        let mut ring = Ring::<0>::new();
+
+        let popped = ring.pop(&mut [0; 4]);
+
+        assert_eq!(popped, 0);
     }
 }

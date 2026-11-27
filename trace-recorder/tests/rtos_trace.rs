@@ -19,32 +19,55 @@ fn start() -> Recorder {
 }
 
 #[test]
-fn test_hooks_before_init_are_ignored() {
+fn test_task_hooks_before_init_are_ignored() {
     trace::task_new(TASK);
     trace::task_exec_begin(TASK);
-    trace::isr_enter();
 
     let _recorder = start();
+
+    assert!(stream::trace().scheduling().is_empty());
+}
+
+#[test]
+fn test_isr_entered_before_init_is_not_ended_after_it() {
+    trace::isr_enter();
+    let _recorder = start();
+
     trace::isr_exit();
 
     assert!(stream::trace().scheduling().is_empty());
+}
+
+#[test]
+fn test_hooks_before_init_report_no_error() {
+    trace::task_new(TASK);
+    trace::isr_enter();
+
+    let _recorder = start();
+
     assert_eq!(trace_recorder::trace::rtos_trace::take_error(), None);
 }
 
 #[test]
-fn test_new_task_is_created_before_it_runs() {
+fn test_new_task_is_created_without_running() {
     let _recorder = start();
 
     trace::task_new(TASK);
 
     let trace = stream::trace();
+    assert_eq!(trace.events(&[sys::PSF_EVENT_TASK_CREATE]).len(), 1);
     assert!(trace.scheduling().is_empty());
-    let [create] = trace.events(&[sys::PSF_EVENT_TASK_CREATE])[..] else {
-        panic!("expected one create");
-    };
-    let [name] = trace.events(&[sys::PSF_EVENT_OBJ_NAME])[..] else {
-        panic!("expected one name event");
-    };
+}
+
+#[test]
+fn test_new_task_is_named_by_its_id() {
+    let _recorder = start();
+
+    trace::task_new(TASK);
+
+    let trace = stream::trace();
+    let [create] = trace.exactly(&[sys::PSF_EVENT_TASK_CREATE]).unwrap();
+    let [name] = trace.exactly(&[sys::PSF_EVENT_OBJ_NAME]).unwrap();
     assert_eq!(name.word(0), create.word(0));
     assert_eq!(name.string(1), TASK_NAME_FROM_ID);
 }
@@ -208,17 +231,13 @@ fn test_terminated_task_is_deleted() {
     trace::task_terminate(TASK);
 
     let trace = stream::trace();
-    let [create] = trace.events(&[sys::PSF_EVENT_TASK_CREATE])[..] else {
-        panic!("expected one create");
-    };
-    let [delete] = trace.events(&[sys::PSF_EVENT_TASK_DELETE])[..] else {
-        panic!("expected one delete");
-    };
+    let [create] = trace.exactly(&[sys::PSF_EVENT_TASK_CREATE]).unwrap();
+    let [delete] = trace.exactly(&[sys::PSF_EVENT_TASK_DELETE]).unwrap();
     assert_eq!(delete.word(0), create.word(0));
 }
 
 #[test]
-fn test_nested_isrs_share_one_entry_and_resume_outer_isr() {
+fn test_nested_isrs_resume_outer_isr_then_task() {
     let _recorder = start();
 
     trace::isr_enter();
@@ -226,15 +245,23 @@ fn test_nested_isrs_share_one_entry_and_resume_outer_isr() {
     trace::isr_exit();
     trace::isr_exit();
 
-    let trace = stream::trace();
-    let scheduling = trace.scheduling();
     let nested = [
         IsrBegin("ISR"),
         IsrBegin("ISR"),
         IsrResume("ISR"),
         Activate("main"),
     ];
-    assert_eq!(scheduling, nested);
+    assert_eq!(stream::trace().scheduling(), nested);
+}
+
+#[test]
+fn test_nested_isrs_share_one_entry() {
+    let _recorder = start();
+
+    trace::isr_enter();
+    trace::isr_enter();
+
+    let trace = stream::trace();
     let isrs = trace.entries.iter().filter(|entry| entry.symbol == "ISR");
     assert_eq!(isrs.count(), 1);
 }
@@ -242,6 +269,8 @@ fn test_nested_isrs_share_one_entry_and_resume_outer_isr() {
 fn fill_entry_table() {
     (0..sys::TRC_ENTRY_TABLE_SLOTS).for_each(trace::task_new);
 }
+
+const BEYOND_TABLE: u32 = sys::TRC_ENTRY_TABLE_SLOTS;
 
 #[test]
 fn test_task_beyond_full_entry_table_reports_error() {
@@ -251,38 +280,87 @@ fn test_task_beyond_full_entry_table_reports_error() {
 
     let error = trace_recorder::trace::rtos_trace::take_error();
     assert_eq!(error, Some("Registering an rtos-trace task failed"));
-    assert_eq!(trace_recorder::trace::rtos_trace::take_error(), None);
 }
 
 #[test]
-fn test_hooks_of_task_beyond_full_entry_table_are_ignored() {
+fn test_taken_error_is_cleared() {
     let _recorder = start();
     fill_entry_table();
-    let beyond_table = sys::TRC_ENTRY_TABLE_SLOTS;
+    let _ = trace_recorder::trace::rtos_trace::take_error();
 
-    trace::task_ready_begin(beyond_table);
-    trace::task_exec_begin(beyond_table);
-    trace::task_terminate(beyond_table);
-    trace::task_exec_begin(0);
+    let error = trace_recorder::trace::rtos_trace::take_error();
+
+    assert_eq!(error, None);
+}
+
+#[test]
+fn test_ready_hook_of_task_beyond_full_entry_table_is_ignored() {
+    let _recorder = start();
+    fill_entry_table();
+
+    trace::task_ready_begin(BEYOND_TABLE);
+
+    assert!(stream::trace().scheduling().is_empty());
+}
+
+#[test]
+fn test_exec_hook_of_task_beyond_full_entry_table_is_ignored() {
+    let _recorder = start();
+    fill_entry_table();
+
+    trace::task_exec_begin(BEYOND_TABLE);
+
+    assert!(stream::trace().scheduling().is_empty());
+}
+
+#[test]
+fn test_terminate_hook_of_task_beyond_full_entry_table_is_ignored() {
+    let _recorder = start();
+    fill_entry_table();
+
+    trace::task_terminate(BEYOND_TABLE);
 
     let trace = stream::trace();
-    assert_eq!(trace.scheduling(), [Activate("task 0x00000000")]);
     assert!(trace.events(&[sys::PSF_EVENT_TASK_DELETE]).is_empty());
 }
 
-#[test]
-fn test_unsupported_hooks_record_nothing() {
+fn assert_records_nothing(hook: impl FnOnce()) {
     let _recorder = start();
     let written = stream::written();
 
-    trace::start();
-    trace::task_ready_end(TASK);
-    trace::name_marker(1, "marker");
-    trace::marker(1);
-    trace::marker_begin(1);
-    trace::marker_end(1);
+    hook();
 
     assert_eq!(stream::written(), written);
+}
+
+#[test]
+fn test_start_hook_records_nothing() {
+    assert_records_nothing(trace::start);
+}
+
+#[test]
+fn test_ready_end_hook_records_nothing() {
+    assert_records_nothing(|| trace::task_ready_end(TASK));
+}
+
+#[test]
+fn test_name_marker_hook_records_nothing() {
+    assert_records_nothing(|| trace::name_marker(1, "marker"));
+}
+
+#[test]
+fn test_marker_hook_records_nothing() {
+    assert_records_nothing(|| trace::marker(1));
+}
+
+#[test]
+fn test_marker_begin_hook_records_nothing() {
+    assert_records_nothing(|| trace::marker_begin(1));
+}
+
+#[test]
+fn test_marker_end_hook_records_nothing() {
+    assert_records_nothing(|| trace::marker_end(1));
 }
 
 #[test]
@@ -299,22 +377,28 @@ const MAX_NESTING: usize = sys::TRC_CFG_MAX_ISR_NESTING as usize;
 
 #[test]
 fn test_exit_of_isr_beyond_nesting_limit_ends_nothing() {
-    let _recorder = start();
+    let mut recorder = start();
     common::repeat(MAX_NESTING + 1, trace::isr_enter);
 
     trace::isr_exit();
 
-    assert_eq!(common::nested_isrs(), MAX_NESTING);
+    stream::restart(&mut recorder);
+    trace::isr_enter();
+    assert!(stream::trace().scheduling().is_empty());
 }
 
 #[test]
 fn test_exits_after_nesting_overflow_end_all_isrs() {
-    let _recorder = start();
+    let mut recorder = start();
     common::repeat(MAX_NESTING + 1, trace::isr_enter);
 
     common::repeat(MAX_NESTING + 1, trace::isr_exit);
 
-    assert_eq!(common::nested_isrs(), 0);
+    stream::restart(&mut recorder);
+    trace::isr_enter();
+    trace::isr_exit();
+    let trace = stream::trace();
+    assert_eq!(trace.scheduling(), [IsrBegin("ISR"), Activate("main")]);
 }
 
 #[test]

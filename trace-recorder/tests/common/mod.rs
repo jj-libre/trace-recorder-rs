@@ -6,7 +6,7 @@ use std::sync::OnceLock;
 use std::time::Instant;
 
 use trace_recorder::timestamp::TimestampSource;
-use trace_recorder::{Initialized, Recorder, sys};
+use trace_recorder::{Initialized, Recorder};
 
 pub struct HostClock;
 
@@ -60,15 +60,4 @@ pub fn repeat(times: usize, mut f: impl FnMut()) {
 pub fn wait_for_next_tick() {
     let now = HostClock.now();
     while HostClock.now() == now {}
-}
-
-unsafe extern "C" {
-    static mut pxTraceISRData: *mut sys::TraceISRData_t;
-}
-
-pub fn nested_isrs() -> usize {
-    // SAFETY: The recorder is initialized, so the pointer is valid, and
-    // nothing else runs.
-    let index = unsafe { (*pxTraceISRData).cores[0].stackIndex };
-    (index + 1) as usize
 }

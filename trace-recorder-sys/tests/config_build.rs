@@ -74,7 +74,9 @@ fn test_header_with_upstream_include_guard_sets_options() {
          #define TRC_CFG_STREAM_PORT_INTERNAL_BUFFER_SIZE 1024\n\
          #endif\n",
     );
+
     let output = build(path.to_str().unwrap());
+
     assert_succeeds(&output);
     let bindings = bindings(&output);
     for constant in [
@@ -89,7 +91,9 @@ fn test_header_with_upstream_include_guard_sets_options() {
 #[test]
 fn test_c_build_includes_header_before_bindgen() {
     let path = header("error.h", "#error \"config header reached\"\n");
+
     let output = build(path.to_str().unwrap());
+
     assert_fails_with(&output, "config header reached");
     assert!(
         !String::from_utf8_lossy(&output.stderr)
@@ -101,7 +105,10 @@ fn test_c_build_includes_header_before_bindgen() {
 #[test]
 fn test_builds_with_recorder_disabled() {
     let path = header("disabled.h", "#define TRC_CFG_USE_TRACEALYZER_RECORDER 0\n");
-    assert_succeeds(&build(path.to_str().unwrap()));
+
+    let output = build(path.to_str().unwrap());
+
+    assert_succeeds(&output);
 }
 
 #[test]
@@ -110,7 +117,10 @@ fn test_builds_without_isr_tracing() {
         "no_isr_tracing.h",
         "#define TRC_CFG_INCLUDE_ISR_TRACING 0\n",
     );
-    assert_succeeds(&build(path.to_str().unwrap()));
+
+    let output = build(path.to_str().unwrap());
+
+    assert_succeeds(&output);
 }
 
 #[test]
@@ -119,34 +129,42 @@ fn test_builds_without_user_events() {
         "no_user_events.h",
         "#define TRC_CFG_INCLUDE_USER_EVENTS 0\n",
     );
-    assert_succeeds(&build(path.to_str().unwrap()));
+
+    let output = build(path.to_str().unwrap());
+
+    assert_succeeds(&output);
 }
 
 #[test]
 fn test_builds_without_heaps() {
     let path = header("no_heaps.h", "#define TRC_USE_HEAPS 0\n");
-    assert_succeeds(&build(path.to_str().unwrap()));
+
+    let output = build(path.to_str().unwrap());
+
+    assert_succeeds(&output);
 }
 
 #[test]
 fn test_rejects_relative_path() {
-    assert_fails_with(&build("trc_config.h"), "must be an absolute path");
+    let output = build("trc_config.h");
+
+    assert_fails_with(&output, "must be an absolute path");
 }
 
 #[test]
 fn test_rejects_multiple_cores() {
     let path = header("cores.h", "#define TRC_CFG_CORE_COUNT 2\n");
-    assert_fails_with(
-        &build(path.to_str().unwrap()),
-        "Only single core is supported",
-    );
+
+    let output = build(path.to_str().unwrap());
+
+    assert_fails_with(&output, "Only single core is supported");
 }
 
 #[test]
 fn test_rejects_core_getter() {
     let path = header("getter.h", "#define TRC_CFG_GET_CURRENT_CORE() 1\n");
-    assert_fails_with(
-        &build(path.to_str().unwrap()),
-        "Only single core is supported",
-    );
+
+    let output = build(path.to_str().unwrap());
+
+    assert_fails_with(&output, "Only single core is supported");
 }

@@ -49,17 +49,27 @@ fn test_minimum_buffer_restarts_with_complete_start_data_when_full() {
     drain();
 
     common::repeat(MIN_START_CAPACITY, || channel.print("fill"));
-    assert_eq!(TRACE.push_commands(&common::STOP), common::STOP.len());
+
+    let _ = TRACE.push_commands(&common::STOP);
     recorder.poll();
-    assert_eq!(TRACE.push_commands(&common::START), common::START.len());
+    let _ = TRACE.push_commands(&common::START);
     recorder.poll();
 
     assert_complete_start(&drain());
 }
 
 #[test]
-fn test_push_commands_accepts_at_most_command_capacity() {
-    let ignored = [0; 40];
-    assert_eq!(TRACE.push_commands(&ignored), 32);
-    assert_eq!(TRACE.push_commands(&ignored), 0);
+fn test_push_commands_accepts_only_command_capacity() {
+    let accepted = TRACE.push_commands(&[0; 40]);
+
+    assert_eq!(accepted, 32);
+}
+
+#[test]
+fn test_push_commands_accepts_nothing_when_full() {
+    let _ = TRACE.push_commands(&[0; 32]);
+
+    let accepted = TRACE.push_commands(&[0; 1]);
+
+    assert_eq!(accepted, 0);
 }

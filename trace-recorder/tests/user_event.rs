@@ -17,10 +17,8 @@ fn test_print_references_channel_registered_before_enable() {
     channel.print("hello");
 
     let trace = stream::trace();
-    let [print] = trace.events(&[PRINT])[..] else {
-        panic!("expected one print");
-    };
-    assert_eq!(print.word(0), trace.entry("early").address);
+    let [print] = trace.exactly(&[PRINT]).unwrap();
+    assert_eq!(print.word(0), trace.entry("early").unwrap().address);
     assert_eq!(print.string(1), "hello");
 }
 
@@ -32,9 +30,7 @@ fn test_print_references_channel_registered_after_enable() {
     channel.print("world");
 
     let trace = stream::trace();
-    let [name, print] = trace.events(&[sys::PSF_EVENT_OBJ_NAME, PRINT])[..] else {
-        panic!("expected the channel's name, then one print");
-    };
+    let [name, print] = trace.exactly(&[sys::PSF_EVENT_OBJ_NAME, PRINT]).unwrap();
     assert_eq!(name.string(1), "late");
     assert_eq!(print.word(0), name.word(0));
     assert_eq!(print.string(1), "world");
@@ -59,10 +55,8 @@ fn test_printf_records_arguments_and_format() {
     trace_recorder::printf!(channel, "%d and %u", -1, 2);
 
     let trace = stream::trace();
-    let [print] = trace.events(&[sys::PSF_EVENT_USER_EVENT + 3])[..] else {
-        panic!("expected one print with two arguments");
-    };
-    assert_eq!(print.word(0), trace.entry("adc").address);
+    let [print] = trace.exactly(&[sys::PSF_EVENT_USER_EVENT + 3]).unwrap();
+    assert_eq!(print.word(0), trace.entry("adc").unwrap().address);
     assert_eq!(print.word(1), trace.word(-1));
     assert_eq!(print.word(2), 2);
     assert_eq!(print.string(3), "%d and %u");
@@ -76,9 +70,7 @@ fn test_printf_records_five_arguments() {
     trace_recorder::printf!(channel, "%u %u %u %u %u", 1, 2, 3, 4, 5);
 
     let trace = stream::trace();
-    let [print] = trace.events(&[sys::PSF_EVENT_USER_EVENT + 6])[..] else {
-        panic!("expected one print with five arguments");
-    };
+    let [print] = trace.exactly(&[sys::PSF_EVENT_USER_EVENT + 6]).unwrap();
     let args: Vec<_> = (1..=5).map(|i| print.word(i)).collect();
     assert_eq!(args, [1, 2, 3, 4, 5]);
 }
@@ -91,9 +83,7 @@ fn test_printf_escaped_percent_takes_no_argument() {
     trace_recorder::printf!(channel, "100%%");
 
     let trace = stream::trace();
-    let [print] = trace.events(&[PRINT])[..] else {
-        panic!("expected one print without arguments");
-    };
+    let [print] = trace.exactly(&[PRINT]).unwrap();
     assert_eq!(print.string(1), "100%%");
 }
 
@@ -107,10 +97,8 @@ fn test_printf_references_string_registered_before_enable() {
     trace_recorder::printf!(channel, "%s", busy);
 
     let trace = stream::trace();
-    let [print] = trace.events(&[sys::PSF_EVENT_USER_EVENT + 2])[..] else {
-        panic!("expected one print with one argument");
-    };
-    assert_eq!(print.word(1), trace.entry("busy").address);
+    let [print] = trace.exactly(&[sys::PSF_EVENT_USER_EVENT + 2]).unwrap();
+    assert_eq!(print.word(1), trace.entry("busy").unwrap().address);
 }
 
 #[test]
@@ -123,10 +111,9 @@ fn test_printf_references_string_registered_after_enable() {
     trace_recorder::printf!(channel, "%s", busy);
 
     let trace = stream::trace();
-    let [name, print] = trace.events(&[sys::PSF_EVENT_OBJ_NAME, sys::PSF_EVENT_USER_EVENT + 2])[..]
-    else {
-        panic!("expected the string's name, then one print");
-    };
+    let [name, print] = trace
+        .exactly(&[sys::PSF_EVENT_OBJ_NAME, sys::PSF_EVENT_USER_EVENT + 2])
+        .unwrap();
     assert_eq!(name.string(1), "busy");
     assert_eq!(print.word(1), name.word(0));
 }
@@ -142,17 +129,15 @@ fn test_printf_records_mixed_arguments_in_order() {
     trace_recorder::printf!(channel, "%u %s %d %s", 1, idle, -2, busy);
 
     let trace = stream::trace();
-    let [print] = trace.events(&[sys::PSF_EVENT_USER_EVENT + 5])[..] else {
-        panic!("expected one print with four arguments");
-    };
+    let [print] = trace.exactly(&[sys::PSF_EVENT_USER_EVENT + 5]).unwrap();
     let args: Vec<_> = (1..=4).map(|i| print.word(i)).collect();
     assert_eq!(
         args,
         [
             1,
-            trace.entry("idle").address,
+            trace.entry("idle").unwrap().address,
             trace.word(-2),
-            trace.entry("busy").address,
+            trace.entry("busy").unwrap().address,
         ]
     );
 }
@@ -168,7 +153,7 @@ fn test_string_beyond_full_entry_table_fails() {
 }
 
 #[test]
-fn test_printf_takes_constant_format() {
+fn test_printf_accepts_const_format() {
     const FORMAT: &str = "%u%%";
     let recorder = common::init().enable(Start::Now);
     let channel = recorder.user_event_channel("adc").unwrap();
@@ -176,9 +161,7 @@ fn test_printf_takes_constant_format() {
     trace_recorder::printf!(channel, FORMAT, 7);
 
     let trace = stream::trace();
-    let [print] = trace.events(&[sys::PSF_EVENT_USER_EVENT + 2])[..] else {
-        panic!("expected one print with one argument");
-    };
+    let [print] = trace.exactly(&[sys::PSF_EVENT_USER_EVENT + 2]).unwrap();
     assert_eq!(print.word(1), 7);
     assert_eq!(print.string(2), FORMAT);
 }
@@ -195,19 +178,19 @@ fn test_print_fixed_records_format_and_arguments() {
     channel.print_fixed(format, (1, idle, -2, busy));
 
     let trace = stream::trace();
-    let [print] = trace.events(&[sys::PSF_EVENT_USER_EVENT_FIXED + 4])[..] else {
-        panic!("expected one fixed print with four arguments");
-    };
+    let [print] = trace
+        .exactly(&[sys::PSF_EVENT_USER_EVENT_FIXED + 4])
+        .unwrap();
     let words: Vec<_> = (0..6).map(|i| print.word(i)).collect();
     assert_eq!(
         words,
         [
-            trace.entry("adc").address,
-            trace.entry("%u %s %d %s").address,
+            trace.entry("adc").unwrap().address,
+            trace.entry("%u %s %d %s").unwrap().address,
             1,
-            trace.entry("idle").address,
+            trace.entry("idle").unwrap().address,
             trace.word(-2),
-            trace.entry("busy").address,
+            trace.entry("busy").unwrap().address,
         ]
     );
 }
@@ -222,47 +205,77 @@ fn test_print_fixed_without_arguments_records_format() {
     channel.print_fixed(format, ());
 
     let trace = stream::trace();
-    let [print] = trace.events(&[sys::PSF_EVENT_USER_EVENT_FIXED])[..] else {
-        panic!("expected one fixed print without arguments");
-    };
-    assert_eq!(print.word(1), trace.entry("ready").address);
+    let [print] = trace.exactly(&[sys::PSF_EVENT_USER_EVENT_FIXED]).unwrap();
+    assert_eq!(print.word(1), trace.entry("ready").unwrap().address);
 }
 
-#[test]
-fn test_print_fixed_records_each_number_of_arguments() {
-    let recorder = common::init();
-    let channel = recorder.user_event_channel("adc").unwrap();
-    let formats = (
-        trace_recorder::fixed_format!(recorder, "none").unwrap(),
-        trace_recorder::fixed_format!(recorder, "%u").unwrap(),
-        trace_recorder::fixed_format!(recorder, "%u %u").unwrap(),
-        trace_recorder::fixed_format!(recorder, "%u %u %u").unwrap(),
-        trace_recorder::fixed_format!(recorder, "%u %u %u %u").unwrap(),
-    );
-    let _recorder = recorder.enable(Start::Now);
-
-    channel.print_fixed(formats.0, ());
-    channel.print_fixed(formats.1, (1,));
-    channel.print_fixed(formats.2, (1, 2));
-    channel.print_fixed(formats.3, (1, 2, 3));
-    channel.print_fixed(formats.4, (1, 2, 3, 4));
-
+fn recorded_fixed_arguments() -> Vec<u64> {
     let trace = stream::trace();
     let codes: Vec<_> = (0..=4)
         .map(|n| sys::PSF_EVENT_USER_EVENT_FIXED + n)
         .collect();
-    let prints = trace.events(&codes);
-    let arguments: Vec<Vec<_>> = prints
-        .iter()
-        .map(|print| {
-            let count = u32::from(print.code) - sys::PSF_EVENT_USER_EVENT_FIXED;
-            (2..2 + count as usize).map(|i| print.word(i)).collect()
-        })
-        .collect();
-    assert_eq!(
-        arguments,
-        [vec![], vec![1], vec![1, 2], vec![1, 2, 3], vec![1, 2, 3, 4]]
-    );
+    let [print] = trace.exactly(&codes).unwrap();
+    print.words()[2..].to_vec()
+}
+
+#[test]
+fn test_print_fixed_records_no_arguments() {
+    let recorder = common::init();
+    let channel = recorder.user_event_channel("adc").unwrap();
+    let format = trace_recorder::fixed_format!(recorder, "none").unwrap();
+    let _recorder = recorder.enable(Start::Now);
+
+    channel.print_fixed(format, ());
+
+    assert_eq!(recorded_fixed_arguments(), []);
+}
+
+#[test]
+fn test_print_fixed_records_one_argument() {
+    let recorder = common::init();
+    let channel = recorder.user_event_channel("adc").unwrap();
+    let format = trace_recorder::fixed_format!(recorder, "%u").unwrap();
+    let _recorder = recorder.enable(Start::Now);
+
+    channel.print_fixed(format, (1,));
+
+    assert_eq!(recorded_fixed_arguments(), [1]);
+}
+
+#[test]
+fn test_print_fixed_records_two_arguments() {
+    let recorder = common::init();
+    let channel = recorder.user_event_channel("adc").unwrap();
+    let format = trace_recorder::fixed_format!(recorder, "%u %u").unwrap();
+    let _recorder = recorder.enable(Start::Now);
+
+    channel.print_fixed(format, (1, 2));
+
+    assert_eq!(recorded_fixed_arguments(), [1, 2]);
+}
+
+#[test]
+fn test_print_fixed_records_three_arguments() {
+    let recorder = common::init();
+    let channel = recorder.user_event_channel("adc").unwrap();
+    let format = trace_recorder::fixed_format!(recorder, "%u %u %u").unwrap();
+    let _recorder = recorder.enable(Start::Now);
+
+    channel.print_fixed(format, (1, 2, 3));
+
+    assert_eq!(recorded_fixed_arguments(), [1, 2, 3]);
+}
+
+#[test]
+fn test_print_fixed_records_four_arguments() {
+    let recorder = common::init();
+    let channel = recorder.user_event_channel("adc").unwrap();
+    let format = trace_recorder::fixed_format!(recorder, "%u %u %u %u").unwrap();
+    let _recorder = recorder.enable(Start::Now);
+
+    channel.print_fixed(format, (1, 2, 3, 4));
+
+    assert_eq!(recorded_fixed_arguments(), [1, 2, 3, 4]);
 }
 
 #[test]
@@ -277,11 +290,9 @@ fn test_print_fixed_references_format_registered_after_enable() {
     channel.print_fixed(format, (3,));
 
     let trace = stream::trace();
-    let [name, print] =
-        trace.events(&[sys::PSF_EVENT_OBJ_NAME, sys::PSF_EVENT_USER_EVENT_FIXED + 1])[..]
-    else {
-        panic!("expected the format's text, then one fixed print");
-    };
+    let [name, print] = trace
+        .exactly(&[sys::PSF_EVENT_OBJ_NAME, sys::PSF_EVENT_USER_EVENT_FIXED + 1])
+        .unwrap();
     assert_eq!(name.string(1), "tick %u");
     assert_eq!(print.word(1), name.word(0));
 }
@@ -289,14 +300,13 @@ fn test_print_fixed_references_format_registered_after_enable() {
 #[test]
 fn test_fixed_format_at_length_limit_is_registered_whole() {
     const FORMAT: &str = "%u bytes, as many as fit in.";
-    assert_eq!(FORMAT.len(), sys::TRC_CFG_ENTRY_SYMBOL_MAX_LENGTH as usize);
+    const _: () = assert!(FORMAT.len() == sys::TRC_CFG_ENTRY_SYMBOL_MAX_LENGTH as usize);
     let recorder = common::init();
     trace_recorder::fixed_format!(recorder, FORMAT).unwrap();
+
     let _recorder = recorder.enable(Start::Now);
 
-    let trace = stream::trace();
-
-    assert_eq!(trace.entry(FORMAT).symbol, FORMAT);
+    assert_eq!(stream::trace().entry(FORMAT).unwrap().symbol, FORMAT);
 }
 
 #[test]

@@ -20,7 +20,7 @@ fn test_isr_registered_before_enable_is_in_entry_table() {
 
     let _recorder = recorder.enable(Start::Now);
 
-    let priority = stream::trace().entry("timer").states[0];
+    let priority = stream::trace().entry("timer").unwrap().states[0];
     assert_eq!(priority, 2);
 }
 
@@ -31,9 +31,7 @@ fn test_isr_registered_after_enable_is_defined() {
     recorder.register_isr(&UART).unwrap();
 
     let trace = stream::trace();
-    let [definition] = trace.events(&[sys::PSF_EVENT_DEFINE_ISR])[..] else {
-        panic!("expected one ISR definition");
-    };
+    let [definition] = trace.exactly(&[sys::PSF_EVENT_DEFINE_ISR]).unwrap();
     assert_eq!(definition.word(1), 5);
     assert_eq!(definition.string(2), "uart");
 }
@@ -122,15 +120,21 @@ fn test_isr_beyond_nesting_limit_is_not_begun() {
 
     let _guards = enter_nested(&TIMER, MAX_NESTING + 1);
 
-    assert_eq!(common::nested_isrs(), MAX_NESTING);
+    assert_eq!(
+        stream::trace().scheduling(),
+        [IsrBegin("timer"); MAX_NESTING]
+    );
 }
 
 #[test]
 fn test_ending_isrs_beyond_nesting_limit_leaves_none_open() {
-    let _recorder = start_with(&TIMER);
+    let mut recorder = start_with(&TIMER);
     let guards = enter_nested(&TIMER, MAX_NESTING + 1);
 
     drop(guards);
 
-    assert_eq!(common::nested_isrs(), 0);
+    stream::restart(&mut recorder);
+    drop(TIMER.enter());
+    let trace = stream::trace();
+    assert_eq!(trace.scheduling(), [IsrBegin("timer"), Activate("main")]);
 }

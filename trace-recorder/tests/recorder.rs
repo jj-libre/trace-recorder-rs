@@ -5,6 +5,7 @@ mod common;
 mod psf;
 mod stream;
 
+use trace_recorder::user_event::UserEventChannel;
 use trace_recorder::{InitError, Start, sys};
 
 fn started() -> bool {
@@ -12,76 +13,90 @@ fn started() -> bool {
     trace.events(&[sys::PSF_EVENT_TRACE_START]).len() == 1
 }
 
+fn print_is_written(channel: UserEventChannel) -> bool {
+    let written = stream::written();
+    channel.print("probe");
+    stream::written() > written
+}
+
 #[test]
 fn test_init_fails_when_already_initialized() {
     let _recorder = common::init();
-    assert_eq!(
-        trace_recorder::init().unwrap_err(),
-        InitError::AlreadyInitialized
-    );
+
+    let result = trace_recorder::init();
+
+    assert_eq!(result.unwrap_err(), InitError::AlreadyInitialized);
 }
 
 #[test]
 fn test_stop_prevents_subsequent_events_from_being_written() {
-    let recorder = common::init();
-    let mut recorder = recorder.enable(Start::Now);
+    let mut recorder = common::init().enable(Start::Now);
     let channel = recorder.user_event_channel("main").unwrap();
 
     recorder.stop();
-    let written = stream::written();
-    channel.print("dropped");
     recorder.poll();
 
-    assert_eq!(stream::written(), written);
+    assert!(!print_is_written(channel));
 }
 
 #[test]
-fn test_start_from_host_waits_for_complete_start_command() {
-    let recorder = common::init();
-    let mut recorder = recorder.enable(Start::FromHost);
+fn test_partial_start_command_does_not_start() {
+    let mut recorder = common::init().enable(Start::FromHost);
 
     stream::send_from_host(&common::START[..1]);
     recorder.poll();
-    assert_eq!(stream::written(), 0, "started on a partial command");
+
+    assert_eq!(stream::written(), 0);
+}
+
+#[test]
+fn test_start_command_split_across_reads_starts_when_complete() {
+    let mut recorder = common::init().enable(Start::FromHost);
+    stream::send_from_host(&common::START[..1]);
+    recorder.poll();
 
     stream::send_from_host(&common::START[1..]);
     recorder.poll();
-    assert!(started(), "didn't start on the complete command");
+
+    assert!(started());
 }
 
 #[test]
 fn test_enable_awaiting_host_returns_once_started() {
     let recorder = common::init();
     stream::send_from_host(&common::START);
+
     let _recorder = recorder.enable(Start::AwaitHost);
-    assert!(started(), "returned without starting");
+
+    assert!(started());
 }
 
 #[test]
-fn test_stop_command_takes_effect_only_when_complete() {
-    let recorder = common::init();
-    let mut recorder = recorder.enable(Start::Now);
+fn test_partial_stop_command_does_not_stop() {
+    let mut recorder = common::init().enable(Start::Now);
     let channel = recorder.user_event_channel("main").unwrap();
 
     stream::send_from_host(&common::STOP[..5]);
     recorder.poll();
-    let written = stream::written();
-    channel.print("traced");
-    assert!(stream::written() > written, "stopped on a partial command");
 
-    stream::send_from_host(&common::STOP[5..]);
-    recorder.poll();
-    let written = stream::written();
-    channel.print("dropped");
-    assert_eq!(
-        stream::written(),
-        written,
-        "didn't stop on the complete command"
-    );
+    assert!(print_is_written(channel));
 }
 
 #[test]
-fn test_trace_header_describes_platform_and_timestamps() {
+fn test_stop_command_split_across_reads_stops_when_complete() {
+    let mut recorder = common::init().enable(Start::Now);
+    let channel = recorder.user_event_channel("main").unwrap();
+    stream::send_from_host(&common::STOP[..5]);
+    recorder.poll();
+
+    stream::send_from_host(&common::STOP[5..]);
+    recorder.poll();
+
+    assert!(!print_is_written(channel));
+}
+
+#[test]
+fn test_trace_header_names_platform() {
     let _recorder = common::init().enable(Start::Now);
 
     let trace = stream::trace();
@@ -91,7 +106,20 @@ fn test_trace_header_describes_platform_and_timestamps() {
         trace.header.platform_cfg.as_bytes(),
         platform_cfg.to_bytes()
     );
-    assert_eq!(trace.header.word_size, size_of::<usize>());
+}
+
+#[test]
+fn test_trace_header_gives_word_size() {
+    let _recorder = common::init().enable(Start::Now);
+
+    assert_eq!(stream::trace().header.word_size, size_of::<usize>());
+}
+
+#[test]
+fn test_trace_header_describes_timestamps() {
+    let _recorder = common::init().enable(Start::Now);
+
+    let trace = stream::trace();
     assert_eq!(trace.timestamp.kind, sys::TRC_FREE_RUNNING_32BIT_INCR);
     assert_eq!(trace.timestamp.frequency, 1_000_000);
 }
@@ -101,14 +129,41 @@ fn test_trace_starts_in_main_task() {
     let _recorder = common::init().enable(Start::Now);
 
     let trace = stream::trace();
-    let [start] = trace.events(&[sys::PSF_EVENT_TRACE_START])[..] else {
-        panic!("expected one trace start");
-    };
-    assert_eq!(start.word(0), trace.entry("main").address);
+    let [start] = trace.exactly(&[sys::PSF_EVENT_TRACE_START]).unwrap();
+    assert_eq!(start.word(0), trace.entry("main").unwrap().address);
 }
 
 #[test]
-fn test_events_are_numbered_consecutively_in_time_order() {
+fn test_event_counts_are_consecutive() {
+    let recorder = common::init().enable(Start::Now);
+    let channel = recorder.user_event_channel("main").unwrap();
+
+    channel.print("first");
+    channel.print("second");
+
+    let trace = stream::trace();
+    let counts: Vec<u16> = trace.events.iter().map(|event| event.count).collect();
+    let consecutive: Vec<u16> = (0..counts.len())
+        .map(|offset| counts[0].wrapping_add(offset as u16))
+        .collect();
+    assert_eq!(counts, consecutive);
+}
+
+#[test]
+fn test_event_timestamps_do_not_decrease() {
+    let recorder = common::init().enable(Start::Now);
+    let channel = recorder.user_event_channel("main").unwrap();
+
+    channel.print("first");
+    channel.print("second");
+
+    let trace = stream::trace();
+    let timestamps: Vec<u32> = trace.events.iter().map(|event| event.timestamp).collect();
+    assert!(timestamps.is_sorted());
+}
+
+#[test]
+fn test_later_print_gets_later_timestamp() {
     let recorder = common::init().enable(Start::Now);
     let channel = recorder.user_event_channel("main").unwrap();
 
@@ -117,16 +172,6 @@ fn test_events_are_numbered_consecutively_in_time_order() {
     channel.print("second");
 
     let trace = stream::trace();
-    let counts: Vec<u16> = trace.events.iter().map(|event| event.count).collect();
-    let first = counts[0];
-    let consecutive: Vec<u16> = (0..counts.len())
-        .map(|offset| first.wrapping_add(offset as u16))
-        .collect();
-    assert_eq!(counts, consecutive, "lost an event");
-    let timestamps: Vec<u32> = trace.events.iter().map(|event| event.timestamp).collect();
-    assert!(timestamps.is_sorted(), "time went backwards");
-    let [first, second] = trace.events(&[psf::PRINT])[..] else {
-        panic!("expected two prints");
-    };
-    assert!(second.timestamp > first.timestamp, "time stood still");
+    let [first, second] = trace.exactly(&[psf::PRINT]).unwrap();
+    assert!(second.timestamp > first.timestamp);
 }

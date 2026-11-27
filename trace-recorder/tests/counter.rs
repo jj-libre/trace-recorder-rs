@@ -27,20 +27,40 @@ fn record_name(counter: Counter, _value: i32) {
 }
 
 #[test]
-fn test_limit_callback_gets_counter_and_value_beyond_limits() {
+fn test_limit_callback_is_not_called_within_limits() {
     let recorder = common::init();
     let level = recorder.counter("level", 0, -10..=10).unwrap();
     recorder.set_counter_limit_callback(record_call);
 
     level.set(10);
-    level.set(11);
-    level.set(-11);
 
-    assert_eq!(*CALLS.lock().unwrap(), [(level, 11), (level, -11)]);
+    assert!(CALLS.lock().unwrap().is_empty());
 }
 
 #[test]
-fn test_limit_callback_tells_counters_apart() {
+fn test_limit_callback_gets_counter_and_value_above_upper_limit() {
+    let recorder = common::init();
+    let level = recorder.counter("level", 0, -10..=10).unwrap();
+    recorder.set_counter_limit_callback(record_call);
+
+    level.set(11);
+
+    assert_eq!(*CALLS.lock().unwrap(), [(level, 11)]);
+}
+
+#[test]
+fn test_limit_callback_gets_counter_and_value_below_lower_limit() {
+    let recorder = common::init();
+    let level = recorder.counter("level", 0, -10..=10).unwrap();
+    recorder.set_counter_limit_callback(record_call);
+
+    level.set(-11);
+
+    assert_eq!(*CALLS.lock().unwrap(), [(level, -11)]);
+}
+
+#[test]
+fn test_limit_callback_receives_counter_that_exceeded_limit() {
     let recorder = common::init();
     let first = recorder.counter("first", 0, 0..=1).unwrap();
     let second = recorder.counter("second", 0, 0..=1).unwrap();
@@ -112,36 +132,57 @@ fn test_limit_callback_can_use_the_counter() {
 }
 
 #[test]
-fn test_counter_entry_holds_initial_value_and_limits() {
+fn test_counter_entry_holds_initial_value_and_normalized_limits() {
     let recorder = common::init();
     let limits = (Bound::Excluded(-11), Bound::Excluded(11));
     recorder.counter("bounded", -5, limits).unwrap();
-    recorder.counter("unbounded", 0, ..).unwrap();
+
     let _recorder = recorder.enable(Start::Now);
 
     let trace = stream::trace();
-    let bounded = trace.entry("bounded");
-    assert_eq!(
-        bounded.states,
-        [trace.word(-5), trace.word(-10), trace.word(10)]
-    );
-    assert_ne!(bounded.options & sys::TRC_ENTRY_OPTION_COUNTER, 0);
-    let unbounded = trace.entry("unbounded");
-    let full_range = [trace.word(0), trace.word(i32::MIN), trace.word(i32::MAX)];
-    assert_eq!(unbounded.states, full_range);
+    let states = [trace.word(-5), trace.word(-10), trace.word(10)];
+    assert_eq!(trace.entry("bounded").unwrap().states, states);
+}
+
+#[test]
+fn test_counter_entry_is_marked_as_counter() {
+    let recorder = common::init();
+    recorder.counter("level", 0, ..).unwrap();
+
+    let _recorder = recorder.enable(Start::Now);
+
+    let options = stream::trace().entry("level").unwrap().options;
+    assert_ne!(options & sys::TRC_ENTRY_OPTION_COUNTER, 0);
+}
+
+#[test]
+fn test_unbounded_counter_entry_holds_full_i32_range() {
+    let recorder = common::init();
+    recorder.counter("unbounded", 0, ..).unwrap();
+
+    let _recorder = recorder.enable(Start::Now);
+
+    let trace = stream::trace();
+    let states = [trace.word(0), trace.word(i32::MIN), trace.word(i32::MAX)];
+    assert_eq!(trace.entry("unbounded").unwrap().states, states);
 }
 
 #[test]
 fn test_counter_rejects_initial_value_outside_limits() {
     let recorder = common::init();
-    assert_eq!(
-        recorder.counter("invalid", 11, -10..=10).unwrap_err(),
-        CounterError::InvalidLimits
-    );
-    assert_eq!(
-        recorder.counter("empty", 0, ..i32::MIN).unwrap_err(),
-        CounterError::InvalidLimits
-    );
+
+    let result = recorder.counter("invalid", 11, -10..=10);
+
+    assert_eq!(result.unwrap_err(), CounterError::InvalidLimits);
+}
+
+#[test]
+fn test_counter_rejects_empty_limits() {
+    let recorder = common::init();
+
+    let result = recorder.counter("empty", 0, ..i32::MIN);
+
+    assert_eq!(result.unwrap_err(), CounterError::InvalidLimits);
 }
 
 #[test]
@@ -165,14 +206,21 @@ fn test_sub_wraps_around_on_overflow() {
 }
 
 #[test]
-fn test_limits_are_the_given_range() {
+fn test_limits_normalize_exclusive_end() {
     let recorder = common::init();
 
-    let bounded = recorder.counter("bounded", 0, -11..11).unwrap();
-    let unbounded = recorder.counter("unbounded", 0, ..).unwrap();
+    let level = recorder.counter("level", 0, -11..11).unwrap();
 
-    assert_eq!(bounded.limits(), -11..=10);
-    assert_eq!(unbounded.limits(), i32::MIN..=i32::MAX);
+    assert_eq!(level.limits(), -11..=10);
+}
+
+#[test]
+fn test_unbounded_limits_cover_full_i32_range() {
+    let recorder = common::init();
+
+    let level = recorder.counter("level", 0, ..).unwrap();
+
+    assert_eq!(level.limits(), i32::MIN..=i32::MAX);
 }
 
 #[test]
@@ -244,10 +292,8 @@ fn test_set_records_change_with_value() {
     level.set(-7);
 
     let trace = stream::trace();
-    let [change] = trace.events(&[sys::PSF_EVENT_COUNTER_CHANGE])[..] else {
-        panic!("expected one change");
-    };
-    assert_eq!(change.word(0), trace.entry("level").address);
+    let [change] = trace.exactly(&[sys::PSF_EVENT_COUNTER_CHANGE]).unwrap();
+    assert_eq!(change.word(0), trace.entry("level").unwrap().address);
     assert_eq!(change.word(1), trace.word(-7));
     assert!(
         trace
@@ -256,16 +302,7 @@ fn test_set_records_change_with_value() {
     );
 }
 
-#[test]
-fn test_values_beyond_limits_are_recorded_as_exceeded() {
-    let recorder = common::init();
-    let level = recorder.counter("level", 0, -10..=10).unwrap();
-    let _recorder = recorder.enable(Start::Now);
-
-    level.set(11);
-    level.set(-11);
-
-    let trace = stream::trace();
+fn assert_recorded_as_exceeded(trace: &psf::Trace) {
     let codes = [
         sys::PSF_EVENT_COUNTER_CHANGE,
         sys::PSF_EVENT_COUNTER_LIMIT_EXCEEDED,
@@ -275,14 +312,34 @@ fn test_values_beyond_limits_are_recorded_as_exceeded() {
         .iter()
         .map(|event| (u32::from(event.code), event.word(0)))
         .collect();
-    let level = trace.entry("level").address;
+    let level = trace.entry("level").unwrap().address;
     let exceeded = [
-        (sys::PSF_EVENT_COUNTER_CHANGE, level),
-        (sys::PSF_EVENT_COUNTER_LIMIT_EXCEEDED, level),
         (sys::PSF_EVENT_COUNTER_CHANGE, level),
         (sys::PSF_EVENT_COUNTER_LIMIT_EXCEEDED, level),
     ];
     assert_eq!(events, exceeded);
+}
+
+#[test]
+fn test_value_above_upper_limit_is_recorded_as_exceeded() {
+    let recorder = common::init();
+    let level = recorder.counter("level", 0, -10..=10).unwrap();
+    let _recorder = recorder.enable(Start::Now);
+
+    level.set(11);
+
+    assert_recorded_as_exceeded(&stream::trace());
+}
+
+#[test]
+fn test_value_below_lower_limit_is_recorded_as_exceeded() {
+    let recorder = common::init();
+    let level = recorder.counter("level", 0, -10..=10).unwrap();
+    let _recorder = recorder.enable(Start::Now);
+
+    level.set(-11);
+
+    assert_recorded_as_exceeded(&stream::trace());
 }
 
 const LONG_NAME: &str = "counter with a forty character long name";
@@ -295,11 +352,7 @@ fn test_long_name_is_truncated_in_entry_table() {
     let _recorder = recorder.enable(Start::Now);
 
     let symbol_length = sys::TRC_CFG_ENTRY_SYMBOL_MAX_LENGTH as usize;
-    assert!(
-        stream::trace()
-            .find_entry(&LONG_NAME[..symbol_length])
-            .is_some()
-    );
+    assert!(stream::trace().entry(&LONG_NAME[..symbol_length]).is_some());
 }
 
 #[test]
@@ -312,9 +365,7 @@ fn test_long_name_is_warned_about_when_polled() {
 
     let trace = stream::trace();
     let codes = [sys::PSF_EVENT_OBJ_NAME, psf::PRINT];
-    let [channel, warning] = trace.events(&codes)[..] else {
-        panic!("expected a warning channel and a warning on it");
-    };
+    let [channel, warning] = trace.exactly(&codes).unwrap();
     assert_eq!(channel.string(1), "#WFR");
     assert_eq!(warning.word(0), channel.word(0));
     assert_eq!(
