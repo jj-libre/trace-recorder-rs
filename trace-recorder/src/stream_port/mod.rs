@@ -146,11 +146,11 @@ mod tests {
     // SAFETY: Its methods are never called.
     unsafe impl StreamPort for Unused {
         fn write(&self, _data: &[u8]) -> bool {
-            panic!("wrote to the port");
+            unreachable!();
         }
 
         fn read(&self, _buf: &mut [u8]) -> usize {
-            panic!("read from the port");
+            unreachable!();
         }
     }
 

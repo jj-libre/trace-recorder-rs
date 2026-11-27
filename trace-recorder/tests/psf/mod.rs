@@ -25,13 +25,8 @@ pub struct Trace {
 }
 
 impl Trace {
-    pub fn find_entry(&self, symbol: &str) -> Option<&Entry> {
+    pub fn entry(&self, symbol: &str) -> Option<&Entry> {
         self.entries.iter().find(|entry| entry.symbol == symbol)
-    }
-
-    pub fn entry(&self, symbol: &str) -> &Entry {
-        self.find_entry(symbol)
-            .unwrap_or_else(|| panic!("no entry named {symbol:?}"))
     }
 
     pub fn events(&self, codes: &[u32]) -> Vec<&Event> {
@@ -39,6 +34,11 @@ impl Trace {
         events
             .filter(|event| codes.contains(&u32::from(event.code)))
             .collect()
+    }
+
+    /// The events with one of `codes`, or all of them if they aren't `N`.
+    pub fn exactly<const N: usize>(&self, codes: &[u32]) -> Result<[&Event; N], Vec<&Event>> {
+        self.events(codes).try_into()
     }
 
     pub fn scheduling<'a>(&'a self) -> Vec<Scheduling<'a>> {
@@ -65,10 +65,7 @@ impl Trace {
                 _ => continue,
             };
             let handle = event.word(0);
-            let name = names
-                .get(&handle)
-                .unwrap_or_else(|| panic!("no name for handle {handle:#x}"));
-            scheduling.push(kind(name));
+            scheduling.push(kind(names[&handle]));
         }
         scheduling
     }
@@ -83,7 +80,7 @@ impl Trace {
 }
 
 /// A task or ISR event, with the task's or ISR's name.
-#[derive(Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Scheduling<'a> {
     Ready(&'a str),
     Activate(&'a str),
@@ -111,6 +108,7 @@ pub struct Entry {
     pub symbol: String,
 }
 
+#[derive(Debug)]
 pub struct Event {
     pub code: u16,
     pub count: u16,
@@ -123,6 +121,10 @@ impl Event {
     pub fn word(&self, index: usize) -> u64 {
         let start = index * self.word_size;
         word(&self.params[start..start + self.word_size])
+    }
+
+    pub fn words(&self) -> Vec<u64> {
+        self.params.chunks(self.word_size).map(word).collect()
     }
 
     /// NUL-terminated string starting at parameter word `index`.
@@ -229,11 +231,9 @@ impl<'a> Reader<'a> {
 }
 
 fn word(bytes: &[u8]) -> u64 {
-    match bytes.len() {
-        4 => u32::from_le_bytes(bytes.try_into().unwrap()).into(),
-        8 => u64::from_le_bytes(bytes.try_into().unwrap()),
-        len => panic!("unsupported word size {len}"),
-    }
+    let mut word = [0; 8];
+    word[..bytes.len()].copy_from_slice(bytes);
+    u64::from_le_bytes(word)
 }
 
 fn c_str(bytes: &[u8]) -> &str {

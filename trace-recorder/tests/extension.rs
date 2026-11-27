@@ -4,8 +4,8 @@ mod common;
 mod psf;
 mod stream;
 
-use trace_recorder::extension::{ExtensionError, ExtensionVersion, ExtensionWord};
-use trace_recorder::{Start, sys};
+use trace_recorder::extension::{ExtensionError, ExtensionEvent, ExtensionVersion, ExtensionWord};
+use trace_recorder::{Recorder, Start, sys};
 
 const VERSION: ExtensionVersion = ExtensionVersion::new(1, 2, 3);
 
@@ -20,7 +20,7 @@ fn test_extension_created_before_enable_is_in_entry_table() {
     let _recorder = recorder.enable(Start::Now);
 
     let trace = stream::trace();
-    let extension = trace.entry("ext");
+    let extension = trace.entry("ext").unwrap();
     assert_ne!(extension.options & sys::TRC_ENTRY_OPTION_EXTENSION, 0);
     assert_eq!(
         extension.states[..3],
@@ -39,44 +39,89 @@ fn test_extension_event_records_code_and_words() {
 
     let trace = stream::trace();
     let code = sys::TRC_EVENT_LAST_ID + 1 + 3;
-    let [recorded] = trace.events(&[code])[..] else {
-        panic!("expected one extension event");
-    };
+    let [recorded] = trace.exactly(&[code]).unwrap();
     assert_eq!(recorded.word(0), 1);
     assert_eq!(recorded.word(1), trace.word(-1));
 }
 
-#[test]
-fn test_extension_event_records_each_number_of_words() {
+fn enabled_event() -> (Recorder, ExtensionEvent) {
     let recorder = common::init();
-    let event = recorder
-        .extension("ext", VERSION, 1)
-        .unwrap()
-        .event(0)
-        .unwrap();
-    let _recorder = recorder.enable(Start::Now);
+    let extension = recorder.extension("ext", VERSION, 1).unwrap();
+    let event = extension.event(0).unwrap();
+    (recorder.enable(Start::Now), event)
+}
 
-    event.record([]);
-    event.record([1]);
-    event.record([1, 2]);
-    event.record([1, 2, 3]);
-    event.record([1, 2, 3, 4]);
-    event.record([1, 2, 3, 4, 5]);
-    event.record([1, 2, 3, 4, 5, 6]);
-
+fn recorded_words() -> Vec<u64> {
     let trace = stream::trace();
-    let words: Vec<Vec<u64>> = trace
-        .events(&[sys::TRC_EVENT_LAST_ID + 1])
-        .iter()
-        .enumerate()
-        .map(|(count, event)| (0..count).map(|i| event.word(i)).collect())
-        .collect();
-    let expected: Vec<Vec<u64>> = (0..=6).map(|count| (1..=count).collect()).collect();
-    assert_eq!(words, expected);
+    let [event] = trace.exactly(&[sys::TRC_EVENT_LAST_ID + 1]).unwrap();
+    event.words()
 }
 
 #[test]
-fn test_second_extension_follows_first() {
+fn test_extension_event_records_no_words() {
+    let (_recorder, event) = enabled_event();
+
+    event.record([]);
+
+    assert_eq!(recorded_words(), []);
+}
+
+#[test]
+fn test_extension_event_records_one_word() {
+    let (_recorder, event) = enabled_event();
+
+    event.record([1]);
+
+    assert_eq!(recorded_words(), [1]);
+}
+
+#[test]
+fn test_extension_event_records_two_words() {
+    let (_recorder, event) = enabled_event();
+
+    event.record([1, 2]);
+
+    assert_eq!(recorded_words(), [1, 2]);
+}
+
+#[test]
+fn test_extension_event_records_three_words() {
+    let (_recorder, event) = enabled_event();
+
+    event.record([1, 2, 3]);
+
+    assert_eq!(recorded_words(), [1, 2, 3]);
+}
+
+#[test]
+fn test_extension_event_records_four_words() {
+    let (_recorder, event) = enabled_event();
+
+    event.record([1, 2, 3, 4]);
+
+    assert_eq!(recorded_words(), [1, 2, 3, 4]);
+}
+
+#[test]
+fn test_extension_event_records_five_words() {
+    let (_recorder, event) = enabled_event();
+
+    event.record([1, 2, 3, 4, 5]);
+
+    assert_eq!(recorded_words(), [1, 2, 3, 4, 5]);
+}
+
+#[test]
+fn test_extension_event_records_six_words() {
+    let (_recorder, event) = enabled_event();
+
+    event.record([1, 2, 3, 4, 5, 6]);
+
+    assert_eq!(recorded_words(), [1, 2, 3, 4, 5, 6]);
+}
+
+#[test]
+fn test_second_extension_event_codes_start_after_first_extension() {
     let recorder = common::init();
     recorder.extension("first", VERSION, 4).unwrap();
     let event = recorder
@@ -90,7 +135,7 @@ fn test_second_extension_follows_first() {
 
     let trace = stream::trace();
     let base = sys::TRC_EVENT_LAST_ID + 1 + 4;
-    assert_eq!(trace.entry("second").states[1], u64::from(base));
+    assert_eq!(trace.entry("second").unwrap().states[1], u64::from(base));
     assert_eq!(trace.events(&[base + 1]).len(), 1);
 }
 
@@ -173,9 +218,7 @@ fn test_last_event_code_is_recorded() {
     last.record([7]);
 
     let trace = stream::trace();
-    let [recorded] = trace.events(&[CODE_LIMIT - 1])[..] else {
-        panic!("expected one event with the last code");
-    };
+    let [recorded] = trace.exactly(&[CODE_LIMIT - 1]).unwrap();
     assert_eq!(recorded.word(0), 7);
 }
 

@@ -1,10 +1,11 @@
-//! A stream port that keeps the trace in memory and passes host commands to
-//! the recorder.
+//! A stream port that keeps the current trace in memory and passes host
+//! commands to the recorder.
 
 #![allow(dead_code, reason = "each test uses only some of it")]
 
 use std::sync::Mutex;
 
+use trace_recorder::Recorder;
 use trace_recorder::stream_port::StreamPort;
 
 use crate::psf;
@@ -30,12 +31,22 @@ unsafe impl StreamPort for VecStreamPort {
         pending.drain(..len);
         len
     }
+
+    fn begin(&self) {
+        STREAM.lock().unwrap().clear();
+    }
 }
 
 trace_recorder::stream_port!(VecStreamPort);
 
 pub fn send_from_host(bytes: &[u8]) {
     PENDING.lock().unwrap().extend_from_slice(bytes);
+}
+
+pub fn restart(recorder: &mut Recorder) {
+    recorder.stop();
+    send_from_host(&crate::common::START);
+    recorder.poll();
 }
 
 pub fn written() -> usize {

@@ -25,7 +25,7 @@ fn test_runnable_created_before_enable_is_in_entry_table() {
     let _recorder = recorder.enable(Start::Now);
 
     let trace = stream::trace();
-    let step = trace.entry("step");
+    let step = trace.entry("step").unwrap();
     assert_ne!(step.options & sys::TRC_ENTRY_OPTION_RUNNABLE, 0);
     assert_eq!(step.states[0], id(&TASK).get() as u64);
 }
@@ -37,9 +37,7 @@ fn test_runnable_created_after_enable_records_name() {
     recorder.runnable("step").unwrap();
 
     let trace = stream::trace();
-    let [register] = trace.events(&[sys::PSF_EVENT_RUNNABLE_REGISTER])[..] else {
-        panic!("expected one register event");
-    };
+    let [register] = trace.exactly(&[sys::PSF_EVENT_RUNNABLE_REGISTER]).unwrap();
     assert_eq!(register.string(1), "step");
 }
 
@@ -53,11 +51,9 @@ fn test_runnable_start_and_stop_are_recorded() {
 
     let trace = stream::trace();
     let codes = [sys::PSF_EVENT_RUNNABLE_START, sys::PSF_EVENT_RUNNABLE_STOP];
-    let [start, stop] = trace.events(&codes)[..] else {
-        panic!("expected a start and a stop");
-    };
+    let [start, stop] = trace.exactly(&codes).unwrap();
     assert_eq!(u32::from(start.code), sys::PSF_EVENT_RUNNABLE_START);
-    assert_eq!(start.word(0), trace.entry("step").address);
+    assert_eq!(start.word(0), trace.entry("step").unwrap().address);
     assert_eq!(u32::from(stop.code), sys::PSF_EVENT_RUNNABLE_STOP);
 }
 

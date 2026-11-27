@@ -14,9 +14,9 @@ fn test_state_belongs_to_its_machine() {
     let _recorder = recorder.enable(Start::Now);
 
     let trace = stream::trace();
-    let motor = trace.entry("motor");
+    let motor = trace.entry("motor").unwrap();
     assert_ne!(motor.options & sys::TRC_ENTRY_OPTION_STATE_MACHINE, 0);
-    let idle = trace.entry("idle");
+    let idle = trace.entry("idle").unwrap();
     assert_ne!(idle.options & sys::TRC_ENTRY_OPTION_STATE_MACHINE_STATE, 0);
     assert_eq!(idle.states[0], motor.address);
 }
@@ -29,7 +29,7 @@ fn test_machine_starts_without_state() {
 
     let _recorder = recorder.enable(Start::Now);
 
-    assert_eq!(stream::trace().entry("motor").states[0], 0);
+    assert_eq!(stream::trace().entry("motor").unwrap().states[0], 0);
 }
 
 #[test]
@@ -42,11 +42,11 @@ fn test_enter_records_state_change() {
     running.enter();
 
     let trace = stream::trace();
-    let [change] = trace.events(&[sys::PSF_EVENT_STATEMACHINE_STATECHANGE])[..] else {
-        panic!("expected one state change");
-    };
-    assert_eq!(change.word(0), trace.entry("motor").address);
-    assert_eq!(change.word(1), trace.entry("running").address);
+    let [change] = trace
+        .exactly(&[sys::PSF_EVENT_STATEMACHINE_STATECHANGE])
+        .unwrap();
+    assert_eq!(change.word(0), trace.entry("motor").unwrap().address);
+    assert_eq!(change.word(1), trace.entry("running").unwrap().address);
 }
 
 #[test]
@@ -60,7 +60,7 @@ fn test_state_entered_before_tracing_is_current_when_it_starts() {
 
     let trace = stream::trace();
     assert_eq!(
-        trace.entry("motor").states[0],
-        trace.entry("running").address
+        trace.entry("motor").unwrap().states[0],
+        trace.entry("running").unwrap().address
     );
 }
