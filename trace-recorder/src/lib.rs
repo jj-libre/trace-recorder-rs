@@ -1,4 +1,12 @@
 //! Safe Rust API for Percepio TraceRecorder.
+//!
+//! # Configuration
+//!
+//! TraceRecorder is configured with a C header; see [`sys`]. This crate needs
+//! static recorder allocation and `TRC_CFG_RECORDER_DATA_INIT` 1, the
+//! defaults, and doesn't build otherwise. `TRC_CFG_RECORDER_DATA_ATTRIBUTE`
+//! places the recorder data in a section of its own, which must be zeroed
+//! before [`init`], like `.bss`.
 
 #![no_std]
 
