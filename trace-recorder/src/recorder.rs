@@ -31,7 +31,7 @@ pub fn init() -> Result<Recorder<Initialized>, InitError> {
         return Err(InitError::Failed);
     }
     #[cfg(feature = "trace-rtos-trace")]
-    crate::trace::rtos_trace::initialize().map_err(|_| InitError::Failed)?;
+    crate::trace::rtos_trace::initialize();
     Ok(Recorder { state: PhantomData })
 }
 

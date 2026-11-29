@@ -89,10 +89,9 @@ static LIMIT_CALLBACK: Mutex<Cell<Option<LimitCallback>>> = Mutex::new(Cell::new
 /// was set outside its limits.
 extern "C" fn call_limit_callback(handle: sys::TraceCounterHandle_t) {
     let counter = Counter(handle);
-    let callback = critical_section::with(|cs| LIMIT_CALLBACK.borrow(cs).get());
-    if let Some(callback) = callback {
-        callback(counter, counter.get());
-    }
+    let callback = critical_section::with(|cs| LIMIT_CALLBACK.borrow(cs).get())
+        .expect("the callback is set before the recorder can call it");
+    callback(counter, counter.get());
 }
 
 /// A failed [`Recorder::counter`] call.
