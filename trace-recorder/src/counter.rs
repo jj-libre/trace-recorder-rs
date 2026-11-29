@@ -28,38 +28,12 @@ impl<S> Recorder<S> {
         initial: i32,
         limits: impl RangeBounds<i32>,
     ) -> Result<Counter, CounterError> {
-        let lower = match limits.start_bound() {
-            Bound::Included(&lower) => Some(lower),
-            Bound::Excluded(&lower) => lower.checked_add(1),
-            Bound::Unbounded => Some(i32::MIN),
-        };
-        let upper = match limits.end_bound() {
-            Bound::Included(&upper) => Some(upper),
-            Bound::Excluded(&upper) => upper.checked_sub(1),
-            Bound::Unbounded => Some(i32::MAX),
-        };
-        let (Some(lower), Some(upper)) = (lower, upper) else {
-            return Err(CounterError::InvalidLimits);
-        };
-        if !(lower..=upper).contains(&initial) {
-            return Err(CounterError::InvalidLimits);
-        }
-        crate::recorder::create(|handle| {
-            // SAFETY: The recorder is initialized, `name` is valid for reads of
-            // `name.len()` bytes, and `handle` is valid for writes.
-            unsafe {
-                sys::trc_rs_counter_create(
-                    name.as_ptr().cast(),
-                    name.len(),
-                    initial,
-                    lower,
-                    upper,
-                    handle,
-                )
-            }
-        })
-        .map(Counter)
-        .map_err(|_| CounterError::EntryTableFull)
+        create(
+            name,
+            initial,
+            limits.start_bound().cloned(),
+            limits.end_bound().cloned(),
+        )
     }
 
     /// Sets the [`LimitCallback`], replacing the previous one.
@@ -71,6 +45,47 @@ impl<S> Recorder<S> {
             unsafe { sys::trc_rs_counter_set_callback(Some(call_limit_callback)) };
         });
     }
+}
+
+/// [`Recorder::counter`] without its generics.
+fn create(
+    name: &str,
+    initial: i32,
+    start: Bound<i32>,
+    end: Bound<i32>,
+) -> Result<Counter, CounterError> {
+    let lower = match start {
+        Bound::Included(lower) => Some(lower),
+        Bound::Excluded(lower) => lower.checked_add(1),
+        Bound::Unbounded => Some(i32::MIN),
+    };
+    let upper = match end {
+        Bound::Included(upper) => Some(upper),
+        Bound::Excluded(upper) => upper.checked_sub(1),
+        Bound::Unbounded => Some(i32::MAX),
+    };
+    let (Some(lower), Some(upper)) = (lower, upper) else {
+        return Err(CounterError::InvalidLimits);
+    };
+    if !(lower..=upper).contains(&initial) {
+        return Err(CounterError::InvalidLimits);
+    }
+    crate::recorder::create(|handle| {
+        // SAFETY: The recorder is initialized, `name` is valid for reads of
+        // `name.len()` bytes, and `handle` is valid for writes.
+        unsafe {
+            sys::trc_rs_counter_create(
+                name.as_ptr().cast(),
+                name.len(),
+                initial,
+                lower,
+                upper,
+                handle,
+            )
+        }
+    })
+    .map(Counter)
+    .map_err(|_| CounterError::EntryTableFull)
 }
 
 /// A function called with a counter and its new value whenever the counter is
