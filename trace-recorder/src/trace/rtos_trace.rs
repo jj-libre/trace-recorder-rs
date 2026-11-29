@@ -64,24 +64,32 @@ struct State {
 // the whole program, and are only used inside the critical section.
 unsafe impl Send for State {}
 
+/// The scheduler and idle tasks, the idle task's name, and the ISR.
+const ENTRIES: u32 = 4;
+
+const _: () = assert!(
+    sys::TRC_CFG_ENTRY_SLOTS >= ENTRIES,
+    "the rtos-trace adapter needs 4 slots of the entry table"
+);
+
+const FITS: &str = "the adapter's entries fit the empty entry table";
+
 /// Creates the adapter's tasks and ISR and enables the hooks. Called by
 /// [`init`](crate::init) once the recorder is initialized.
-pub(crate) fn initialize() -> Result<(), crate::CreateError> {
-    let scheduler = create_task("scheduler", 0)?;
+pub(crate) fn initialize() {
+    let scheduler = create_task("scheduler", 0).expect(FITS);
     let name = "IDLE";
-    let idle = create_task(name, 0)?;
+    let idle = create_task(name, 0).expect(FITS);
     // SAFETY: The recorder is initialized and `name` is valid for reads of
     // `name.len()` bytes.
-    if !crate::recorder::succeeded(unsafe {
-        sys::trc_rs_idle_register(name.as_ptr().cast(), name.len())
-    }) {
-        return Err(crate::CreateError::EntryTableFull);
-    }
+    let result = unsafe { sys::trc_rs_idle_register(name.as_ptr().cast(), name.len()) };
+    assert!(crate::recorder::succeeded(result), "{FITS}");
     let name = "ISR";
     let isr = crate::recorder::create(|handle| {
         // SAFETY: As above, and `handle` is valid for writes.
         unsafe { sys::trc_rs_isr_register(name.as_ptr().cast(), name.len(), 0, handle) }
-    })?;
+    })
+    .expect(FITS);
 
     let state = State {
         tasks: [const { None }; TASKS],
@@ -93,7 +101,6 @@ pub(crate) fn initialize() -> Result<(), crate::CreateError> {
         error: None,
     };
     critical_section::with(|cs| STATE.replace(cs, Some(state)));
-    Ok(())
 }
 
 fn create_task(name: &str, priority: u32) -> Result<Task, crate::CreateError> {
