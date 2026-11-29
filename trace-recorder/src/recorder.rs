@@ -8,28 +8,39 @@ use critical_section::Mutex;
 
 use crate::sys;
 
+const _: () = {
+    if sys::TRC_USE_TRACEALYZER_RECORDER != 0 {
+        assert!(
+            sys::TRC_CFG_RECORDER_BUFFER_ALLOCATION == sys::TRC_RECORDER_BUFFER_ALLOCATION_STATIC,
+            "trace-recorder needs static recorder allocation; place the recorder data with \
+             TRC_CFG_RECORDER_DATA_ATTRIBUTE"
+        );
+        assert!(
+            sys::TRC_CFG_RECORDER_DATA_INIT != 0,
+            "trace-recorder needs TRC_CFG_RECORDER_DATA_INIT 1"
+        );
+    }
+};
+
 static INITIALIZED: Mutex<Cell<bool>> = Mutex::new(Cell::new(false));
 
 /// Initializes the recorder.
 ///
-/// With `TRC_RECORDER_BUFFER_ALLOCATION_CUSTOM`, call `sys::xTraceSetBuffer`
-/// first.
-///
 /// # Errors
 ///
-/// A failed initialization can't be retried, because the recorder may be left
-/// partly initialized.
+/// [`InitError::AlreadyInitialized`] if `init` was already called.
 ///
-/// - [`InitError::AlreadyInitialized`] if `init` was already called.
-/// - [`InitError::Failed`] if the recorder failed to initialize.
+/// # Panics
+///
+/// If upstream fails to initialize, which only an invalid configuration
+/// header causes.
 pub fn init() -> Result<Recorder<Initialized>, InitError> {
     if critical_section::with(|cs| INITIALIZED.borrow(cs).replace(true)) {
         return Err(InitError::AlreadyInitialized);
     }
     // SAFETY: Called once, before any other recorder function.
-    if !succeeded(unsafe { sys::trc_rs_initialize() }) {
-        return Err(InitError::Failed);
-    }
+    let result = unsafe { sys::trc_rs_initialize() };
+    assert!(succeeded(result), "the recorder failed to initialize");
     #[cfg(feature = "trace-rtos-trace")]
     crate::trace::rtos_trace::initialize();
     Ok(Recorder { state: PhantomData })
@@ -134,12 +145,9 @@ pub enum Start {
 #[derive(Clone, Copy, Debug, PartialEq, Eq, thiserror::Error)]
 #[non_exhaustive]
 pub enum InitError {
-    /// [`init`] was already called, successfully or not.
+    /// [`init`] was already called.
     #[error("the recorder is already initialized")]
     AlreadyInitialized,
-    /// The recorder failed to initialize.
-    #[error("the recorder failed to initialize")]
-    Failed,
 }
 
 /// A failed call that creates or registers an object of the recorder.
