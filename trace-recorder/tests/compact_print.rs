@@ -7,7 +7,7 @@ mod stream;
 use std::ffi::{CStr, c_char};
 
 use psf::Event;
-use trace_recorder::user_event::{ElfError, check_channel, check_compact_format};
+use trace_recorder::user_event::{ElfError, check_channel, check_compact_format, nul_terminated};
 use trace_recorder::{Start, sys};
 
 /// The NUL-terminated string at the address in word `index` of `event`.
@@ -146,7 +146,17 @@ fn test_compact_format_with_missing_argument_is_rejected() {
 }
 
 #[test]
+fn test_channel_without_nul_byte_is_accepted() {
+    check_channel("adc");
+}
+
+#[test]
 #[should_panic(expected = "channel contains a NUL byte")]
 fn test_channel_with_nul_byte_is_rejected() {
     check_channel("ad\0c");
+}
+
+#[test]
+fn test_nul_terminated_appends_nul_byte() {
+    assert_eq!(nul_terminated("adc"), *b"adc\0");
 }

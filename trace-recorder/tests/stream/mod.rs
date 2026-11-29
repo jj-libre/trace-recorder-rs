@@ -31,10 +31,6 @@ unsafe impl StreamPort for VecStreamPort {
         pending.drain(..len);
         len
     }
-
-    fn begin(&self) {
-        STREAM.lock().unwrap().clear();
-    }
 }
 
 trace_recorder::stream_port!(VecStreamPort);
@@ -45,6 +41,7 @@ pub fn send_from_host(bytes: &[u8]) {
 
 pub fn restart(recorder: &mut Recorder) {
     recorder.stop();
+    STREAM.lock().unwrap().clear();
     send_from_host(&crate::common::START);
     recorder.poll();
 }
