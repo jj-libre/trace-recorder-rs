@@ -35,10 +35,15 @@ trace-recorder-sys.workspace = true
 [dev-dependencies]
 allocator-api2 = "0.4"
 critical-section = { version = "1.2", features = ["std"] }
+embassy-time-driver = "0.2"
 rtos-trace = "0.2"
 
 [lints]
 workspace = true
+
+[[test]]
+name = "embassy_time"
+required-features = ["timestamp-embassy-time"]
 
 [[test]]
 name = "rtos_trace"

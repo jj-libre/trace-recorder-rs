@@ -29,6 +29,13 @@ fn test_init_fails_when_already_initialized() {
 }
 
 #[test]
+fn test_recorder_without_error_has_none_to_take() {
+    let mut recorder = common::init().enable(Start::Now);
+
+    assert_eq!(recorder.take_error(), None);
+}
+
+#[test]
 fn test_stop_prevents_subsequent_events_from_being_written() {
     let mut recorder = common::init().enable(Start::Now);
     let channel = recorder.user_event_channel("main").unwrap();

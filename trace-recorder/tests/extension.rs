@@ -15,7 +15,8 @@ const CODE_LIMIT: u32 = sys::TRC_RS_EVENT_CODE_LIMIT;
 #[test]
 fn test_extension_created_before_enable_is_in_entry_table() {
     let recorder = common::init();
-    recorder.extension("ext", VERSION, 4).unwrap();
+    let version = ExtensionVersion::new(1, 2, 3);
+    recorder.extension("ext", version, 4).unwrap();
 
     let _recorder = recorder.enable(Start::Now);
 

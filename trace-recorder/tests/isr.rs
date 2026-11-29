@@ -27,8 +27,9 @@ fn test_isr_registered_before_enable_is_in_entry_table() {
 #[test]
 fn test_isr_registered_after_enable_is_defined() {
     let recorder = common::init().enable(Start::Now);
+    let uart = Isr::new("uart", 5);
 
-    recorder.register_isr(&UART).unwrap();
+    recorder.register_isr(&uart).unwrap();
 
     let trace = stream::trace();
     let [definition] = trace.exactly(&[sys::PSF_EVENT_DEFINE_ISR]).unwrap();
@@ -112,6 +113,15 @@ fn test_isr_beyond_nesting_limit_is_reported() {
     let _guards = enter_nested(&TIMER, MAX_NESTING + 1);
 
     assert_eq!(recorder.take_error(), Some("Exceeded ISR nesting"));
+}
+
+#[test]
+fn test_taken_error_is_cleared() {
+    let mut recorder = start_with(&TIMER);
+    let _guards = enter_nested(&TIMER, MAX_NESTING + 1);
+    recorder.take_error();
+
+    assert_eq!(recorder.take_error(), None);
 }
 
 #[test]
