@@ -505,6 +505,7 @@ dependencies = [
  "rtt-target",
  "stm32g4xx-hal",
  "trace-recorder",
+ "trace-recorder-rtt",
 ]
 
 [[package]]
@@ -882,9 +883,17 @@ dependencies = [
  "cortex-m",
  "critical-section",
  "rtos-trace",
- "rtt-target",
  "thiserror",
  "trace-recorder-sys",
+]
+
+[[package]]
+name = "trace-recorder-rtt"
+version = "0.1.0"
+dependencies = [
+ "critical-section",
+ "rtt-target",
+ "trace-recorder",
 ]
 
 [[package]]

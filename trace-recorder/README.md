@@ -11,14 +11,16 @@ which streams traces from bare-metal targets to Tracealyzer.
 ```toml
 # Cargo.toml
 [dependencies]
-trace-recorder = { version = "0.1", features = ["timestamp-cortex-m-dwt", "stream-port-rtt"] }
+trace-recorder = { version = "0.1", features = ["timestamp-cortex-m-dwt"] }
+trace-recorder-rtt = "0.1"
+rtt-target = "0.6"
 ```
 
 ```rust
 // src/main.rs
 use trace_recorder::Start;
-use trace_recorder::stream_port::rtt::Rtt;
 use trace_recorder::timestamp::cortex_m_dwt::Dwt;
+use trace_recorder_rtt::Rtt;
 
 trace_recorder::timestamp_source!(Dwt);
 trace_recorder::stream_port!(Rtt);
@@ -79,9 +81,9 @@ implementation, e.g. `cortex-m`'s `critical-section-single-core`.
 
 ## Stream ports
 
-| Port | Description | Cargo feature |
+| Port | Description | Crate |
 | --- | --- | --- |
-| `stream_port::rtt::Rtt` | RTT channels from `rtt-target`, read by a debug probe | `stream-port-rtt` |
+| `trace_recorder_rtt::Rtt` | RTT channels from `rtt-target`, read by a debug probe | [`trace-recorder-rtt`](https://crates.io/crates/trace-recorder-rtt) |
 | `stream_port::buffer::StreamBuffer` | A buffer the application drains to any transport, such as a UART | |
 | Custom | Implement `StreamPort` | |
 

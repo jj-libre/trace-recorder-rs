@@ -18,9 +18,9 @@ use panic_halt as _;
 use rtt_target::rtt_init;
 use stm32g4xx_hal::stm32::{Interrupt, Peripherals};
 use trace_recorder::Start;
-use trace_recorder::stream_port::rtt::Rtt;
 use trace_recorder::timestamp::cortex_m_dwt::Dwt;
 use trace_recorder::trace::rtos_trace::RtosTraceAdapter;
+use trace_recorder_rtt::Rtt;
 
 /// Core clock after reset (HSI16).
 const CORE_CLOCK_HZ: u32 = 16_000_000;

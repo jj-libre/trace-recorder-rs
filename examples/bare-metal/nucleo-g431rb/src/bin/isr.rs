@@ -8,7 +8,7 @@ use cortex_m_rt::{entry, exception};
 use nucleo_g431rb::{Board, CORE_CLOCK_HZ};
 use trace_recorder::Start;
 use trace_recorder::isr::Isr;
-use trace_recorder::stream_port::rtt::Rtt;
+use trace_recorder_rtt::Rtt;
 
 trace_recorder::stream_port!(Rtt);
 

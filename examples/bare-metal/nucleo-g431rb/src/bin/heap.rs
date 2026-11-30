@@ -16,7 +16,7 @@ use embedded_alloc::LlffHeap;
 use nucleo_g431rb::{Board, CORE_CLOCK_HZ};
 use trace_recorder::Start;
 use trace_recorder::heap::TracedAllocator;
-use trace_recorder::stream_port::rtt::Rtt;
+use trace_recorder_rtt::Rtt;
 
 trace_recorder::stream_port!(Rtt);
 

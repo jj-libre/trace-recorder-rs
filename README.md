@@ -9,6 +9,7 @@ which streams traces from bare-metal targets to Tracealyzer.
 | --- | --- | --- |
 | [`trace-recorder`](trace-recorder) | Safe `no_std` API | [![crates.io](https://img.shields.io/crates/v/trace-recorder.svg)](https://crates.io/crates/trace-recorder) [![docs.rs](https://docs.rs/trace-recorder/badge.svg)](https://docs.rs/trace-recorder) |
 | [`trace-recorder-sys`](trace-recorder-sys) | Raw FFI bindings | [![crates.io](https://img.shields.io/crates/v/trace-recorder-sys.svg)](https://crates.io/crates/trace-recorder-sys) [![docs.rs](https://docs.rs/trace-recorder-sys/badge.svg)](https://docs.rs/trace-recorder-sys) |
+| [`trace-recorder-rtt`](trace-recorder-rtt) | RTT stream port | [![crates.io](https://img.shields.io/crates/v/trace-recorder-rtt.svg)](https://crates.io/crates/trace-recorder-rtt) [![docs.rs](https://docs.rs/trace-recorder-rtt/badge.svg)](https://docs.rs/trace-recorder-rtt) |
 | [`examples`](examples) | Examples for `trace-recorder` | |
 
 The recorder's C sources are a submodule:
@@ -19,6 +20,7 @@ git clone --recurse-submodules https://github.com/jj-libre/trace-recorder-rs
 
 ## License
 
-`trace-recorder` is licensed under either of [Apache License, Version 2.0](LICENSE-APACHE)
-or [MIT license](LICENSE-MIT) at your option. `trace-recorder-sys` bundles
+`trace-recorder` and `trace-recorder-rtt` are licensed under either of
+[Apache License, Version 2.0](LICENSE-APACHE) or [MIT license](LICENSE-MIT) at
+your option. `trace-recorder-sys` bundles
 TraceRecorder and is licensed under the [Apache License, Version 2.0](LICENSE-APACHE).

@@ -8,5 +8,5 @@ exclude_globs = [
   # Only built for embedded targets.
   "trace-recorder/src/timestamp/cortex_m_dwt.rs",
   "trace-recorder/src/timestamp/riscv_mcycle.rs",
-  "trace-recorder/src/stream_port/rtt.rs",
+  "trace-recorder-rtt/src/lib.rs",
 ]

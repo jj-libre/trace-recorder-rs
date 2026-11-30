@@ -14,7 +14,8 @@ embedded-io = "0.6"
 panic-halt = "1.0"
 rtt-target = "0.6"
 stm32g4xx-hal = { version = "0.1", features = ["stm32g431"] }
-trace-recorder = { path = "../../../trace-recorder", features = ["timestamp-cortex-m-dwt", "stream-port-rtt"] }
+trace-recorder = { path = "../../../trace-recorder", features = ["timestamp-cortex-m-dwt"] }
+trace-recorder-rtt = { path = "../../../trace-recorder-rtt" }
 
 [profile.release]
 debug = true
