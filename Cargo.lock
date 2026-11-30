@@ -425,11 +425,19 @@ dependencies = [
  "allocator-api2",
  "cortex-m",
  "critical-section",
- "embassy-time-driver",
  "riscv",
  "rtos-trace",
  "thiserror",
  "trace-recorder-sys",
+]
+
+[[package]]
+name = "trace-recorder-embassy"
+version = "0.1.0"
+dependencies = [
+ "critical-section",
+ "embassy-time-driver",
+ "trace-recorder",
 ]
 
 [[package]]

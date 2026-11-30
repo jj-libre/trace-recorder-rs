@@ -737,6 +737,7 @@ dependencies = [
  "rtt-target",
  "static_cell",
  "trace-recorder",
+ "trace-recorder-embassy",
  "trace-recorder-rtt",
 ]
 
@@ -1041,10 +1042,17 @@ name = "trace-recorder"
 version = "0.1.0"
 dependencies = [
  "critical-section",
- "embassy-time-driver",
  "rtos-trace",
  "thiserror",
  "trace-recorder-sys",
+]
+
+[[package]]
+name = "trace-recorder-embassy"
+version = "0.1.0"
+dependencies = [
+ "embassy-time-driver",
+ "trace-recorder",
 ]
 
 [[package]]

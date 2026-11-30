@@ -17,7 +17,8 @@ panic-halt = "1.0"
 rtos-trace = "0.2"
 rtt-target = "0.6"
 static_cell = "2"
-trace-recorder = { path = "../../../../trace-recorder", features = ["timestamp-embassy-time", "trace-rtos-trace"] }
+trace-recorder = { path = "../../../../trace-recorder", features = ["trace-rtos-trace"] }
+trace-recorder-embassy = { path = "../../../../trace-recorder-embassy" }
 trace-recorder-rtt = { path = "../../../../trace-recorder-rtt" }
 
 [profile.release]

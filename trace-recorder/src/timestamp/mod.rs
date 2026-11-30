@@ -24,8 +24,6 @@ compile_error!("feature `timestamp-cortex-m-dwt` needs a DWT cycle counter, whic
     )
 ))]
 pub mod cortex_m_dwt;
-#[cfg(feature = "timestamp-embassy-time")]
-pub mod embassy_time;
 
 #[cfg(all(
     feature = "timestamp-riscv-mcycle",

@@ -1,6 +1,12 @@
-//! The tick counter of the Embassy time driver.
+//! [`trace-recorder`](trace_recorder) integration for Embassy.
+//!
+//! ```ignore
+//! trace_recorder::timestamp_source!(trace_recorder_embassy::EmbassyTime);
+//! ```
 
-use super::TimestampSource;
+#![no_std]
+
+use trace_recorder::timestamp::TimestampSource;
 
 const _: () = assert!(
     embassy_time_driver::TICK_HZ <= u32::MAX as u64,
@@ -9,14 +15,8 @@ const _: () = assert!(
 
 /// The tick counter of the Embassy time driver, for any chip that has one.
 ///
-/// ```ignore
-/// use trace_recorder::timestamp::embassy_time::EmbassyTime;
-///
-/// trace_recorder::timestamp_source!(EmbassyTime);
-/// ```
-///
-/// Needs the feature `timestamp-embassy-time`. The resolution is Embassy's
-/// tick rate; timestamps keep the lower 32 bits of the tick count.
+/// The resolution is Embassy's tick rate; timestamps keep the lower 32 bits of
+/// the tick count.
 #[derive(Debug)]
 pub struct EmbassyTime;
 

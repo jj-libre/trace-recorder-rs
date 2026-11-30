@@ -5,7 +5,7 @@ use std::task::Waker;
 
 use embassy_time_driver::{Driver, TICK_HZ};
 use trace_recorder::timestamp::TimestampSource;
-use trace_recorder::timestamp::embassy_time::EmbassyTime;
+use trace_recorder_embassy::EmbassyTime;
 
 struct FakeDriver(AtomicU64);
 

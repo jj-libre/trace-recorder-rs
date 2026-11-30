@@ -72,11 +72,11 @@ implementation, e.g. `cortex-m`'s `critical-section-single-core`.
 
 ## Timestamp sources
 
-| Source | Description | Cargo feature |
+| Source | Description | Cargo feature or crate |
 | --- | --- | --- |
 | `timestamp::cortex_m_dwt::Dwt` | DWT cycle counter of Cortex-M cores that have one | `timestamp-cortex-m-dwt` |
 | `timestamp::riscv_mcycle::Mcycle` | `mcycle` cycle counter of RISC-V cores in machine mode | `timestamp-riscv-mcycle` |
-| `timestamp::embassy_time::EmbassyTime` | Tick counter of the Embassy time driver, on any chip | `timestamp-embassy-time` |
+| `trace_recorder_embassy::EmbassyTime` | Tick counter of the Embassy time driver, on any chip | [`trace-recorder-embassy`](https://crates.io/crates/trace-recorder-embassy) |
 | Custom | Implement `TimestampSource` for a free-running 32-bit counter | |
 
 ## Stream ports
