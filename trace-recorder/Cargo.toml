@@ -16,7 +16,6 @@ rustdoc-args = ["--cfg", "docsrs"]
 [features]
 heap-allocator-api2 = ["dep:allocator-api2"]
 timestamp-cortex-m-dwt = ["dep:cortex-m"]
-timestamp-embassy-time = ["dep:embassy-time-driver"]
 timestamp-riscv-mcycle = ["dep:riscv"]
 trace-rtos-trace = ["dep:rtos-trace"]
 
@@ -24,7 +23,6 @@ trace-rtos-trace = ["dep:rtos-trace"]
 allocator-api2 = { version = "0.4", optional = true, default-features = false }
 cortex-m = { version = "0.7", optional = true }
 critical-section = "1.2"
-embassy-time-driver = { version = "0.2", optional = true }
 riscv = { version = "0.16", optional = true, default-features = false }
 rtos-trace = { version = "0.2", optional = true, default-features = false }
 thiserror = { version = "2", default-features = false }
@@ -33,15 +31,10 @@ trace-recorder-sys.workspace = true
 [dev-dependencies]
 allocator-api2 = "0.4"
 critical-section = { version = "1.2", features = ["std"] }
-embassy-time-driver = "0.2"
 rtos-trace = "0.2"
 
 [lints]
 workspace = true
-
-[[test]]
-name = "embassy_time"
-required-features = ["timestamp-embassy-time"]
 
 [[test]]
 name = "rtos_trace"

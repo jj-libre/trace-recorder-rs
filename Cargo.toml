@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["trace-recorder-sys", "trace-recorder", "trace-recorder-rtt"]
+members = ["trace-recorder-sys", "trace-recorder", "trace-recorder-rtt", "trace-recorder-embassy"]
 
 [workspace.package]
 edition = "2024"

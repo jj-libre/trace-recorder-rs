@@ -1,6 +1,6 @@
 # The host tests need nextest, which runs each test in its own process.
 test_tool = "nextest"
-features = ["trace-rtos-trace", "heap-allocator-api2", "timestamp-embassy-time"]
+features = ["trace-recorder/trace-rtos-trace", "trace-recorder/heap-allocator-api2"]
 # Keeps the examples' build directories out of the copies.
 gitignore = true
 
