@@ -1,0 +1,21 @@
+[package]
+name = "trace-recorder-rtt"
+description = "RTT stream port for trace-recorder"
+version = "0.1.0"
+edition.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+license.workspace = true
+categories.workspace = true
+keywords.workspace = true
+
+[dependencies]
+critical-section = "1.2"
+rtt-target = "0.6"
+trace-recorder.workspace = true
+
+[dev-dependencies]
+critical-section = { version = "1.2", features = ["std"] }
+
+[lints]
+workspace = true

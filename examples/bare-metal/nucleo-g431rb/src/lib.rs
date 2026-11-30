@@ -7,8 +7,8 @@ use panic_halt as _;
 use rtt_target::rtt_init;
 // Links the interrupt vectors.
 use stm32g4xx_hal as _;
-use trace_recorder::stream_port::rtt::Rtt;
 use trace_recorder::timestamp::cortex_m_dwt::Dwt;
+use trace_recorder_rtt::Rtt;
 
 /// Core clock after reset (HSI16).
 pub const CORE_CLOCK_HZ: u32 = 16_000_000;

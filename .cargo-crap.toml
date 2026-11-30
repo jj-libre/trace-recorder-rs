@@ -2,5 +2,4 @@
 exclude = [
   "src/timestamp/cortex_m_dwt.rs",
   "src/timestamp/riscv_mcycle.rs",
-  "src/stream_port/rtt.rs",
 ]

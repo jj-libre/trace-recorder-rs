@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["trace-recorder-sys", "trace-recorder"]
+members = ["trace-recorder-sys", "trace-recorder", "trace-recorder-rtt"]
 
 [workspace.package]
 edition = "2024"
@@ -11,6 +11,7 @@ categories = ["embedded", "no-std", "development-tools::debugging"]
 keywords = ["tracealyzer", "tracerecorder", "trace", "rtos", "embedded"]
 
 [workspace.dependencies]
+trace-recorder = { path = "trace-recorder", version = "0.1.0" }
 trace-recorder-sys = { path = "trace-recorder-sys", version = "0.1.0" }
 
 [workspace.lints.rust]

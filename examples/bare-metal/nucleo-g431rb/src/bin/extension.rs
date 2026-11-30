@@ -12,7 +12,7 @@ use cortex_m_rt::entry;
 use nucleo_g431rb::{Board, CORE_CLOCK_HZ};
 use trace_recorder::Start;
 use trace_recorder::extension::ExtensionVersion;
-use trace_recorder::stream_port::rtt::Rtt;
+use trace_recorder_rtt::Rtt;
 
 trace_recorder::stream_port!(Rtt);
 

@@ -55,10 +55,10 @@ jobs:
           targets: thumbv7em-none-eabihf,thumbv6m-none-eabi,riscv32imac-unknown-none-elf
           components: clippy
       - uses: Swatinem/rust-cache@v2
-      - run: cargo clippy --workspace --all-targets --features stream-port-rtt,trace-rtos-trace,heap-allocator-api2,timestamp-embassy-time -- -D warnings
-      - run: cargo clippy -p trace-recorder --target thumbv7em-none-eabihf --features stream-port-rtt,trace-rtos-trace,heap-allocator-api2,timestamp-embassy-time,timestamp-cortex-m-dwt -- -D warnings
-      - run: cargo clippy -p trace-recorder --target thumbv6m-none-eabi --features stream-port-rtt,trace-rtos-trace,heap-allocator-api2,timestamp-embassy-time -- -D warnings
-      - run: cargo clippy -p trace-recorder --target riscv32imac-unknown-none-elf --features stream-port-rtt,trace-rtos-trace,heap-allocator-api2,timestamp-embassy-time,timestamp-riscv-mcycle -- -D warnings
+      - run: cargo clippy --workspace --all-targets --features trace-rtos-trace,heap-allocator-api2,timestamp-embassy-time -- -D warnings
+      - run: cargo clippy -p trace-recorder -p trace-recorder-rtt --target thumbv7em-none-eabihf --features trace-rtos-trace,heap-allocator-api2,timestamp-embassy-time,timestamp-cortex-m-dwt -- -D warnings
+      - run: cargo clippy -p trace-recorder -p trace-recorder-rtt --target thumbv6m-none-eabi --features trace-rtos-trace,heap-allocator-api2,timestamp-embassy-time -- -D warnings
+      - run: cargo clippy -p trace-recorder -p trace-recorder-rtt --target riscv32imac-unknown-none-elf --features trace-rtos-trace,heap-allocator-api2,timestamp-embassy-time,timestamp-riscv-mcycle -- -D warnings
         env:
           CC_riscv32imac_unknown_none_elf: riscv64-unknown-elf-gcc
           AR_riscv32imac_unknown_none_elf: riscv64-unknown-elf-ar
@@ -80,6 +80,9 @@ jobs:
       - run: cargo doc -p trace-recorder --all-features --no-deps
         env:
           RUSTDOCFLAGS: --cfg docsrs -D warnings
+      - run: cargo doc -p trace-recorder-rtt --no-deps
+        env:
+          RUSTDOCFLAGS: -D warnings
       - run: cargo package --workspace
 
   coverage:

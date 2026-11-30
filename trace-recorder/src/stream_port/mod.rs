@@ -1,8 +1,6 @@
 //! Stream port that carries the trace to the host and its commands back.
 
 pub mod buffer;
-#[cfg(feature = "stream-port-rtt")]
-pub mod rtt;
 
 use core::cell::Cell;
 use core::ffi::c_void;

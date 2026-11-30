@@ -1,42 +1,42 @@
-//! A stream port over RTT channels from `rtt-target`.
+//! A [`trace-recorder`](trace_recorder) stream port over RTT channels from
+//! `rtt-target`.
+//!
+//! ```ignore
+//! let channels = rtt_target::rtt_init! {
+//!     up: {
+//!         0: { size: 256, name: "Terminal" }
+//!         1: { size: 2048, name: "TzData" }
+//!     }
+//!     down: {
+//!         0: { size: 16, name: "Terminal" }
+//!         1: { size: 32, name: "TzCtrl" }
+//!     }
+//! };
+//! trace_recorder_rtt::Rtt::init(channels.up.1, channels.down.1);
+//!
+//! trace_recorder::stream_port!(trace_recorder_rtt::Rtt);
+//! ```
+
+#![no_std]
 
 use core::cell::RefCell;
 
 use critical_section::Mutex;
 use rtt_target::{ChannelMode, DownChannel, UpChannel};
-
-use super::StreamPort;
+use trace_recorder::stream_port::StreamPort;
 
 static CHANNELS: Mutex<RefCell<Option<(UpChannel, DownChannel)>>> = Mutex::new(RefCell::new(None));
 
 /// A stream port over the RTT channels the application creates with
-/// `rtt-target`.
-///
-/// ```ignore
-/// let channels = rtt_target::rtt_init! {
-///     up: {
-///         0: { size: 256, name: "Terminal" }
-///         1: { size: 2048, name: "TzData" }
-///     }
-///     down: {
-///         0: { size: 16, name: "Terminal" }
-///         1: { size: 32, name: "TzCtrl" }
-///     }
-/// };
-/// trace_recorder::stream_port::rtt::Rtt::init(channels.up.1, channels.down.1);
-///
-/// trace_recorder::stream_port!(trace_recorder::stream_port::rtt::Rtt);
-/// ```
-///
-/// Needs the feature `stream-port-rtt`. Tracealyzer expects the channels at
-/// index 1 by default.
+/// `rtt-target`. Tracealyzer expects the channels at index 1 by default.
 ///
 /// Every time tracing starts, the recorder writes the trace header and its
 /// entry table, retrying until the up channel takes them. With
-/// [`Start::FromHost`](crate::Start::FromHost), that happens when Tracealyzer
-/// starts recording, so the probe drains the channel; it still stalls if the
-/// probe stops reading. With [`Start::Now`](crate::Start::Now) and no probe
-/// reading, all of it has to fit into the channel.
+/// [`Start::FromHost`](trace_recorder::Start::FromHost), that happens when
+/// Tracealyzer starts recording, so the probe drains the channel; it still
+/// stalls if the probe stops reading. With
+/// [`Start::Now`](trace_recorder::Start::Now) and no probe reading, all of it
+/// has to fit into the channel.
 ///
 /// Writes don't block: each one sets the up channel to `NoBlockSkip` first,
 /// because a probe may change the mode. Only a probe that switches it to a
@@ -46,7 +46,7 @@ pub struct Rtt;
 
 impl Rtt {
     /// Hands the channels to the stream port. Call it before
-    /// [`init`](crate::init); writes fail until then.
+    /// [`init`](trace_recorder::init); writes fail until then.
     pub fn init(up: UpChannel, down: DownChannel) {
         critical_section::with(|cs| {
             CHANNELS.replace(cs, Some((up, down)));
