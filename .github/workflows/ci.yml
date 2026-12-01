@@ -42,6 +42,30 @@ jobs:
   clippy:
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: true
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libclang-dev
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo clippy --workspace --all-targets --all-features -- -D warnings
+
+  bare-metal:
+    name: bare-metal (${{ matrix.target }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      matrix:
+        include:
+          - target: thumbv7em-none-eabihf
+            packages: gcc-arm-none-eabi libnewlib-arm-none-eabi
+          - target: thumbv6m-none-eabi
+            packages: gcc-arm-none-eabi libnewlib-arm-none-eabi
+          - target: riscv32imac-unknown-none-elf
+            packages: gcc-riscv64-unknown-elf picolibc-riscv64-unknown-elf
     env:
       CC_riscv32imac_unknown_none_elf: riscv64-unknown-elf-gcc
       AR_riscv32imac_unknown_none_elf: riscv64-unknown-elf-ar
@@ -52,27 +76,18 @@ jobs:
           submodules: true
       - run: >-
           sudo apt-get update && sudo apt-get install -y --no-install-recommends
-          libclang-dev gcc-arm-none-eabi libnewlib-arm-none-eabi
-          gcc-riscv64-unknown-elf picolibc-riscv64-unknown-elf
+          libclang-dev ${{ matrix.packages }}
       - uses: dtolnay/rust-toolchain@stable
         with:
-          targets: thumbv7em-none-eabihf,thumbv6m-none-eabi,riscv32imac-unknown-none-elf
+          targets: ${{ matrix.target }}
           components: clippy
       - uses: Swatinem/rust-cache@v2
-      - run: cargo clippy --workspace --all-targets --features trace-rtos-trace,heap-allocator-api2 -- -D warnings
-      - run: cargo clippy -p trace-recorder -p trace-recorder-rtt -p trace-recorder-embassy -p trace-recorder-cortex-m --target thumbv7em-none-eabihf --features trace-rtos-trace,heap-allocator-api2 -- -D warnings
-      - run: cargo clippy -p trace-recorder -p trace-recorder-rtt -p trace-recorder-embassy --target thumbv6m-none-eabi --features trace-rtos-trace,heap-allocator-api2 -- -D warnings
-      - run: cargo clippy -p trace-recorder -p trace-recorder-rtt -p trace-recorder-embassy -p trace-recorder-riscv --target riscv32imac-unknown-none-elf --features trace-rtos-trace,heap-allocator-api2 -- -D warnings
-      - run: cargo doc -p trace-recorder-cortex-m --target thumbv7em-none-eabihf --no-deps
+      - run: cargo clippy --workspace --target ${{ matrix.target }} --all-features -- -D warnings
+      - run: cargo doc --workspace --target ${{ matrix.target }} --all-features --no-deps
         env:
           DOCS_RS: 1
           RUSTDOCFLAGS: -D warnings
-      - run: cargo doc -p trace-recorder-riscv --target riscv32imac-unknown-none-elf --no-deps
-        env:
-          DOCS_RS: 1
-          RUSTDOCFLAGS: -D warnings
-      - run: cargo package -p trace-recorder-sys -p trace-recorder -p trace-recorder-cortex-m --target thumbv7em-none-eabihf
-      - run: cargo package -p trace-recorder-sys -p trace-recorder -p trace-recorder-riscv --target riscv32imac-unknown-none-elf
+      - run: cargo package --workspace --target ${{ matrix.target }}
 
   test:
     runs-on: ubuntu-latest
@@ -85,12 +100,9 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
       - uses: taiki-e/install-action@nextest
       - uses: Swatinem/rust-cache@v2
-      - run: cargo nextest run --workspace --features trace-rtos-trace,heap-allocator-api2
-      - run: cargo test --doc -p trace-recorder --features trace-rtos-trace,heap-allocator-api2
-      - run: cargo doc -p trace-recorder --all-features --no-deps
-        env:
-          RUSTDOCFLAGS: -D warnings
-      - run: cargo doc -p trace-recorder-rtt -p trace-recorder-embassy --no-deps
+      - run: cargo nextest run --workspace --all-features
+      - run: cargo test --doc --workspace --exclude trace-recorder-sys --all-features
+      - run: cargo doc --workspace --all-features --no-deps
         env:
           RUSTDOCFLAGS: -D warnings
       - run: cargo package --workspace
@@ -110,7 +122,7 @@ jobs:
         with:
           tool: cargo-llvm-cov,nextest,cargo-crap
       - uses: Swatinem/rust-cache@v2
-      - run: cargo llvm-cov nextest -p trace-recorder --features trace-rtos-trace,heap-allocator-api2
+      - run: cargo llvm-cov nextest -p trace-recorder --all-features
       - run: cargo llvm-cov report -p trace-recorder --lcov --output-path lcov.info
       - run: cargo crap -p trace-recorder --lcov lcov.info --format markdown --fail-above >> "$GITHUB_STEP_SUMMARY"
 
