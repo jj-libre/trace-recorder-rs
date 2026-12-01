@@ -39,6 +39,24 @@ jobs:
           components: rustfmt
       - run: cargo fmt --all --check
 
+  readme:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: true
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libclang-dev
+      # cargo-rdme needs a nightly with a matching rustdoc JSON format; update both together.
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: nightly-2026-08-05
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-hack,cargo-rdme@2.2.3
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo hack rdme --workspace --check
+
   clippy:
     runs-on: ubuntu-latest
     timeout-minutes: 20

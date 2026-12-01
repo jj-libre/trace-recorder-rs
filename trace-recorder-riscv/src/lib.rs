@@ -1,6 +1,6 @@
-//! [`trace-recorder`](https://docs.rs/trace-recorder) integration for RISC-V.
-//!
-//! For RISC-V cores on bare metal; on other targets, the crate is empty.
+//! [`trace-recorder`](https://docs.rs/trace-recorder) integration for RISC-V:
+//! `Mcycle`, a timestamp source on the `mcycle` cycle counter of cores in
+//! machine mode on bare metal. On other targets, the crate is empty.
 //!
 //! ```ignore
 //! use trace_recorder_riscv::Mcycle;

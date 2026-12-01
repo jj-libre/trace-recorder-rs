@@ -3,6 +3,8 @@
 [![crates.io](https://img.shields.io/crates/v/trace-recorder.svg)](https://crates.io/crates/trace-recorder)
 [![docs.rs](https://docs.rs/trace-recorder/badge.svg)](https://docs.rs/trace-recorder)
 
+<!-- cargo-rdme start -->
+
 Safe `no_std` API for [Percepio TraceRecorder](https://github.com/percepio/TraceRecorderSource),
 which streams traces from bare-metal targets to Tracealyzer.
 
@@ -52,41 +54,43 @@ fn main() -> ! {
 }
 ```
 
-The application installs one timestamp source and one stream port, and
-provides a [`critical-section`](https://crates.io/crates/critical-section)
+The application installs one timestamp source with [`timestamp_source!`](https://docs.rs/trace-recorder/latest/trace_recorder/macro.timestamp_source.html)
+and one stream port with [`stream_port!`](https://docs.rs/trace-recorder/latest/trace_recorder/macro.stream_port.html), and provides a
+[`critical-section`](https://crates.io/crates/critical-section)
 implementation, e.g. `cortex-m`'s `critical-section-single-core`.
 
 ## Tracing
 
 | Events | API | Cargo feature |
 | --- | --- | --- |
-| User events | `Recorder::user_event_channel` | |
-| Counters | `Recorder::counter` | |
-| Intervals | `Recorder::interval_channel_set`, `IntervalChannelSet::channel` | |
-| State machines | `Recorder::state_machine`, `StateMachine::state` | |
-| Interrupts | `Recorder::register_isr` | |
-| Tasks | `Recorder::register_task` | |
-| Heap usage | `Recorder::heap`, `heap::TracedAllocator` for a `GlobalAlloc` | |
-| Heap usage of an `allocator-api2` allocator | `heap::TracedAllocator` | `heap-allocator-api2` |
-| Event types of your own, described by an XML file | `Recorder::extension`, `Extension::event` | |
-| Tasks, interrupts, and idle time from an RTOS | `trace::rtos_trace::RtosTraceAdapter`, a backend for [`rtos-trace`](https://crates.io/crates/rtos-trace) | `trace-rtos-trace` |
+| User events | [`Recorder::user_event_channel`](https://docs.rs/trace-recorder/latest/trace_recorder/recorder/struct.Recorder.html#method.user_event_channel) | |
+| Counters | [`Recorder::counter`](https://docs.rs/trace-recorder/latest/trace_recorder/recorder/struct.Recorder.html#method.counter) | |
+| Intervals | [`Recorder::interval_channel_set`](https://docs.rs/trace-recorder/latest/trace_recorder/recorder/struct.Recorder.html#method.interval_channel_set), [`IntervalChannelSet::channel`](https://docs.rs/trace-recorder/latest/trace_recorder/interval/struct.IntervalChannelSet.html#method.channel) | |
+| State machines | [`Recorder::state_machine`](https://docs.rs/trace-recorder/latest/trace_recorder/recorder/struct.Recorder.html#method.state_machine), [`StateMachine::state`](https://docs.rs/trace-recorder/latest/trace_recorder/state_machine/struct.StateMachine.html#method.state) | |
+| Interrupts | [`Recorder::register_isr`](https://docs.rs/trace-recorder/latest/trace_recorder/recorder/struct.Recorder.html#method.register_isr) | |
+| Tasks | [`Recorder::register_task`](https://docs.rs/trace-recorder/latest/trace_recorder/recorder/struct.Recorder.html#method.register_task) | |
+| Runnables | [`Recorder::runnable`](https://docs.rs/trace-recorder/latest/trace_recorder/recorder/struct.Recorder.html#method.runnable) | |
+| Heap usage | [`Recorder::heap`](https://docs.rs/trace-recorder/latest/trace_recorder/recorder/struct.Recorder.html#method.heap), [`TracedAllocator`](https://docs.rs/trace-recorder/latest/trace_recorder/heap/struct.TracedAllocator.html) for a `GlobalAlloc` | |
+| Heap usage of an `allocator-api2` allocator | [`TracedAllocator`](https://docs.rs/trace-recorder/latest/trace_recorder/heap/struct.TracedAllocator.html) | `heap-allocator-api2` |
+| Event types of your own, described by an XML file | [`Recorder::extension`](https://docs.rs/trace-recorder/latest/trace_recorder/recorder/struct.Recorder.html#method.extension), [`Extension::event`](https://docs.rs/trace-recorder/latest/trace_recorder/extension/struct.Extension.html#method.event) | |
+| Tasks, interrupts, and idle time from an RTOS | [`RtosTraceAdapter`](https://docs.rs/trace-recorder/latest/trace_recorder/trace/rtos_trace/struct.RtosTraceAdapter.html), a backend for [`rtos-trace`](https://crates.io/crates/rtos-trace) | `trace-rtos-trace` |
 
 ## Timestamp sources
 
 | Source | Description | Crate |
 | --- | --- | --- |
-| `trace_recorder_cortex_m::Dwt` | DWT cycle counter of ARMv7-M and later cores | [`trace-recorder-cortex-m`](https://crates.io/crates/trace-recorder-cortex-m) |
-| `trace_recorder_riscv::Mcycle` | `mcycle` cycle counter of RISC-V cores in machine mode | [`trace-recorder-riscv`](https://crates.io/crates/trace-recorder-riscv) |
-| `trace_recorder_embassy::EmbassyTime` | Tick counter of the Embassy time driver, on any chip | [`trace-recorder-embassy`](https://crates.io/crates/trace-recorder-embassy) |
-| Custom | Implement `TimestampSource` for a free-running 32-bit counter | |
+| `Dwt` | DWT cycle counter of ARMv7-M and later cores | [`trace-recorder-cortex-m`](https://docs.rs/trace-recorder-cortex-m) |
+| `Mcycle` | `mcycle` cycle counter of RISC-V cores in machine mode | [`trace-recorder-riscv`](https://docs.rs/trace-recorder-riscv) |
+| `EmbassyTime` | Tick counter of the Embassy time driver, on any chip | [`trace-recorder-embassy`](https://docs.rs/trace-recorder-embassy) |
+| Custom | Implement [`TimestampSource`](https://docs.rs/trace-recorder/latest/trace_recorder/timestamp/trait.TimestampSource.html) for a free-running 32-bit counter | |
 
 ## Stream ports
 
 | Port | Description | Crate |
 | --- | --- | --- |
-| `trace_recorder_rtt::Rtt` | RTT channels from `rtt-target`, read by a debug probe | [`trace-recorder-rtt`](https://crates.io/crates/trace-recorder-rtt) |
-| `stream_port::buffer::StreamBuffer` | A buffer the application drains to any transport, such as a UART | |
-| Custom | Implement `StreamPort` | |
+| `Rtt` | RTT channels from `rtt-target`, read by a debug probe | [`trace-recorder-rtt`](https://docs.rs/trace-recorder-rtt) |
+| [`StreamBuffer`](https://docs.rs/trace-recorder/latest/trace_recorder/stream_port/buffer/struct.StreamBuffer.html) | A buffer the application drains to any transport, such as a UART | |
+| Custom | Implement [`StreamPort`](https://docs.rs/trace-recorder/latest/trace_recorder/stream_port/trait.StreamPort.html) | |
 
 ## Configuration
 
@@ -103,13 +107,16 @@ TRACE_RECORDER_CONFIG = { value = "trc_config.h", relative = true }
 #define TRC_CFG_ENTRY_SLOTS 16
 ```
 
-See [`trace-recorder-sys`](https://docs.rs/trace-recorder-sys) for what it may
-set.
+See [`trace-recorder-sys`](https://docs.rs/trace_recorder_sys/latest/trace_recorder_sys/) for what it may set. This crate needs
+static recorder allocation and `TRC_CFG_RECORDER_DATA_INIT` 1, the
+defaults, and doesn't build otherwise. `TRC_CFG_RECORDER_DATA_ATTRIBUTE`
+places the recorder data in a section of its own, which must be zeroed
+before [`init`](https://docs.rs/trace-recorder/latest/trace_recorder/recorder/fn.init.html), like `.bss`.
 
 ## Requirements
 
-Building needs libclang for bindgen and a C compiler for the target, such as
-`arm-none-eabi-gcc` with newlib.
+Building needs libclang for bindgen and a C compiler for the target, such
+as `arm-none-eabi-gcc` with newlib.
 
 ## Limitations
 
@@ -117,6 +124,8 @@ Building needs libclang for bindgen and a C compiler for the target, such as
 - Streaming only, no snapshot mode.
 - TraceRecorder's BareMetal kernel port only: tasks are reported by the
   application or through `rtos-trace`.
+
+<!-- cargo-rdme end -->
 
 ## License
 

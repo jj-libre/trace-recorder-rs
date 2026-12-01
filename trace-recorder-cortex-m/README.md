@@ -3,7 +3,9 @@
 [![crates.io](https://img.shields.io/crates/v/trace-recorder-cortex-m.svg)](https://crates.io/crates/trace-recorder-cortex-m)
 [![docs.rs](https://docs.rs/trace-recorder-cortex-m/badge.svg)](https://docs.rs/trace-recorder-cortex-m)
 
-[`trace-recorder`](https://crates.io/crates/trace-recorder) integration for
+<!-- cargo-rdme start -->
+
+[`trace-recorder`](https://docs.rs/trace-recorder) integration for
 Cortex-M: `Dwt`, a timestamp source on the DWT cycle counter of ARMv7-M and
 later cores. On other targets, the crate is empty.
 
@@ -14,6 +16,8 @@ trace_recorder::timestamp_source!(Dwt);
 
 Dwt::enable(clocks.sysclk().raw())?;
 ```
+
+<!-- cargo-rdme end -->
 
 ## License
 

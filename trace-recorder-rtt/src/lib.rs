@@ -1,5 +1,5 @@
-//! A [`trace-recorder`](trace_recorder) stream port over RTT channels from
-//! `rtt-target`.
+//! A [`trace-recorder`](https://docs.rs/trace-recorder) stream port over RTT
+//! channels from [`rtt-target`](https://crates.io/crates/rtt-target): [`Rtt`].
 //!
 //! ```ignore
 //! let channels = rtt_target::rtt_init! {
