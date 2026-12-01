@@ -7,6 +7,6 @@ gitignore = true
 exclude_globs = [
   # Hardware access, checked with the examples on the board.
   "trace-recorder-cortex-m/src/**",
-  "trace-recorder/src/timestamp/riscv_mcycle.rs",
+  "trace-recorder-riscv/src/**",
   "trace-recorder-rtt/src/lib.rs",
 ]

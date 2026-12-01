@@ -1,29 +1,16 @@
-//! The `mcycle` cycle counter of RISC-V cores.
-
 use core::sync::atomic::{AtomicU32, Ordering};
 
 use riscv::register::{mcountinhibit, mcycle};
-
-use super::TimestampSource;
+use trace_recorder::timestamp::TimestampSource;
 
 static FREQUENCY_HZ: AtomicU32 = AtomicU32::new(0);
 
 /// The `mcycle` counter of RISC-V cores, which counts at the core clock.
 ///
-/// ```ignore
-/// use trace_recorder::timestamp::riscv_mcycle::Mcycle;
-///
-/// trace_recorder::timestamp_source!(Mcycle);
-///
-/// Mcycle::enable(clocks.system_clock.freq().to_Hz())?;
-/// ```
-///
-/// Needs the feature `timestamp-riscv-mcycle`, machine mode, and the
-/// `mcountinhibit` register, which cores implementing the privileged spec 1.11
-/// or later have.
-/// Some cores stop the counter at reset, such as the RP2350's Hazard3;
-/// [`enable`](Self::enable) starts it. Nothing else may stop or reset it while
-/// tracing.
+/// Needs machine mode and the `mcountinhibit` register, which cores
+/// implementing the privileged spec 1.11 or later have. Some cores stop the
+/// counter at reset, such as the RP2350's Hazard3; [`enable`](Self::enable)
+/// starts it. Nothing else may stop or reset it while tracing.
 #[derive(Debug)]
 pub struct Mcycle;
 
@@ -31,8 +18,8 @@ impl Mcycle {
     /// Starts the cycle counter, which counts at the core clock `frequency_hz`.
     ///
     /// Call it after configuring the clocks and before
-    /// [`Recorder::enable`](crate::Recorder::enable); the core clock must stay
-    /// at `frequency_hz` while tracing.
+    /// [`Recorder::enable`](trace_recorder::Recorder::enable); the core clock
+    /// must stay at `frequency_hz` while tracing.
     ///
     /// # Errors
     ///

@@ -1,0 +1,22 @@
+[package]
+name = "trace-recorder-riscv"
+description = "RISC-V integration for trace-recorder"
+version = "0.1.0"
+edition.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+license.workspace = true
+categories.workspace = true
+keywords.workspace = true
+
+[package.metadata.docs.rs]
+default-target = "riscv32imac-unknown-none-elf"
+targets = []
+
+[target.'cfg(all(any(target_arch = "riscv32", target_arch = "riscv64"), target_os = "none"))'.dependencies]
+riscv = { version = "0.16", default-features = false }
+thiserror = { version = "2", default-features = false }
+trace-recorder.workspace = true
+
+[lints]
+workspace = true

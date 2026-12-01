@@ -73,10 +73,10 @@ implementation, e.g. `cortex-m`'s `critical-section-single-core`.
 
 ## Timestamp sources
 
-| Source | Description | Cargo feature or crate |
+| Source | Description | Crate |
 | --- | --- | --- |
 | `trace_recorder_cortex_m::Dwt` | DWT cycle counter of ARMv7-M and later cores | [`trace-recorder-cortex-m`](https://crates.io/crates/trace-recorder-cortex-m) |
-| `timestamp::riscv_mcycle::Mcycle` | `mcycle` cycle counter of RISC-V cores in machine mode | `timestamp-riscv-mcycle` |
+| `trace_recorder_riscv::Mcycle` | `mcycle` cycle counter of RISC-V cores in machine mode | [`trace-recorder-riscv`](https://crates.io/crates/trace-recorder-riscv) |
 | `trace_recorder_embassy::EmbassyTime` | Tick counter of the Embassy time driver, on any chip | [`trace-recorder-embassy`](https://crates.io/crates/trace-recorder-embassy) |
 | Custom | Implement `TimestampSource` for a free-running 32-bit counter | |
 

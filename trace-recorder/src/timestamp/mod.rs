@@ -1,27 +1,5 @@
 //! Timestamp source for the recorder.
 
-#[cfg(all(
-    feature = "timestamp-riscv-mcycle",
-    not(docsrs),
-    not(all(
-        any(target_arch = "riscv32", target_arch = "riscv64"),
-        target_os = "none"
-    ))
-))]
-compile_error!("feature `timestamp-riscv-mcycle` needs a bare-metal RISC-V target");
-
-#[cfg(all(
-    feature = "timestamp-riscv-mcycle",
-    any(
-        docsrs,
-        all(
-            any(target_arch = "riscv32", target_arch = "riscv64"),
-            target_os = "none"
-        )
-    )
-))]
-pub mod riscv_mcycle;
-
 /// A free-running, up-counting 32-bit counter.
 ///
 /// Install exactly one with [`timestamp_source!`](crate::timestamp_source).

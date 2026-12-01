@@ -1,4 +1,0 @@
-# Only built for embedded targets.
-exclude = [
-  "src/timestamp/riscv_mcycle.rs",
-]
