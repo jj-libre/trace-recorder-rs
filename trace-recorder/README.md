@@ -11,7 +11,8 @@ which streams traces from bare-metal targets to Tracealyzer.
 ```toml
 # Cargo.toml
 [dependencies]
-trace-recorder = { version = "0.1", features = ["timestamp-cortex-m-dwt"] }
+trace-recorder = "0.1"
+trace-recorder-cortex-m = "0.1"
 trace-recorder-rtt = "0.1"
 rtt-target = "0.6"
 ```
@@ -19,7 +20,7 @@ rtt-target = "0.6"
 ```rust
 // src/main.rs
 use trace_recorder::Start;
-use trace_recorder::timestamp::cortex_m_dwt::Dwt;
+use trace_recorder_cortex_m::Dwt;
 use trace_recorder_rtt::Rtt;
 
 trace_recorder::timestamp_source!(Dwt);
@@ -74,7 +75,7 @@ implementation, e.g. `cortex-m`'s `critical-section-single-core`.
 
 | Source | Description | Cargo feature or crate |
 | --- | --- | --- |
-| `timestamp::cortex_m_dwt::Dwt` | DWT cycle counter of Cortex-M cores that have one | `timestamp-cortex-m-dwt` |
+| `trace_recorder_cortex_m::Dwt` | DWT cycle counter of ARMv7-M and later cores | [`trace-recorder-cortex-m`](https://crates.io/crates/trace-recorder-cortex-m) |
 | `timestamp::riscv_mcycle::Mcycle` | `mcycle` cycle counter of RISC-V cores in machine mode | `timestamp-riscv-mcycle` |
 | `trace_recorder_embassy::EmbassyTime` | Tick counter of the Embassy time driver, on any chip | [`trace-recorder-embassy`](https://crates.io/crates/trace-recorder-embassy) |
 | Custom | Implement `TimestampSource` for a free-running 32-bit counter | |

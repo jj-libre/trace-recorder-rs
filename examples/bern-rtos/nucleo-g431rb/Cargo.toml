@@ -14,7 +14,8 @@ panic-halt = "1.0"
 rtos-trace = "0.2"
 rtt-target = "0.6"
 stm32g4xx-hal = { version = "0.1", features = ["stm32g431"] }
-trace-recorder = { path = "../../../trace-recorder", features = ["timestamp-cortex-m-dwt", "trace-rtos-trace"] }
+trace-recorder = { path = "../../../trace-recorder", features = ["trace-rtos-trace"] }
+trace-recorder-cortex-m = { path = "../../../trace-recorder-cortex-m" }
 trace-recorder-rtt = { path = "../../../trace-recorder-rtt" }
 
 # Bern's configuration for the STM32G431RB.

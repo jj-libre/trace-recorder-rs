@@ -423,12 +423,21 @@ name = "trace-recorder"
 version = "0.1.0"
 dependencies = [
  "allocator-api2",
- "cortex-m",
  "critical-section",
  "riscv",
  "rtos-trace",
  "thiserror",
  "trace-recorder-sys",
+]
+
+[[package]]
+name = "trace-recorder-cortex-m"
+version = "0.1.0"
+dependencies = [
+ "cortex-m",
+ "critical-section",
+ "thiserror",
+ "trace-recorder",
 ]
 
 [[package]]

@@ -15,13 +15,11 @@ rustdoc-args = ["--cfg", "docsrs"]
 
 [features]
 heap-allocator-api2 = ["dep:allocator-api2"]
-timestamp-cortex-m-dwt = ["dep:cortex-m"]
 timestamp-riscv-mcycle = ["dep:riscv"]
 trace-rtos-trace = ["dep:rtos-trace"]
 
 [dependencies]
 allocator-api2 = { version = "0.4", optional = true, default-features = false }
-cortex-m = { version = "0.7", optional = true }
 critical-section = "1.2"
 riscv = { version = "0.16", optional = true, default-features = false }
 rtos-trace = { version = "0.2", optional = true, default-features = false }

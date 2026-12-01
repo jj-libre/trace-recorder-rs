@@ -1,10 +1,7 @@
-//! The DWT cycle counter of Cortex-M cores that have one.
-
 use core::sync::atomic::{AtomicU32, Ordering};
 
 use cortex_m::peripheral::{DCB, DWT};
-
-use super::TimestampSource;
+use trace_recorder::timestamp::TimestampSource;
 
 /// DEMCR.TRCENA, the global enable of the DWT.
 const DEMCR_TRCENA: u32 = 1 << 24;
@@ -15,17 +12,9 @@ static FREQUENCY_HZ: AtomicU32 = AtomicU32::new(0);
 
 /// The DWT cycle counter, which counts at the core clock.
 ///
-/// ```ignore
-/// use trace_recorder::timestamp::cortex_m_dwt::Dwt;
-///
-/// trace_recorder::timestamp_source!(Dwt);
-///
-/// Dwt::enable(clocks.sysclk().raw())?;
-/// ```
-///
-/// Needs the feature `timestamp-cortex-m-dwt`. Nothing else may reset or stop
-/// the counter while tracing; for example, RTIC's DWT/SysTick monotonic resets
-/// it when it starts, so it has to start first.
+/// Nothing else may reset or stop the counter while tracing; for example,
+/// RTIC's DWT/SysTick monotonic resets it when it starts, so it has to start
+/// first.
 #[derive(Debug)]
 pub struct Dwt;
 
@@ -33,8 +22,8 @@ impl Dwt {
     /// Starts the cycle counter, which counts at the core clock `frequency_hz`.
     ///
     /// Call it after configuring the clocks and before
-    /// [`Recorder::enable`](crate::Recorder::enable); the core clock must stay
-    /// at `frequency_hz` while tracing.
+    /// [`Recorder::enable`](trace_recorder::Recorder::enable); the core clock
+    /// must stay at `frequency_hz` while tracing.
     ///
     /// # Errors
     ///

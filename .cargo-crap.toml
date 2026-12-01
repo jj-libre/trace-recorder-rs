@@ -1,5 +1,4 @@
 # Only built for embedded targets.
 exclude = [
-  "src/timestamp/cortex_m_dwt.rs",
   "src/timestamp/riscv_mcycle.rs",
 ]
