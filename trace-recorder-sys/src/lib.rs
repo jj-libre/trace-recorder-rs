@@ -1,4 +1,9 @@
-//! Raw FFI bindings to Percepio TraceRecorder.
+//! Raw FFI bindings to [Percepio TraceRecorder](https://github.com/percepio/TraceRecorderSource)
+//! v4.12.0. Builds the bundled recorder with its BareMetal kernel port.
+//!
+//! Use [`trace-recorder`](https://docs.rs/trace-recorder) instead, which
+//! provides the timestamps, critical sections, and stream port this crate
+//! leaves to Rust.
 //!
 //! # Configuration
 //!
@@ -21,6 +26,11 @@
 //! `TRC_CFG_GET_CURRENT_CORE` or a `TRC_CFG_CORE_COUNT` other than 1. With
 //! `TRC_RECORDER_BUFFER_ALLOCATION_DYNAMIC`, upstream uses the result of
 //! `malloc` unchecked, so the allocation must succeed.
+//!
+//! # Requirements
+//!
+//! Building needs libclang for bindgen and a C compiler for the target, such
+//! as `arm-none-eabi-gcc` with newlib.
 
 #![no_std]
 #![allow(

@@ -3,8 +3,10 @@
 [![crates.io](https://img.shields.io/crates/v/trace-recorder-rtt.svg)](https://crates.io/crates/trace-recorder-rtt)
 [![docs.rs](https://docs.rs/trace-recorder-rtt/badge.svg)](https://docs.rs/trace-recorder-rtt)
 
-A [`trace-recorder`](https://crates.io/crates/trace-recorder) stream port over
-RTT channels from [`rtt-target`](https://crates.io/crates/rtt-target).
+<!-- cargo-rdme start -->
+
+A [`trace-recorder`](https://docs.rs/trace-recorder) stream port over RTT
+channels from [`rtt-target`](https://crates.io/crates/rtt-target): [`Rtt`](https://docs.rs/trace-recorder-rtt/latest/trace_recorder_rtt/struct.Rtt.html).
 
 ```rust
 let channels = rtt_target::rtt_init! {
@@ -21,6 +23,8 @@ trace_recorder_rtt::Rtt::init(channels.up.1, channels.down.1);
 
 trace_recorder::stream_port!(trace_recorder_rtt::Rtt);
 ```
+
+<!-- cargo-rdme end -->
 
 ## License
 

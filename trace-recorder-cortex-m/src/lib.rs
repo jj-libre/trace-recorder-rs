@@ -1,6 +1,6 @@
-//! [`trace-recorder`](https://docs.rs/trace-recorder) integration for Cortex-M.
-//!
-//! For ARMv7-M and later cores; on other targets, the crate is empty.
+//! [`trace-recorder`](https://docs.rs/trace-recorder) integration for
+//! Cortex-M: `Dwt`, a timestamp source on the DWT cycle counter of ARMv7-M and
+//! later cores. On other targets, the crate is empty.
 //!
 //! ```ignore
 //! use trace_recorder_cortex_m::Dwt;

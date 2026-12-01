@@ -1,4 +1,6 @@
-//! [`trace-recorder`](trace_recorder) integration for Embassy.
+//! [`trace-recorder`](https://docs.rs/trace-recorder) integration for
+//! [Embassy](https://embassy.dev): [`EmbassyTime`], a timestamp source on the
+//! tick counter of the Embassy time driver.
 //!
 //! ```ignore
 //! trace_recorder::timestamp_source!(trace_recorder_embassy::EmbassyTime);
