@@ -12,7 +12,7 @@ use panic_halt as _;
 use rp235x_hal as hal;
 use trace_recorder::Start;
 use trace_recorder::stream_port::buffer::StreamBuffer;
-use trace_recorder::timestamp::riscv_mcycle::Mcycle;
+use trace_recorder_riscv::Mcycle;
 use usb_device::class_prelude::UsbBusAllocator;
 use usb_device::prelude::{StringDescriptors, UsbDeviceBuilder, UsbVidPid};
 use usbd_serial::SerialPort;

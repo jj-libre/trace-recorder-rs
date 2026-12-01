@@ -424,7 +424,6 @@ version = "0.1.0"
 dependencies = [
  "allocator-api2",
  "critical-section",
- "riscv",
  "rtos-trace",
  "thiserror",
  "trace-recorder-sys",
@@ -446,6 +445,15 @@ version = "0.1.0"
 dependencies = [
  "critical-section",
  "embassy-time-driver",
+ "trace-recorder",
+]
+
+[[package]]
+name = "trace-recorder-riscv"
+version = "0.1.0"
+dependencies = [
+ "riscv",
+ "thiserror",
  "trace-recorder",
 ]
 

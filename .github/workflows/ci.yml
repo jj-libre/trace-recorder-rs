@@ -42,6 +42,10 @@ jobs:
   clippy:
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    env:
+      CC_riscv32imac_unknown_none_elf: riscv64-unknown-elf-gcc
+      AR_riscv32imac_unknown_none_elf: riscv64-unknown-elf-ar
+      CFLAGS_riscv32imac_unknown_none_elf: --specs=picolibc.specs
     steps:
       - uses: actions/checkout@v7
         with:
@@ -58,16 +62,17 @@ jobs:
       - run: cargo clippy --workspace --all-targets --features trace-rtos-trace,heap-allocator-api2 -- -D warnings
       - run: cargo clippy -p trace-recorder -p trace-recorder-rtt -p trace-recorder-embassy -p trace-recorder-cortex-m --target thumbv7em-none-eabihf --features trace-rtos-trace,heap-allocator-api2 -- -D warnings
       - run: cargo clippy -p trace-recorder -p trace-recorder-rtt -p trace-recorder-embassy --target thumbv6m-none-eabi --features trace-rtos-trace,heap-allocator-api2 -- -D warnings
-      - run: cargo clippy -p trace-recorder -p trace-recorder-rtt -p trace-recorder-embassy --target riscv32imac-unknown-none-elf --features trace-rtos-trace,heap-allocator-api2,timestamp-riscv-mcycle -- -D warnings
-        env:
-          CC_riscv32imac_unknown_none_elf: riscv64-unknown-elf-gcc
-          AR_riscv32imac_unknown_none_elf: riscv64-unknown-elf-ar
-          CFLAGS_riscv32imac_unknown_none_elf: --specs=picolibc.specs
+      - run: cargo clippy -p trace-recorder -p trace-recorder-rtt -p trace-recorder-embassy -p trace-recorder-riscv --target riscv32imac-unknown-none-elf --features trace-rtos-trace,heap-allocator-api2 -- -D warnings
       - run: cargo doc -p trace-recorder-cortex-m --target thumbv7em-none-eabihf --no-deps
         env:
           DOCS_RS: 1
           RUSTDOCFLAGS: -D warnings
+      - run: cargo doc -p trace-recorder-riscv --target riscv32imac-unknown-none-elf --no-deps
+        env:
+          DOCS_RS: 1
+          RUSTDOCFLAGS: -D warnings
       - run: cargo package -p trace-recorder-sys -p trace-recorder -p trace-recorder-cortex-m --target thumbv7em-none-eabihf
+      - run: cargo package -p trace-recorder-sys -p trace-recorder -p trace-recorder-riscv --target riscv32imac-unknown-none-elf
 
   test:
     runs-on: ubuntu-latest
@@ -84,7 +89,7 @@ jobs:
       - run: cargo test --doc -p trace-recorder --features trace-rtos-trace,heap-allocator-api2
       - run: cargo doc -p trace-recorder --all-features --no-deps
         env:
-          RUSTDOCFLAGS: --cfg docsrs -D warnings
+          RUSTDOCFLAGS: -D warnings
       - run: cargo doc -p trace-recorder-rtt -p trace-recorder-embassy --no-deps
         env:
           RUSTDOCFLAGS: -D warnings

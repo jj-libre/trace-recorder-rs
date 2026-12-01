@@ -656,6 +656,7 @@ dependencies = [
  "panic-halt",
  "rp235x-hal",
  "trace-recorder",
+ "trace-recorder-riscv",
  "usb-device",
  "usbd-serial",
 ]
@@ -1105,9 +1106,17 @@ name = "trace-recorder"
 version = "0.1.0"
 dependencies = [
  "critical-section",
- "riscv 0.16.1",
  "thiserror",
  "trace-recorder-sys",
+]
+
+[[package]]
+name = "trace-recorder-riscv"
+version = "0.1.0"
+dependencies = [
+ "riscv 0.16.1",
+ "thiserror",
+ "trace-recorder",
 ]
 
 [[package]]
