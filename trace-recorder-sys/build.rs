@@ -16,6 +16,7 @@ fn main() {
     println!("cargo::rerun-if-changed={}", csrc.display());
     println!("cargo::rerun-if-changed={}", vendor.display());
     println!("cargo::rerun-if-env-changed={CONFIG_VAR}");
+    println!("cargo::rerun-if-env-changed=DOCS_RS");
 
     assert!(
         vendor.join("include").join("trcRecorder.h").exists(),
@@ -66,12 +67,16 @@ fn main() {
         format!("\"{path}\"")
     });
 
-    let mut build = cc::Build::new();
-    build.files(&sources).includes(&include_dirs);
-    if let Some(header) = &config_header {
-        build.define("TRC_RS_CONFIG_HEADER", header.as_str());
+    // docs.rs has no C compiler for embedded targets, and the docs only need
+    // the bindings.
+    if env::var_os("DOCS_RS").is_none() {
+        let mut build = cc::Build::new();
+        build.files(&sources).includes(&include_dirs);
+        if let Some(header) = &config_header {
+            build.define("TRC_RS_CONFIG_HEADER", header.as_str());
+        }
+        build.compile("tracerecorder");
     }
-    build.compile("tracerecorder");
 
     // The host's system headers don't fit other targets, and clang's own
     // headers cover what the recorder includes.

@@ -5,8 +5,13 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
 
 fn build(config: &str) -> Output {
+    command(config).output().unwrap()
+}
+
+fn command(config: &str) -> Command {
     let cargo = std::env::var_os("CARGO").unwrap_or_else(|| "cargo".into());
-    Command::new(cargo)
+    let mut command = Command::new(cargo);
+    command
         .args(["build", "--quiet", "--message-format=json"])
         .arg("--manifest-path")
         .arg(Path::new(env!("CARGO_MANIFEST_DIR")).join("Cargo.toml"))
@@ -14,9 +19,18 @@ fn build(config: &str) -> Output {
         .arg(Path::new(env!("CARGO_TARGET_TMPDIR")).join("config-build"))
         .env("TRACE_RECORDER_CONFIG", config)
         // A default that precedes the user's header would be redefined by it.
-        .env("BINDGEN_EXTRA_CLANG_ARGS", "-Werror=macro-redefined")
-        .output()
-        .unwrap()
+        .env("BINDGEN_EXTRA_CLANG_ARGS", "-Werror=macro-redefined");
+    command
+}
+
+fn build_without_c_compiler(docs_rs: bool) -> Output {
+    let path = header("no_c_compiler.h", "");
+    let mut command = command(path.to_str().unwrap());
+    command.env("CC", "trc-rs-missing-cc");
+    if docs_rs {
+        command.env("DOCS_RS", "1");
+    }
+    command.output().unwrap()
 }
 
 fn header(name: &str, content: &str) -> PathBuf {
@@ -142,6 +156,20 @@ fn test_builds_without_heaps() {
     let output = build(path.to_str().unwrap());
 
     assert_succeeds(&output);
+}
+
+#[test]
+fn test_docs_rs_build_needs_no_c_compiler() {
+    let output = build_without_c_compiler(true);
+
+    assert_succeeds(&output);
+}
+
+#[test]
+fn test_build_without_c_compiler_fails() {
+    let output = build_without_c_compiler(false);
+
+    assert!(!output.status.success(), "the build succeeded");
 }
 
 #[test]
