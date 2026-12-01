@@ -16,7 +16,7 @@ pub mod extension;
 pub mod heap;
 pub mod interval;
 pub mod isr;
-mod recorder;
+pub mod recorder;
 pub mod runnable;
 pub mod state_machine;
 pub mod stream_port;
