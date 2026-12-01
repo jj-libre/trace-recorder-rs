@@ -10,6 +10,7 @@ which streams traces from bare-metal targets to Tracealyzer.
 | [`trace-recorder`](trace-recorder) | Safe `no_std` API | [![crates.io](https://img.shields.io/crates/v/trace-recorder.svg)](https://crates.io/crates/trace-recorder) [![docs.rs](https://docs.rs/trace-recorder/badge.svg)](https://docs.rs/trace-recorder) |
 | [`trace-recorder-sys`](trace-recorder-sys) | Raw FFI bindings | [![crates.io](https://img.shields.io/crates/v/trace-recorder-sys.svg)](https://crates.io/crates/trace-recorder-sys) [![docs.rs](https://docs.rs/trace-recorder-sys/badge.svg)](https://docs.rs/trace-recorder-sys) |
 | [`trace-recorder-rtt`](trace-recorder-rtt) | RTT stream port | [![crates.io](https://img.shields.io/crates/v/trace-recorder-rtt.svg)](https://crates.io/crates/trace-recorder-rtt) [![docs.rs](https://docs.rs/trace-recorder-rtt/badge.svg)](https://docs.rs/trace-recorder-rtt) |
+| [`trace-recorder-cortex-m`](trace-recorder-cortex-m) | Cortex-M integration | [![crates.io](https://img.shields.io/crates/v/trace-recorder-cortex-m.svg)](https://crates.io/crates/trace-recorder-cortex-m) [![docs.rs](https://docs.rs/trace-recorder-cortex-m/badge.svg)](https://docs.rs/trace-recorder-cortex-m) |
 | [`trace-recorder-embassy`](trace-recorder-embassy) | Embassy integration | [![crates.io](https://img.shields.io/crates/v/trace-recorder-embassy.svg)](https://crates.io/crates/trace-recorder-embassy) [![docs.rs](https://docs.rs/trace-recorder-embassy/badge.svg)](https://docs.rs/trace-recorder-embassy) |
 | [`examples`](examples) | Examples for `trace-recorder` | |
 

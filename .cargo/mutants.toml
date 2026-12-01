@@ -5,8 +5,8 @@ features = ["trace-recorder/trace-rtos-trace", "trace-recorder/heap-allocator-ap
 gitignore = true
 
 exclude_globs = [
-  # Only built for embedded targets.
-  "trace-recorder/src/timestamp/cortex_m_dwt.rs",
+  # Hardware access, checked with the examples on the board.
+  "trace-recorder-cortex-m/src/**",
   "trace-recorder/src/timestamp/riscv_mcycle.rs",
   "trace-recorder-rtt/src/lib.rs",
 ]

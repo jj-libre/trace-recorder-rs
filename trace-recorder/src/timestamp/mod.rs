@@ -1,31 +1,6 @@
 //! Timestamp source for the recorder.
 
 #[cfg(all(
-    feature = "timestamp-cortex-m-dwt",
-    not(docsrs),
-    not(all(target_arch = "arm", target_os = "none"))
-))]
-compile_error!("feature `timestamp-cortex-m-dwt` needs a bare-metal Cortex-M target");
-
-#[cfg(all(
-    feature = "timestamp-cortex-m-dwt",
-    not(docsrs),
-    target_arch = "arm",
-    target_os = "none",
-    not(target_has_atomic = "32")
-))]
-compile_error!("feature `timestamp-cortex-m-dwt` needs a DWT cycle counter, which ARMv6-M lacks");
-
-#[cfg(all(
-    feature = "timestamp-cortex-m-dwt",
-    any(
-        docsrs,
-        all(target_arch = "arm", target_os = "none", target_has_atomic = "32")
-    )
-))]
-pub mod cortex_m_dwt;
-
-#[cfg(all(
     feature = "timestamp-riscv-mcycle",
     not(docsrs),
     not(all(
