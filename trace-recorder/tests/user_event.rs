@@ -5,7 +5,8 @@ mod psf;
 mod stream;
 
 use psf::PRINT;
-use trace_recorder::user_event::{check_format, fixed_signature};
+use trace_recorder::user_event::fixed::fixed_signature;
+use trace_recorder::user_event::printf::check_format;
 use trace_recorder::{CreateError, Start, sys};
 
 #[test]

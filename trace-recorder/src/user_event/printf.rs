@@ -19,7 +19,7 @@ use crate::sys;
 ///
 /// The arguments for numbers are integers of up to 32 bits, signed or
 /// unsigned for any number placeholder; see
-/// [`PrintfArg`](crate::user_event::PrintfArg). The format and the arguments
+/// [`PrintfArg`](crate::user_event::format::PrintfArg). The format and the arguments
 /// take at most 52 bytes on 32-bit targets and 112 bytes on 64-bit ones; the
 /// rest of the format is cut off. For shorter events, see
 /// [`fixed_format!`](crate::fixed_format) and
@@ -48,7 +48,7 @@ use crate::sys;
 macro_rules! printf {
     ($channel:expr, $format:expr $(, $arg:expr)* $(,)?) => {{
         const __KINDS: [bool; <[&str]>::len(&[$(stringify!($arg)),*])] =
-            $crate::user_event::check_format($format);
+            $crate::user_event::printf::check_format($format);
         $crate::user_event::UserEventChannel::printf(
             &$channel,
             $format,

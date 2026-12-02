@@ -85,11 +85,11 @@ pub enum ElfError {
 macro_rules! print_compact {
     ($channel:expr, $format:expr $(, $arg:expr)* $(,)?) => {{
         const __KINDS: [bool; <[&str]>::len(&[$(stringify!($arg)),*])] =
-            $crate::user_event::check_compact_format($format);
-        const _: () = $crate::user_event::check_channel($channel);
-        static __CHANNEL: [u8; $channel.len() + 1] = $crate::user_event::nul_terminated($channel);
-        static __FORMAT: [u8; $format.len() + 1] = $crate::user_event::nul_terminated($format);
-        $crate::user_event::print_compact(
+            $crate::user_event::compact::check_compact_format($format);
+        const _: () = $crate::user_event::compact::check_channel($channel);
+        static __CHANNEL: [u8; $channel.len() + 1] = $crate::user_event::compact::nul_terminated($channel);
+        static __FORMAT: [u8; $format.len() + 1] = $crate::user_event::compact::nul_terminated($format);
+        $crate::user_event::compact::print_compact(
             &__CHANNEL,
             &__FORMAT,
             &$crate::__printf_words!(__KINDS; (0); []; $($arg,)*),
