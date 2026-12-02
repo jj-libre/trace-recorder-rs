@@ -130,6 +130,9 @@ jobs:
   coverage:
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    permissions:
+      contents: read
+      id-token: write
     steps:
       - uses: actions/checkout@v7
         with:
@@ -145,6 +148,10 @@ jobs:
       - run: cargo llvm-cov nextest -p trace-recorder --all-features
       - run: cargo llvm-cov report -p trace-recorder --lcov --output-path lcov.info
       - run: cargo crap -p trace-recorder --lcov lcov.info --format markdown --fail-above >> "$GITHUB_STEP_SUMMARY"
+      - uses: codecov/codecov-action@v5
+        with:
+          files: lcov.info
+          use_oidc: true
 
   mutation:
     runs-on: ubuntu-latest
