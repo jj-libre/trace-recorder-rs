@@ -1,3 +1,5 @@
+//! The DWT cycle counter as a timestamp source.
+
 use core::sync::atomic::{AtomicU32, Ordering};
 
 use cortex_m::peripheral::{DCB, DWT};

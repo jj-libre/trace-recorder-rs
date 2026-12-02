@@ -10,7 +10,7 @@
 machine mode on bare metal. On other targets, the crate is empty.
 
 ```rust
-use trace_recorder_riscv::Mcycle;
+use trace_recorder_riscv::mcycle::Mcycle;
 
 trace_recorder::timestamp_source!(Mcycle);
 

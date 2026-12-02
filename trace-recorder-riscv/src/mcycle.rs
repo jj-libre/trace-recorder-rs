@@ -1,3 +1,5 @@
+//! The `mcycle` counter as a timestamp source.
+
 use core::sync::atomic::{AtomicU32, Ordering};
 
 use riscv::register::{mcountinhibit, mcycle};

@@ -7,7 +7,7 @@ use panic_halt as _;
 use rtt_target::rtt_init;
 // Links the interrupt vectors.
 use stm32g4xx_hal as _;
-use trace_recorder_cortex_m::Dwt;
+use trace_recorder_cortex_m::dwt::Dwt;
 use trace_recorder_rtt::Rtt;
 
 /// Core clock after reset (HSI16).

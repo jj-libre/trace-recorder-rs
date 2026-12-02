@@ -10,7 +10,7 @@ Cortex-M: `Dwt`, a timestamp source on the DWT cycle counter of ARMv7-M and
 later cores. On other targets, the crate is empty.
 
 ```rust
-use trace_recorder_cortex_m::Dwt;
+use trace_recorder_cortex_m::dwt::Dwt;
 
 trace_recorder::timestamp_source!(Dwt);
 
