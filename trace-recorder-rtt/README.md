@@ -2,6 +2,7 @@
 
 [![crates.io](https://img.shields.io/crates/v/trace-recorder-rtt.svg)](https://crates.io/crates/trace-recorder-rtt)
 [![docs.rs](https://docs.rs/trace-recorder-rtt/badge.svg)](https://docs.rs/trace-recorder-rtt)
+[![license](https://img.shields.io/crates/l/trace-recorder-rtt.svg)](#license)
 
 <!-- cargo-rdme start -->
 
