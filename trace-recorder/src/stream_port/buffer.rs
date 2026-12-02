@@ -25,7 +25,7 @@ const COMMAND_CAPACITY: usize = 32;
 /// trace_recorder::stream_port!(TRACE);
 ///
 /// let mut chunk = [0; 128];
-/// let len = TRACE.drain_into(&mut chunk);
+/// let len = TRACE.pop_trace(&mut chunk);
 /// uart.write(&chunk[..len]);
 ///
 /// let accepted = TRACE.push_commands(&received);
@@ -37,10 +37,10 @@ const COMMAND_CAPACITY: usize = 32;
 /// `TRC_CFG_STREAM_PORT_USE_INTERNAL_BUFFER` 0, the default.
 ///
 /// The buffer is cleared every time tracing starts, so that the start data
-/// fits. Data drained before that may still reach the host after the new
+/// fits. Data popped before that may still reach the host after the new
 /// start.
 ///
-/// [`drain_into`](Self::drain_into) and [`push_commands`](Self::push_commands)
+/// [`pop_trace`](Self::pop_trace) and [`push_commands`](Self::push_commands)
 /// copy inside a critical section, so keep chunks small, such as 64 to 256
 /// bytes. With [`Start::AwaitHost`](crate::Start::AwaitHost),
 /// [`Recorder::enable`](crate::Recorder::enable) blocks until the host's start
@@ -84,8 +84,9 @@ impl<const N: usize> StreamBuffer<N> {
         }
     }
 
-    /// Moves buffered trace data into `buf` and returns its length.
-    pub fn drain_into(&self, buf: &mut [u8]) -> usize {
+    /// Pops buffered trace bytes into `buf` and returns how many it popped.
+    #[must_use = "the popped bytes are lost without their length"]
+    pub fn pop_trace(&self, buf: &mut [u8]) -> usize {
         critical_section::with(|cs| self.trace.borrow_ref_mut(cs).pop(buf))
     }
 
@@ -191,9 +192,9 @@ mod tests {
     fn test_default_buffer_is_empty() {
         let buffer = StreamBuffer::<MIN_START_CAPACITY>::default();
 
-        let drained = buffer.drain_into(&mut [0; 8]);
+        let popped = buffer.pop_trace(&mut [0; 8]);
 
-        assert_eq!(drained, 0);
+        assert_eq!(popped, 0);
     }
 
     #[test]

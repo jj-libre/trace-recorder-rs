@@ -59,7 +59,7 @@ fn main() -> ! {
         }
         recorder.poll();
 
-        let len = TRACE.drain_into(&mut chunk);
+        let len = TRACE.pop_trace(&mut chunk);
         tx.write_all(&chunk[..len]).unwrap();
 
         if ms.is_multiple_of(100) {
