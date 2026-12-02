@@ -2,6 +2,7 @@
 
 [![crates.io](https://img.shields.io/crates/v/trace-recorder-cortex-m.svg)](https://crates.io/crates/trace-recorder-cortex-m)
 [![docs.rs](https://docs.rs/trace-recorder-cortex-m/badge.svg)](https://docs.rs/trace-recorder-cortex-m)
+[![license](https://img.shields.io/crates/l/trace-recorder-cortex-m.svg)](#license)
 
 <!-- cargo-rdme start -->
 
