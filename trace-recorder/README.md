@@ -22,7 +22,7 @@ rtt-target = "0.6"
 ```rust
 // src/main.rs
 use trace_recorder::Start;
-use trace_recorder_cortex_m::Dwt;
+use trace_recorder_cortex_m::dwt::Dwt;
 use trace_recorder_rtt::Rtt;
 
 trace_recorder::timestamp_source!(Dwt);

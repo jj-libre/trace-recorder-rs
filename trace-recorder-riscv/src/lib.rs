@@ -3,7 +3,7 @@
 //! machine mode on bare metal. On other targets, the crate is empty.
 //!
 //! ```ignore
-//! use trace_recorder_riscv::Mcycle;
+//! use trace_recorder_riscv::mcycle::Mcycle;
 //!
 //! trace_recorder::timestamp_source!(Mcycle);
 //!
@@ -16,10 +16,4 @@
     target_os = "none",
     any(target_arch = "riscv32", target_arch = "riscv64")
 ))]
-mod mcycle;
-
-#[cfg(all(
-    target_os = "none",
-    any(target_arch = "riscv32", target_arch = "riscv64")
-))]
-pub use mcycle::{Mcycle, McycleError};
+pub mod mcycle;
