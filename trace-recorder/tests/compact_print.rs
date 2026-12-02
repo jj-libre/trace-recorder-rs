@@ -7,7 +7,9 @@ mod stream;
 use std::ffi::{CStr, c_char};
 
 use psf::Event;
-use trace_recorder::user_event::{ElfError, check_channel, check_compact_format, nul_terminated};
+use trace_recorder::user_event::compact::{
+    ElfError, check_channel, check_compact_format, nul_terminated,
+};
 use trace_recorder::{Start, sys};
 
 /// The NUL-terminated string at the address in word `index` of `event`.

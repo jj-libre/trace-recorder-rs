@@ -16,7 +16,7 @@ macro_rules! __printf_words {
         $crate::__printf_words!(
             $kinds;
             ($($index)* + 1);
-            [$($word,)* $crate::user_event::word::<{ $kinds[$($index)*] }, _>($arg),];
+            [$($word,)* $crate::user_event::format::word::<{ $kinds[$($index)*] }, _>($arg),];
             $($rest,)*
         )
     };

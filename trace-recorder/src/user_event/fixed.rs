@@ -1,8 +1,9 @@
 //! Prints with a format registered once, so that each event holds only the
 //! format's handle.
 
+use super::format::PrintfArg;
 use super::format::placeholders;
-use super::{MAX_FIXED_ARGUMENTS, MAX_SYMBOL_LENGTH, PrintfArg, UserEventChannel, sealed};
+use super::{MAX_FIXED_ARGUMENTS, MAX_SYMBOL_LENGTH, UserEventChannel, sealed};
 use crate::{CreateError, Recorder, sys};
 
 impl<S> Recorder<S> {
@@ -101,7 +102,9 @@ unsafe impl<const SIGNATURE: u8> Sync for FixedFormat<SIGNATURE> {}
 #[macro_export]
 macro_rules! fixed_format {
     ($recorder:expr, $format:expr $(,)?) => {
-        $recorder.register_fixed_format::<{ $crate::user_event::fixed_signature($format) }>($format)
+        $recorder.register_fixed_format::<{ $crate::user_event::fixed::fixed_signature($format) }>(
+            $format,
+        )
     };
 }
 
@@ -110,7 +113,7 @@ macro_rules! fixed_format {
 #[macro_export]
 macro_rules! fixed_format_type {
     ($format:expr $(,)?) => {
-        $crate::user_event::FixedFormat<{ $crate::user_event::fixed_signature($format) }>
+        $crate::user_event::fixed::FixedFormat<{ $crate::user_event::fixed::fixed_signature($format) }>
     };
 }
 

@@ -9,15 +9,10 @@
 //! - [`print_compact!`](crate::print_compact) records the addresses of channel
 //!   and format, which Tracealyzer reads from the program's ELF file.
 
-mod compact;
-mod fixed;
-mod format;
-mod printf;
-
-pub use compact::{ElfError, check_channel, check_compact_format, nul_terminated, print_compact};
-pub use fixed::{FixedArgs, FixedFormat, fixed_signature};
-pub use format::{PrintfArg, word};
-pub use printf::check_format;
+pub mod compact;
+pub mod fixed;
+pub mod format;
+pub mod printf;
 
 use crate::{CreateError, Recorder, sys};
 
