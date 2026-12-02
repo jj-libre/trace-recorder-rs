@@ -12,7 +12,7 @@ fn check(name: &str, content: &str) -> Output {
         .arg("--manifest-path")
         .arg(Path::new(env!("CARGO_MANIFEST_DIR")).join("Cargo.toml"))
         .arg("--target-dir")
-        .arg(dir.join("config-check"))
+        .arg(dir.join("config-check").join(name))
         .env("TRACE_RECORDER_CONFIG", header(dir, name, content))
         .output()
         .unwrap()
@@ -22,7 +22,9 @@ fn header(dir: &Path, name: &str, content: &str) -> PathBuf {
     let dir = dir.join("config-check-headers");
     fs::create_dir_all(&dir).unwrap();
     let path = dir.join(name);
-    fs::write(&path, content).unwrap();
+    if fs::read_to_string(&path).ok().as_deref() != Some(content) {
+        fs::write(&path, content).unwrap();
+    }
     path
 }
 
