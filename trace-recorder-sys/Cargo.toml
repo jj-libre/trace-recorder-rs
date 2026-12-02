@@ -13,6 +13,7 @@ include = [
   "/build.rs",
   "/src/",
   "/csrc/",
+  "/tests/",
   "/LICENSE-APACHE",
   "/vendor/TraceRecorderSource/LICENSE.md",
   "/vendor/TraceRecorderSource/*.c",
