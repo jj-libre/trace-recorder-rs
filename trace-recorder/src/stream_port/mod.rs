@@ -148,7 +148,7 @@ mod tests {
         let written = unsafe { write(&port, ptr::null(), 0) };
 
         assert!(written);
-        assert_eq!(port.drain_into(&mut [0; 1]), 0);
+        assert_eq!(port.pop_trace(&mut [0; 1]), 0);
     }
 
     #[test]

@@ -71,7 +71,7 @@ fn main() -> ! {
         debug_assert_eq!(pushed, len);
         recorder.poll();
 
-        let len = TRACE.drain_into(&mut chunk);
+        let len = TRACE.pop_trace(&mut chunk);
         tx.write(&chunk[..len]).unwrap();
         CurrentThreadHandle::get().delay(Duration::from_millis(5));
     }

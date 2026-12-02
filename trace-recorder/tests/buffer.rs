@@ -14,7 +14,7 @@ fn drain() -> Vec<u8> {
     let mut data = Vec::new();
     let mut chunk = [0; 100];
     loop {
-        let len = TRACE.drain_into(&mut chunk);
+        let len = TRACE.pop_trace(&mut chunk);
         if len == 0 {
             return data;
         }

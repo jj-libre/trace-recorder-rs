@@ -81,7 +81,7 @@ fn main() -> ! {
         recorder.poll();
 
         if pending.is_empty() {
-            pending = 0..TRACE.drain_into(&mut chunk);
+            pending = 0..TRACE.pop_trace(&mut chunk);
         }
         if let Ok(written) = serial.write(&chunk[pending.clone()]) {
             pending.start += written;
