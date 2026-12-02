@@ -420,7 +420,7 @@ dependencies = [
 
 [[package]]
 name = "trace-recorder"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "allocator-api2",
  "critical-section",
@@ -431,7 +431,7 @@ dependencies = [
 
 [[package]]
 name = "trace-recorder-cortex-m"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "cortex-m",
  "critical-section",
@@ -441,7 +441,7 @@ dependencies = [
 
 [[package]]
 name = "trace-recorder-embassy"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "critical-section",
  "embassy-time-driver",
@@ -450,7 +450,7 @@ dependencies = [
 
 [[package]]
 name = "trace-recorder-riscv"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "riscv",
  "thiserror",
@@ -459,7 +459,7 @@ dependencies = [
 
 [[package]]
 name = "trace-recorder-rtt"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "critical-section",
  "rtt-target",
@@ -468,7 +468,7 @@ dependencies = [
 
 [[package]]
 name = "trace-recorder-sys"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "bindgen",
  "cc",
