@@ -17,6 +17,7 @@ env:
 
 jobs:
   commits:
+    if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -26,8 +27,7 @@ jobs:
       - uses: taiki-e/install-action@v2
         with:
           tool: cocogitto
-      - name: Check commits after the initial commit
-        run: cog check --ignore-merge-commits d5ec8a6..HEAD
+      - run: cog check --ignore-merge-commits ${{ github.event.pull_request.base.sha }}..HEAD
 
   fmt:
     runs-on: ubuntu-latest
