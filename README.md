@@ -6,6 +6,8 @@
 Rust support for [Percepio TraceRecorder](https://github.com/percepio/TraceRecorderSource),
 which streams traces from bare-metal targets to Tracealyzer.
 
+![Overview](resources/img/overview/overview.svg)
+
 ## Crates
 
 ### Core
