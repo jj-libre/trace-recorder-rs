@@ -74,7 +74,9 @@ pub unsafe fn read(port: &impl StreamPort, data: *mut c_void, size: u32) -> u32 
 /// such as a probe, which stalls the recorder meanwhile.
 pub unsafe trait StreamPort: Sync {
     /// Writes `data` completely and returns `true`, or writes nothing and
-    /// returns `false`. Partial writes corrupt the stream.
+    /// returns `false`. Partial writes corrupt the stream; only a port whose
+    /// host can't receive the stream may discard data, also part of it, and
+    /// return `true`.
     fn write(&self, data: &[u8]) -> bool;
 
     /// Reads pending host commands into `buf` and returns the number of bytes

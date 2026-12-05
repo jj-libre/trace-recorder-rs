@@ -82,6 +82,7 @@
 //! | Port | Description | Crate |
 //! | --- | --- | --- |
 //! | `Rtt` | RTT channels from `rtt-target`, read by a debug probe | [`trace-recorder-rtt`](https://docs.rs/trace-recorder-rtt) |
+//! | `Itm` | ITM stimulus port of ARMv7-M and ARMv8-M Mainline cores, read by a debug probe through SWO or a trace port | [`trace-recorder-cortex-m`](https://docs.rs/trace-recorder-cortex-m) |
 //! | [`StreamBuffer`](stream_port::buffer::StreamBuffer) | A buffer the application drains to any transport, such as a UART | |
 //! | Custom | Implement [`StreamPort`](stream_port::StreamPort) | |
 //!
