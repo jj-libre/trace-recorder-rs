@@ -1,7 +1,7 @@
 # Bare metal on the Nucleo-G431RB
 
-One binary per feature, each streaming over RTT except `uart`. Run one with
-`cargo run --release --bin <binary>`; it flashes with
+One binary per feature, each streaming over RTT except `uart` and `itm`. Run
+one with `cargo run --release --bin <binary>`; it flashes with
 [probe-rs](https://probe.rs).
 
 | Binary | Shows |
@@ -19,3 +19,4 @@ One binary per feature, each streaming over RTT except `uart`. Run one with
 | `heap` | Heap usage through a traced global allocator |
 | `extension` | Events of TraceRecorder's extension example |
 | `uart` | User events over a UART instead of RTT |
+| `itm` | User events over ITM and SWO instead of RTT |
