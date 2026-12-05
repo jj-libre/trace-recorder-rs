@@ -91,6 +91,7 @@ implementation, e.g. `cortex-m`'s `critical-section-single-core`.
 | Port | Description | Crate |
 | --- | --- | --- |
 | `Rtt` | RTT channels from `rtt-target`, read by a debug probe | [`trace-recorder-rtt`](https://docs.rs/trace-recorder-rtt) |
+| `Itm` | ITM stimulus port of ARMv7-M and ARMv8-M Mainline cores, read by a debug probe through SWO or a trace port | [`trace-recorder-cortex-m`](https://docs.rs/trace-recorder-cortex-m) |
 | [`StreamBuffer`](https://docs.rs/trace-recorder/latest/trace_recorder/stream_port/buffer/struct.StreamBuffer.html) | A buffer the application drains to any transport, such as a UART | |
 | Custom | Implement [`StreamPort`](https://docs.rs/trace-recorder/latest/trace_recorder/stream_port/trait.StreamPort.html) | |
 
