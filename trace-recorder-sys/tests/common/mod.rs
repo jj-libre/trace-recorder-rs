@@ -1,0 +1,83 @@
+//! The symbols the recorder needs from Rust, kept as simple as possible.
+
+use std::ffi::c_void;
+use std::slice;
+use std::sync::Mutex;
+use std::sync::atomic::{AtomicU32, Ordering};
+
+use trace_recorder_sys as sys;
+
+pub static NOW: AtomicU32 = AtomicU32::new(0);
+
+static LAST_WRITE: Mutex<Vec<u8>> = Mutex::new(Vec::new());
+
+#[unsafe(no_mangle)]
+extern "C" fn trc_rs_timestamp_now() -> u32 {
+    NOW.load(Ordering::Relaxed)
+}
+
+#[unsafe(no_mangle)]
+extern "C" fn trc_rs_timestamp_frequency_hz() -> u32 {
+    1_000_000
+}
+
+#[unsafe(no_mangle)]
+extern "C" fn trc_rs_critical_section_acquire() -> u64 {
+    0
+}
+
+#[unsafe(no_mangle)]
+extern "C" fn trc_rs_critical_section_release(_: u64) {}
+
+/// # Safety
+///
+/// `data` must be valid for reads of `size` bytes.
+#[unsafe(no_mangle)]
+unsafe extern "C" fn trc_rs_stream_port_write(data: *const c_void, size: u32) -> bool {
+    // SAFETY: The recorder passes a buffer valid for `size` bytes.
+    let data = unsafe { slice::from_raw_parts(data.cast::<u8>(), size as usize) };
+    *LAST_WRITE.lock().unwrap() = data.to_vec();
+    true
+}
+
+#[unsafe(no_mangle)]
+extern "C" fn trc_rs_stream_port_read(_: *mut c_void, _: u32) -> u32 {
+    0
+}
+
+#[unsafe(no_mangle)]
+extern "C" fn trc_rs_stream_port_begin() {}
+
+pub fn init() {
+    assert_eq!(
+        std::env::var("NEXTEST").as_deref(),
+        Ok("1"),
+        "the host tests need `cargo nextest run`: the recorder initializes once per process"
+    );
+    // SAFETY: The symbols above provide what the recorder needs from Rust.
+    let result = unsafe { sys::trc_rs_initialize() };
+    assert_eq!(result, sys::traceResult::from(sys::TRC_SUCCESS));
+}
+
+pub fn enable() {
+    // SAFETY: The recorder is initialized.
+    let result = unsafe { sys::trc_rs_enable(sys::TRC_START) };
+    assert_eq!(result, sys::traceResult::from(sys::TRC_SUCCESS));
+}
+
+/// The code and parameters of the event that the recorder wrote last.
+pub fn last_event() -> (u32, Vec<sys::TraceUnsignedBaseType_t>) {
+    const HEADER_SIZE: usize = size_of::<sys::TraceEvent0_t>();
+    const WORD_SIZE: usize = size_of::<sys::TraceUnsignedBaseType_t>();
+    let data = LAST_WRITE.lock().unwrap();
+    let code = u32::from(u16::from_ne_bytes([data[0], data[1]])) % sys::TRC_RS_EVENT_CODE_LIMIT;
+    let params = data[HEADER_SIZE..]
+        .chunks_exact(WORD_SIZE)
+        .map(|word| sys::TraceUnsignedBaseType_t::from_ne_bytes(word.try_into().unwrap()))
+        .collect();
+    (code, params)
+}
+
+pub fn last_event_code() -> u32 {
+    last_event().0
+}
