@@ -131,6 +131,20 @@ macro_rules! stream_port {
             extern "C" fn trc_rs_stream_port_begin() {
                 $crate::stream_port::StreamPort::begin(__trc_rs_port())
             }
+
+            // Only compile if the signatures match the C declarations.
+            let _ = [
+                $crate::sys::trc_rs_stream_port_write,
+                trc_rs_stream_port_write,
+            ];
+            let _ = [
+                $crate::sys::trc_rs_stream_port_read,
+                trc_rs_stream_port_read,
+            ];
+            let _ = [
+                $crate::sys::trc_rs_stream_port_begin,
+                trc_rs_stream_port_begin,
+            ];
         };
     };
 }

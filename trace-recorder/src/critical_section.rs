@@ -13,6 +13,18 @@ const _: () = assert!(
     "critical_section::RestoreState does not fit into the recorder's uint64_t"
 );
 
+// Only compile if the signatures match the C declarations.
+const _: () = {
+    let _ = [
+        crate::sys::trc_rs_critical_section_acquire,
+        trc_rs_critical_section_acquire,
+    ];
+    let _ = [
+        crate::sys::trc_rs_critical_section_release,
+        trc_rs_critical_section_release,
+    ];
+};
+
 #[unsafe(no_mangle)]
 extern "C" fn trc_rs_critical_section_acquire() -> u64 {
     // SAFETY: The recorder releases every acquired critical section with

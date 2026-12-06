@@ -43,6 +43,13 @@ macro_rules! timestamp_source {
             extern "C" fn trc_rs_timestamp_frequency_hz() -> u32 {
                 $crate::timestamp::TimestampSource::frequency_hz(__trc_rs_source())
             }
+
+            // Only compile if the signatures match the C declarations.
+            let _ = [$crate::sys::trc_rs_timestamp_now, trc_rs_timestamp_now];
+            let _ = [
+                $crate::sys::trc_rs_timestamp_frequency_hz,
+                trc_rs_timestamp_frequency_hz,
+            ];
         };
     };
 }

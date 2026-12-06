@@ -6,12 +6,8 @@
 #ifndef TRC_STREAM_PORT_H
 #define TRC_STREAM_PORT_H
 
-#if (TRC_USE_TRACEALYZER_RECORDER == 1)
-
 #include <stdbool.h>
 #include <stdint.h>
-#include <trcTypes.h>
-#include <trcStreamPortConfig.h>
 
 #ifdef __cplusplus
 extern "C" {
@@ -20,6 +16,19 @@ extern "C" {
 bool trc_rs_stream_port_write(const void* data, uint32_t size);
 uint32_t trc_rs_stream_port_read(void* data, uint32_t size);
 void trc_rs_stream_port_begin(void);
+
+#ifdef __cplusplus
+}
+#endif
+
+#if (TRC_USE_TRACEALYZER_RECORDER == 1)
+
+#include <trcTypes.h>
+#include <trcStreamPortConfig.h>
+
+#ifdef __cplusplus
+extern "C" {
+#endif
 
 typedef struct TraceStreamPortBuffer
 {
