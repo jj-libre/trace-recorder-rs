@@ -48,6 +48,26 @@ extern "C" fn trc_rs_stream_port_read(_: *mut c_void, _: u32) -> u32 {
 #[unsafe(no_mangle)]
 extern "C" fn trc_rs_stream_port_begin() {}
 
+// Only compile if the signatures match the C declarations.
+const _: () = {
+    let _ = [sys::trc_rs_timestamp_now, trc_rs_timestamp_now];
+    let _ = [
+        sys::trc_rs_timestamp_frequency_hz,
+        trc_rs_timestamp_frequency_hz,
+    ];
+    let _ = [
+        sys::trc_rs_critical_section_acquire,
+        trc_rs_critical_section_acquire,
+    ];
+    let _ = [
+        sys::trc_rs_critical_section_release,
+        trc_rs_critical_section_release,
+    ];
+    let _ = [sys::trc_rs_stream_port_write, trc_rs_stream_port_write];
+    let _ = [sys::trc_rs_stream_port_read, trc_rs_stream_port_read];
+    let _ = [sys::trc_rs_stream_port_begin, trc_rs_stream_port_begin];
+};
+
 pub fn init() {
     assert_eq!(
         std::env::var("NEXTEST").as_deref(),

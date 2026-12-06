@@ -100,8 +100,8 @@ fn main() {
         .layout_tests(false)
         .clang_macro_fallback()
         .clang_macro_fallback_build_dir(&out_dir)
-        .allowlist_function("xTrace.*")
-        .allowlist_file(".*trc_rs_shim.h")
+        // Upstream's API, plus the shim and the symbols defined by Rust.
+        .allowlist_function("xTrace.*|trc_rs_.*")
         .allowlist_type("Trace.*|traceResult")
         .allowlist_var("TRC_.*|TRACE_KERNEL_VERSION|PSF_EVENT_.*")
         .parse_callbacks(Box::new(bindgen::CargoCallbacks::new()))

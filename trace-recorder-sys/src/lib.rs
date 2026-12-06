@@ -3,7 +3,9 @@
 //!
 //! Use [`trace-recorder`](https://docs.rs/trace-recorder) instead, which
 //! provides the timestamps, critical sections, and stream port this crate
-//! leaves to Rust.
+//! leaves to Rust. The `trc_rs_timestamp_*`, `trc_rs_critical_section_*`, and
+//! `trc_rs_stream_port_*` functions are defined by `trace-recorder`; this crate
+//! only declares them.
 //!
 //! # Configuration
 //!
