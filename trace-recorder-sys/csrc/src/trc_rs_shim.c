@@ -64,6 +64,165 @@ const char* trc_rs_take_error(void)
 #endif
 }
 
+uint32_t trc_rs_is_recorder_initialized(void)
+{
+	return xTraceIsRecorderInitialized() ? 1u : 0u;
+}
+
+uint32_t trc_rs_is_recorder_enabled(void)
+{
+	return xTraceIsRecorderEnabled() ? 1u : 0u;
+}
+
+traceResult trc_rs_entry_create_with_address(void* address, TraceEntryHandle_t* entry)
+{
+	*entry = 0;
+	return xTraceEntryCreateWithAddress(address, entry);
+}
+
+traceResult trc_rs_entry_set_state(TraceEntryHandle_t entry, TraceUnsignedBaseType_t index, TraceUnsignedBaseType_t state)
+{
+	return xTraceEntrySetState(entry, index, state);
+}
+
+traceResult trc_rs_entry_get_state(TraceEntryHandle_t entry, TraceUnsignedBaseType_t index, TraceUnsignedBaseType_t* state)
+{
+	*state = 0;
+	return xTraceEntryGetState(entry, index, state);
+}
+
+traceResult trc_rs_entry_set_options(TraceEntryHandle_t entry, uint32_t mask)
+{
+	return xTraceEntrySetOptions(entry, mask);
+}
+
+traceResult trc_rs_entry_clear_options(TraceEntryHandle_t entry, uint32_t mask)
+{
+	return xTraceEntryClearOptions(entry, mask);
+}
+
+traceResult trc_rs_entry_get_options(TraceEntryHandle_t entry, uint32_t* options)
+{
+	*options = 0;
+	return xTraceEntryGetOptions(entry, options);
+}
+
+traceResult trc_rs_entry_get_address(TraceEntryHandle_t entry, void** address)
+{
+	*address = 0;
+	return xTraceEntryGetAddress(entry, address);
+}
+
+traceResult trc_rs_entry_get_symbol(TraceEntryHandle_t entry, const char** symbol)
+{
+	*symbol = 0;
+	return xTraceEntryGetSymbol(entry, symbol);
+}
+
+void* trc_rs_entry_get_address_return(TraceEntryHandle_t entry)
+{
+	return pvTraceEntryGetAddressReturn(entry);
+}
+
+traceResult trc_rs_object_find(void* address, TraceObjectHandle_t* object)
+{
+	*object = 0;
+	return xTraceObjectFind(address, object);
+}
+
+traceResult trc_rs_object_get_address(TraceObjectHandle_t object, void** address)
+{
+	*address = 0;
+	return xTraceObjectGetAddress(object, address);
+}
+
+void* trc_rs_object_get_address_return(TraceObjectHandle_t object)
+{
+	return pvTraceObjectGetAddressReturn(object);
+}
+
+traceResult trc_rs_object_get_name(TraceObjectHandle_t object, const char** name)
+{
+	*name = 0;
+#if (TRC_USE_TRACEALYZER_RECORDER == 1)
+	return xTraceObjectGetName(object, name);
+#else
+	(void)object;
+	return TRC_SUCCESS;
+#endif
+}
+
+traceResult trc_rs_object_set_state(TraceObjectHandle_t object, TraceUnsignedBaseType_t state)
+{
+	return xTraceObjectSetState(object, state);
+}
+
+traceResult trc_rs_object_set_specific_state(TraceObjectHandle_t object, uint32_t index, TraceUnsignedBaseType_t state)
+{
+	return xTraceObjectSetSpecificState(object, index, state);
+}
+
+traceResult trc_rs_object_get_specific_state(TraceObjectHandle_t object, uint32_t index, TraceUnsignedBaseType_t* state)
+{
+	*state = 0;
+	return xTraceObjectGetSpecificState(object, index, state);
+}
+
+traceResult trc_rs_object_set_options(TraceObjectHandle_t object, uint32_t options)
+{
+	return xTraceObjectSetOptions(object, options);
+}
+
+traceResult trc_rs_object_set_state_without_handle(void* address, TraceUnsignedBaseType_t state)
+{
+	return xTraceObjectSetStateWithoutHandle(address, state);
+}
+
+traceResult trc_rs_timestamp_get(uint32_t* timestamp)
+{
+	*timestamp = 0;
+	return xTraceTimestampGet(timestamp);
+}
+
+traceResult trc_rs_timestamp_get_wraparounds(uint32_t* wraparounds)
+{
+	*wraparounds = 0;
+	return xTraceTimestampGetWraparounds(wraparounds);
+}
+
+traceResult trc_rs_timestamp_set_frequency(TraceUnsignedBaseType_t frequency)
+{
+	return xTraceTimestampSetFrequency(frequency);
+}
+
+traceResult trc_rs_timestamp_get_frequency(TraceUnsignedBaseType_t* frequency)
+{
+	*frequency = 0;
+	return xTraceTimestampGetFrequency(frequency);
+}
+
+traceResult trc_rs_timestamp_set_period(uint32_t period)
+{
+	return xTraceTimestampSetPeriod(period);
+}
+
+traceResult trc_rs_timestamp_get_period(uint32_t* period)
+{
+	*period = 0;
+	return xTraceTimestampGetPeriod(period);
+}
+
+traceResult trc_rs_timestamp_set_os_tick_count(uint32_t count)
+{
+	return xTraceTimestampSetOsTickCount(count);
+}
+
+traceResult trc_rs_timestamp_get_os_tick_count(uint32_t* count)
+{
+	*count = 0;
+	return xTraceTimestampGetOsTickCount(count);
+}
+
 #if (TRC_USE_TRACEALYZER_RECORDER == 1)
 
 /* The most characters upstream takes from the name of an object or ISR. */
@@ -311,6 +470,29 @@ size_t trc_rs_counter_name(TraceCounterHandle_t counter, const char** name)
 #endif
 }
 
+/* Upstream's xTraceCounterAdd uses a function it doesn't define. */
+traceResult trc_rs_counter_add(TraceCounterHandle_t counter, TraceBaseType_t value)
+{
+	TraceBaseType_t current = 0;
+
+	if (xTraceCounterGet(counter, &current) != TRC_SUCCESS)
+	{
+		return TRC_FAIL;
+	}
+
+	return xTraceCounterSet(counter, (TraceBaseType_t)((TraceUnsignedBaseType_t)current + (TraceUnsignedBaseType_t)value));
+}
+
+traceResult trc_rs_counter_increase(TraceCounterHandle_t counter)
+{
+	return trc_rs_counter_add(counter, 1);
+}
+
+traceResult trc_rs_counter_decrease(TraceCounterHandle_t counter)
+{
+	return trc_rs_counter_add(counter, -1);
+}
+
 traceResult trc_rs_isr_register(const char* name, size_t length, uint32_t priority, TraceISRHandle_t* isr)
 {
 	*isr = 0;
@@ -376,6 +558,23 @@ uint32_t trc_rs_isr_end(uint32_t switch_pending)
 	(void)switch_pending;
 	return 0u;
 #endif
+}
+
+traceResult trc_rs_isr_get_current(TraceISRHandle_t* isr)
+{
+	*isr = 0;
+	return xTraceISRGetCurrent(isr);
+}
+
+traceResult trc_rs_isr_get_current_nesting(int32_t* nesting)
+{
+	*nesting = 0;
+	return xTraceISRGetCurrentNesting(nesting);
+}
+
+int32_t trc_rs_isr_get_current_nesting_returned(void)
+{
+	return xTraceISRGetCurrentNestingReturned();
 }
 
 traceResult trc_rs_interval_channel_set_create(const char* name, size_t length, TraceIntervalChannelSetHandle_t* set)
@@ -452,6 +651,12 @@ void trc_rs_interval_stop(TraceIntervalChannelHandle_t channel, TraceIntervalIns
 	(void)channel;
 	(void)instance;
 #endif
+}
+
+traceResult trc_rs_interval_get_state(TraceIntervalChannelHandle_t channel, TraceUnsignedBaseType_t* state)
+{
+	*state = 0;
+	return xTraceIntervalGetState(channel, state);
 }
 
 traceResult trc_rs_state_machine_create(const char* name, size_t length, TraceStateMachineHandle_t* machine)
@@ -715,6 +920,145 @@ traceResult trc_rs_idle_register(const char* name, size_t length)
 #endif
 }
 
+traceResult trc_rs_task_set_current(void* task)
+{
+	return xTraceTaskSetCurrent(task);
+}
+
+traceResult trc_rs_task_get_current(void** task)
+{
+	*task = 0;
+	return xTraceTaskGetCurrent(task);
+}
+
+void* trc_rs_task_get_current_return(void)
+{
+	return xTraceTaskGetCurrentReturn();
+}
+
+traceResult trc_rs_task_find(void* address, TraceTaskHandle_t* task)
+{
+	*task = 0;
+	return xTraceTaskFind(address, task);
+}
+
+traceResult trc_rs_task_get_address(TraceTaskHandle_t task, void** address)
+{
+	*address = 0;
+	return xTraceTaskGetAddress(task, address);
+}
+
+void* trc_rs_task_get_address_return(TraceTaskHandle_t task)
+{
+	return pvTraceTaskGetAddressReturn(task);
+}
+
+traceResult trc_rs_task_get_name(TraceTaskHandle_t task, const char** name)
+{
+	*name = 0;
+#if (TRC_USE_TRACEALYZER_RECORDER == 1)
+	return xTraceTaskGetName(task, name);
+#else
+	(void)task;
+	return TRC_SUCCESS;
+#endif
+}
+
+traceResult trc_rs_task_register_without_handle(void* address, const char* name, TraceUnsignedBaseType_t priority)
+{
+	return xTraceTaskRegisterWithoutHandle(address, name, priority);
+}
+
+traceResult trc_rs_task_unregister_without_handle(void* address, TraceUnsignedBaseType_t priority)
+{
+	return xTraceTaskUnregisterWithoutHandle(address, priority);
+}
+
+traceResult trc_rs_task_set_name_without_handle(void* address, const char* name)
+{
+	return xTraceTaskSetNameWithoutHandle(address, name);
+}
+
+traceResult trc_rs_task_instance_finished_now(void)
+{
+	return xTraceTaskInstanceFinishedNow();
+}
+
+traceResult trc_rs_task_instance_finished_next(void)
+{
+	return xTraceTaskInstanceFinishedNext();
+}
+
+traceResult trc_rs_thread_register(const char* name, TraceUnsignedBaseType_t priority, TraceUnsignedBaseType_t process, TraceThreadHandle_t* thread)
+{
+	*thread = 0;
+#if (TRC_USE_TRACEALYZER_RECORDER == 1)
+	return xTraceThreadRegister(name, priority, process, thread);
+#else
+	/* Upstream's disabled variant doesn't compile. */
+	(void)name;
+	(void)priority;
+	(void)process;
+	return TRC_SUCCESS;
+#endif
+}
+
+traceResult trc_rs_thread_register_without_handle(void* address, const char* name, TraceUnsignedBaseType_t priority, TraceUnsignedBaseType_t process)
+{
+	return xTraceThreadRegisterWithoutHandle(address, name, priority, process);
+}
+
+traceResult trc_rs_thread_unregister(TraceThreadHandle_t thread, TraceUnsignedBaseType_t priority)
+{
+	return xTraceThreadUnregister(thread, priority);
+}
+
+traceResult trc_rs_thread_unregister_without_handle(void* address, TraceUnsignedBaseType_t priority)
+{
+	return xTraceThreadUnregisterWithoutHandle(address, priority);
+}
+
+traceResult trc_rs_thread_set_priority(TraceThreadHandle_t thread, TraceUnsignedBaseType_t priority)
+{
+	return xTraceThreadSetPriority(thread, priority);
+}
+
+traceResult trc_rs_thread_set_priority_without_handle(void* address, TraceUnsignedBaseType_t priority)
+{
+	return xTraceThreadSetPriorityWithoutHandle(address, priority);
+}
+
+traceResult trc_rs_thread_switch(void* thread, TraceUnsignedBaseType_t priority)
+{
+	return xTraceThreadSwitch(thread, priority);
+}
+
+traceResult trc_rs_thread_ready(void* thread)
+{
+	return xTraceThreadReady(thread);
+}
+
+traceResult trc_rs_process_register(const char* name, TraceUnsignedBaseType_t priority, TraceProcessHandle_t* process)
+{
+	*process = 0;
+	return xTraceProcessRegister(name, priority, process);
+}
+
+traceResult trc_rs_process_register_without_handle(void* address, const char* name, TraceUnsignedBaseType_t priority)
+{
+	return xTraceProcessRegisterWithoutHandle(address, name, priority);
+}
+
+traceResult trc_rs_process_unregister(TraceProcessHandle_t process, TraceUnsignedBaseType_t priority)
+{
+	return xTraceProcessUnregister(process, priority);
+}
+
+traceResult trc_rs_process_unregister_without_handle(void* address, TraceUnsignedBaseType_t priority)
+{
+	return xTraceProcessUnregisterWithoutHandle(address, priority);
+}
+
 traceResult trc_rs_runnable_register(const char* name, size_t length, TraceRunnableHandle_t* runnable)
 {
 	*runnable = 0;
@@ -763,6 +1107,22 @@ void trc_rs_runnable_stop(void)
 	(void)xTraceRunnableStop();
 	TRACE_EXIT_CRITICAL_SECTION();
 #endif
+}
+
+traceResult trc_rs_runnable_register_static_set(const char* name, uint8_t major, uint8_t minor, uint16_t patch, uint32_t count, TraceRunnableStaticSetHandle_t* set)
+{
+	*set = 0;
+	return xTraceRunnableRegisterStaticSet(name, major, minor, patch, count, set);
+}
+
+traceResult trc_rs_runnable_start_static(TraceRunnableStaticSetHandle_t set, uint32_t id)
+{
+	return xTraceRunnableStartStatic(set, id);
+}
+
+traceResult trc_rs_runnable_stop_static(void)
+{
+	return xTraceRunnableStopStatic();
 }
 
 traceResult trc_rs_heap_create(const char* name, size_t length, TraceHeapHandle_t* heap)
@@ -815,6 +1175,57 @@ void trc_rs_heap_free(TraceHeapHandle_t heap, void* address, TraceUnsignedBaseTy
 	(void)address;
 	(void)size;
 #endif
+}
+
+traceResult trc_rs_heap_set_current(TraceHeapHandle_t heap, TraceUnsignedBaseType_t current)
+{
+#if (TRC_USE_TRACEALYZER_RECORDER == 1) && (TRC_USE_HEAPS == 1)
+	return xTraceHeapSetCurrent(heap, current);
+#else
+	(void)heap;
+	(void)current;
+	return TRC_SUCCESS;
+#endif
+}
+
+traceResult trc_rs_heap_get_current(TraceHeapHandle_t heap, TraceUnsignedBaseType_t* current)
+{
+	*current = 0;
+	return xTraceHeapGetCurrent(heap, current);
+}
+
+traceResult trc_rs_heap_set_high_water_mark(TraceHeapHandle_t heap, TraceUnsignedBaseType_t high_water_mark)
+{
+#if (TRC_USE_TRACEALYZER_RECORDER == 1) && (TRC_USE_HEAPS == 1)
+	return xTraceHeapSetHighWaterMark(heap, high_water_mark);
+#else
+	(void)heap;
+	(void)high_water_mark;
+	return TRC_SUCCESS;
+#endif
+}
+
+traceResult trc_rs_heap_get_high_water_mark(TraceHeapHandle_t heap, TraceUnsignedBaseType_t* high_water_mark)
+{
+	*high_water_mark = 0;
+	return xTraceHeapGetHighWaterMark(heap, high_water_mark);
+}
+
+traceResult trc_rs_heap_set_max(TraceHeapHandle_t heap, TraceUnsignedBaseType_t max)
+{
+#if (TRC_USE_TRACEALYZER_RECORDER == 1) && (TRC_USE_HEAPS == 1)
+	return xTraceHeapSetMax(heap, max);
+#else
+	(void)heap;
+	(void)max;
+	return TRC_SUCCESS;
+#endif
+}
+
+traceResult trc_rs_heap_get_max(TraceHeapHandle_t heap, TraceUnsignedBaseType_t* max)
+{
+	*max = 0;
+	return xTraceHeapGetMax(heap, max);
 }
 
 traceResult trc_rs_extension_create(const char* name, size_t length, uint8_t major, uint8_t minor, uint16_t patch, uint32_t count, uint32_t* base)
@@ -894,4 +1305,9 @@ void trc_rs_extension_record(uint32_t code, size_t count, const TraceUnsignedBas
 	(void)count;
 	(void)words;
 #endif
+}
+
+uint32_t trc_rs_extension_get_event_id(TraceExtensionHandle_t extension, uint32_t id)
+{
+	return xTraceExtensionGetEventId(extension, id);
 }

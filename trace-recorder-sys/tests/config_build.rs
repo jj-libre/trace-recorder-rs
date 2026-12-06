@@ -159,6 +159,15 @@ fn test_builds_without_heaps() {
 }
 
 #[test]
+fn test_builds_with_trace_asserts() {
+    let path = header("trace_asserts.h", "#define TRC_CFG_USE_TRACE_ASSERT 1\n");
+
+    let output = build(path.to_str().unwrap());
+
+    assert_succeeds(&output);
+}
+
+#[test]
 fn test_docs_rs_build_needs_no_c_compiler() {
     let output = build_without_c_compiler(true);
 
