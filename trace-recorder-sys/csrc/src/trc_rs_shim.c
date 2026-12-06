@@ -687,6 +687,34 @@ void trc_rs_task_instance_finished(TraceTaskHandle_t task)
 #endif
 }
 
+traceResult trc_rs_idle_register(const char* name, size_t length)
+{
+#if (TRC_USE_TRACEALYZER_RECORDER == 1)
+	TraceUnsignedBaseType_t buffer[TRC_RS_STRING_WORDS(TRC_ENTRY_TABLE_SLOT_SYMBOL_SIZE)];
+	TraceEntryHandle_t entry;
+	traceResult result;
+	TRACE_ALLOC_CRITICAL_SECTION();
+
+	_copy_string(buffer, sizeof(buffer), name, length);
+
+	/* Marks tasks with this name as idle, as the FreeRTOS port does. */
+	TRACE_ENTER_CRITICAL_SECTION();
+	result = xTraceEntryCreate(&entry);
+	if (result == TRC_SUCCESS)
+	{
+		(void)xTraceEntrySetSymbol(entry, (const char*)buffer, (uint32_t)strlen((const char*)buffer));
+		(void)xTraceEntrySetOptions(entry, TRC_ENTRY_OPTION_IDLE_NAME);
+	}
+	TRACE_EXIT_CRITICAL_SECTION();
+
+	return result;
+#else
+	(void)name;
+	(void)length;
+	return TRC_SUCCESS;
+#endif
+}
+
 traceResult trc_rs_runnable_register(const char* name, size_t length, TraceRunnableHandle_t* runnable)
 {
 	*runnable = 0;
@@ -734,34 +762,6 @@ void trc_rs_runnable_stop(void)
 	TRACE_ENTER_CRITICAL_SECTION();
 	(void)xTraceRunnableStop();
 	TRACE_EXIT_CRITICAL_SECTION();
-#endif
-}
-
-traceResult trc_rs_idle_register(const char* name, size_t length)
-{
-#if (TRC_USE_TRACEALYZER_RECORDER == 1)
-	TraceUnsignedBaseType_t buffer[TRC_RS_STRING_WORDS(TRC_ENTRY_TABLE_SLOT_SYMBOL_SIZE)];
-	TraceEntryHandle_t entry;
-	traceResult result;
-	TRACE_ALLOC_CRITICAL_SECTION();
-
-	_copy_string(buffer, sizeof(buffer), name, length);
-
-	/* Marks tasks with this name as idle, as the FreeRTOS port does. */
-	TRACE_ENTER_CRITICAL_SECTION();
-	result = xTraceEntryCreate(&entry);
-	if (result == TRC_SUCCESS)
-	{
-		(void)xTraceEntrySetSymbol(entry, (const char*)buffer, (uint32_t)strlen((const char*)buffer));
-		(void)xTraceEntrySetOptions(entry, TRC_ENTRY_OPTION_IDLE_NAME);
-	}
-	TRACE_EXIT_CRITICAL_SECTION();
-
-	return result;
-#else
-	(void)name;
-	(void)length;
-	return TRC_SUCCESS;
 #endif
 }
 
