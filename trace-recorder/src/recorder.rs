@@ -9,6 +9,10 @@ use critical_section::Mutex;
 use crate::sys;
 
 const _: () = {
+    assert!(
+        sys::TRC_CFG_CORE_COUNT == 1,
+        "trace-recorder needs TRC_CFG_CORE_COUNT 1"
+    );
     if sys::TRC_USE_TRACEALYZER_RECORDER != 0 {
         assert!(
             sys::TRC_CFG_RECORDER_BUFFER_ALLOCATION == sys::TRC_RECORDER_BUFFER_ALLOCATION_STATIC,

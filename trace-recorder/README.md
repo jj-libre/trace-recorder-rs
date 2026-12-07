@@ -111,8 +111,9 @@ TRACE_RECORDER_CONFIG = { value = "trc_config.h", relative = true }
 ```
 
 See [`trace-recorder-sys`](https://docs.rs/trace_recorder_sys/latest/trace_recorder_sys/) for what it may set. This crate needs
-static recorder allocation and `TRC_CFG_RECORDER_DATA_INIT` 1, the
-defaults, and doesn't build otherwise. `TRC_CFG_RECORDER_DATA_ATTRIBUTE`
+static recorder allocation, `TRC_CFG_RECORDER_DATA_INIT` 1, and one core,
+the defaults, and doesn't build otherwise. `TRC_CFG_GET_CURRENT_CORE()`, if
+set, must return 0. `TRC_CFG_RECORDER_DATA_ATTRIBUTE`
 places the recorder data in a section of its own, which must be zeroed
 before [`init`](https://docs.rs/trace-recorder/latest/trace_recorder/recorder/fn.init.html), like `.bss`.
 

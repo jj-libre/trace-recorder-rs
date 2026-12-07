@@ -532,6 +532,41 @@ fn test_current_task_is_returned() {
 }
 
 #[test]
+fn test_current_task_is_set_on_core() {
+    common::init();
+
+    // SAFETY: The recorder is initialized, and the core exists.
+    let task = unsafe {
+        assert_succeeds(sys::trc_rs_task_set_current_on_core(
+            common::LAST_CORE,
+            address(&FIRST),
+        ));
+        sys::trc_rs_task_get_current_return()
+    };
+
+    assert_eq!(task, address(&FIRST));
+}
+
+#[test]
+fn test_current_task_is_returned_on_core() {
+    common::init();
+    let mut task = ptr::null_mut();
+
+    // SAFETY: The recorder is initialized, the core exists, and `task` is valid
+    // for writes.
+    let returned = unsafe {
+        assert_succeeds(sys::trc_rs_task_set_current(address(&FIRST)));
+        assert_succeeds(sys::trc_rs_task_get_current_on_core(
+            common::LAST_CORE,
+            &raw mut task,
+        ));
+        sys::trc_rs_task_get_current_on_core_return(common::LAST_CORE)
+    };
+
+    assert_eq!([task, returned], [address(&FIRST); 2]);
+}
+
+#[test]
 fn test_tasks_are_found_by_address() {
     common::init();
     let entries = [
