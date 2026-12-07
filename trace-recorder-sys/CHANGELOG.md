@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.0](https://github.com/jj-libre/trace-recorder-rs/compare/trace-recorder-sys-v0.1.0...trace-recorder-sys-v0.2.0) - 2026-12-07
+
+### Added
+
+- [**breaking**] support multiple cores in sys
+- check port symbol signatures
+- shim functions for upstream macros
+
+### Other
+
+- group shim functions
+- license badges
+
 ## [0.1.0](https://github.com/jj-libre/trace-recorder-rs/releases/tag/trace-recorder-sys-v0.1.0) - 2026-12-02
 
 Initial release.
