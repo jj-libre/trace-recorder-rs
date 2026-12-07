@@ -9,11 +9,19 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+/* 1 if writes come from one channel per core, which the configuration asks for
+ * by defining TRC_STREAM_PORT_MULTISTREAM_SUPPORT, like with upstream's ports. */
+#ifdef TRC_STREAM_PORT_MULTISTREAM_SUPPORT
+#define TRC_RS_STREAM_PORT_MULTISTREAM 1
+#else
+#define TRC_RS_STREAM_PORT_MULTISTREAM 0
+#endif
+
 #ifdef __cplusplus
 extern "C" {
 #endif
 
-bool trc_rs_stream_port_write(const void* data, uint32_t size);
+bool trc_rs_stream_port_write(const void* data, uint32_t size, uint32_t channel);
 uint32_t trc_rs_stream_port_read(void* data, uint32_t size);
 void trc_rs_stream_port_begin(void);
 

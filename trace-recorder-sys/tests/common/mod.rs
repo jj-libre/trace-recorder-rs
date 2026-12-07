@@ -9,7 +9,17 @@ use trace_recorder_sys as sys;
 
 pub static NOW: AtomicU32 = AtomicU32::new(0);
 
-static LAST_WRITE: Mutex<Vec<u8>> = Mutex::new(Vec::new());
+pub const LAST_CORE: u32 = sys::TRC_CFG_CORE_COUNT - 1;
+
+/// The core that `TRC_CFG_GET_CURRENT_CORE()` returns with `two_cores.h`.
+pub static CORE: AtomicU32 = AtomicU32::new(LAST_CORE);
+
+static LAST_WRITE: Mutex<(u32, Vec<u8>)> = Mutex::new((0, Vec::new()));
+
+#[unsafe(no_mangle)]
+extern "C" fn test_current_core() -> u32 {
+    CORE.load(Ordering::Relaxed)
+}
 
 #[unsafe(no_mangle)]
 extern "C" fn trc_rs_timestamp_now() -> u32 {
@@ -33,10 +43,14 @@ extern "C" fn trc_rs_critical_section_release(_: u64) {}
 ///
 /// `data` must be valid for reads of `size` bytes.
 #[unsafe(no_mangle)]
-unsafe extern "C" fn trc_rs_stream_port_write(data: *const c_void, size: u32) -> bool {
+unsafe extern "C" fn trc_rs_stream_port_write(
+    data: *const c_void,
+    size: u32,
+    channel: u32,
+) -> bool {
     // SAFETY: The recorder passes a buffer valid for `size` bytes.
     let data = unsafe { slice::from_raw_parts(data.cast::<u8>(), size as usize) };
-    *LAST_WRITE.lock().unwrap() = data.to_vec();
+    *LAST_WRITE.lock().unwrap() = (channel, data.to_vec());
     true
 }
 
@@ -89,7 +103,7 @@ pub fn enable() {
 pub fn last_event() -> (u32, Vec<sys::TraceUnsignedBaseType_t>) {
     const HEADER_SIZE: usize = size_of::<sys::TraceEvent0_t>();
     const WORD_SIZE: usize = size_of::<sys::TraceUnsignedBaseType_t>();
-    let data = LAST_WRITE.lock().unwrap();
+    let (_, data) = &*LAST_WRITE.lock().unwrap();
     let code = u32::from(u16::from_ne_bytes([data[0], data[1]])) % sys::TRC_RS_EVENT_CODE_LIMIT;
     let params = data[HEADER_SIZE..]
         .chunks_exact(WORD_SIZE)
@@ -100,4 +114,10 @@ pub fn last_event() -> (u32, Vec<sys::TraceUnsignedBaseType_t>) {
 
 pub fn last_event_code() -> u32 {
     last_event().0
+}
+
+/// The channel of the stream port write that came last.
+#[allow(dead_code, reason = "not every test binary checks channels")]
+pub fn last_channel() -> u32 {
+    LAST_WRITE.lock().unwrap().0
 }

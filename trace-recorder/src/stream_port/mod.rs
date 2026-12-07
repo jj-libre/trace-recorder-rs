@@ -110,6 +110,7 @@ macro_rules! stream_port {
             unsafe extern "C" fn trc_rs_stream_port_write(
                 data: *const ::core::ffi::c_void,
                 size: u32,
+                _channel: u32,
             ) -> bool {
                 // SAFETY: The recorder passes a buffer valid for `size` bytes.
                 unsafe { $crate::stream_port::write(__trc_rs_port(), data, size) }

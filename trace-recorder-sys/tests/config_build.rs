@@ -189,19 +189,43 @@ fn test_rejects_relative_path() {
 }
 
 #[test]
-fn test_rejects_multiple_cores() {
-    let path = header("cores.h", "#define TRC_CFG_CORE_COUNT 2\n");
+fn test_builds_with_most_cores() {
+    let path = header(
+        "most_cores.h",
+        "#define TRC_CFG_CORE_COUNT 14\n#define TRC_CFG_GET_CURRENT_CORE() 0\n",
+    );
 
     let output = build(path.to_str().unwrap());
 
-    assert_fails_with(&output, "Only single core is supported");
+    assert_succeeds(&output);
 }
 
 #[test]
-fn test_rejects_core_getter() {
-    let path = header("getter.h", "#define TRC_CFG_GET_CURRENT_CORE() 1\n");
+fn test_rejects_multiple_cores_without_core_getter() {
+    let path = header("no_core_getter.h", "#define TRC_CFG_CORE_COUNT 2\n");
 
     let output = build(path.to_str().unwrap());
 
-    assert_fails_with(&output, "Only single core is supported");
+    assert_fails_with(
+        &output,
+        "TRC_CFG_CORE_COUNT above 1 needs TRC_CFG_GET_CURRENT_CORE()",
+    );
+}
+
+#[test]
+fn test_rejects_no_cores() {
+    let path = header("no_cores.h", "#define TRC_CFG_CORE_COUNT 0\n");
+
+    let output = build(path.to_str().unwrap());
+
+    assert_fails_with(&output, "TRC_CFG_CORE_COUNT must be from 1 to 14");
+}
+
+#[test]
+fn test_rejects_too_many_cores() {
+    let path = header("too_many_cores.h", "#define TRC_CFG_CORE_COUNT 15\n");
+
+    let output = build(path.to_str().unwrap());
+
+    assert_fails_with(&output, "TRC_CFG_CORE_COUNT must be from 1 to 14");
 }

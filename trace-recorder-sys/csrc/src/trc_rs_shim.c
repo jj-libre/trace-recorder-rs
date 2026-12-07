@@ -539,11 +539,12 @@ uint32_t trc_rs_isr_end(uint32_t switch_pending)
 {
 #if (TRC_USE_TRACEALYZER_RECORDER == 1)
 	uint32_t to_scheduler = 0u;
-	TraceISRCoreData_t* data = &pxTraceISRData->cores[0];
+	TraceISRCoreData_t* data;
 	TRACE_ALLOC_CRITICAL_SECTION();
 
 	/* Upstream writes outside its ISR stack once more ISRs ended than began. */
 	TRACE_ENTER_CRITICAL_SECTION();
+	data = &pxTraceISRData->cores[TRC_CFG_GET_CURRENT_CORE()];
 	if (data->stackIndex >= 0)
 	{
 		/* Upstream only tracks pending switches while it traces ISRs. */
@@ -767,6 +768,7 @@ void trc_rs_task_unregister(TraceTaskHandle_t task)
 #if (TRC_USE_TRACEALYZER_RECORDER == 1)
 	void* id = 0;
 	void* current = 0;
+	uint32_t core;
 	TraceUnsignedBaseType_t priority = 0;
 	TRACE_ALLOC_CRITICAL_SECTION();
 
@@ -775,10 +777,13 @@ void trc_rs_task_unregister(TraceTaskHandle_t task)
 	(void)xTraceEntryGetState((TraceEntryHandle_t)task, TRC_RS_TASK_PRIORITY_STATE, &priority);
 	/* Upstream keeps the ID as the current task, so a new task with the same
 	 * ID wouldn't be switched to. */
-	(void)xTraceTaskGetCurrent(&current);
-	if (current == id)
+	for (core = 0u; core < (uint32_t)(TRC_CFG_CORE_COUNT); core++)
 	{
-		(void)xTraceTaskSetCurrent(TRC_RS_NO_TASK);
+		(void)xTraceTaskGetCurrentOnCore(core, &current);
+		if (current == id)
+		{
+			(void)xTraceTaskSetCurrentOnCore(core, TRC_RS_NO_TASK);
+		}
 	}
 	(void)xTraceTaskUnregister(task, priority);
 	TRACE_EXIT_CRITICAL_SECTION();
@@ -882,7 +887,7 @@ void trc_rs_task_instance_finished(TraceTaskHandle_t task)
 	(void)xTraceEntryGetAddress((TraceEntryHandle_t)task, &id);
 	(void)xTraceTaskGetCurrent(&current);
 	/* Upstream always finishes the instance of what runs, even inside an ISR. */
-	if ((current == id) && (pxTraceISRData->cores[0].stackIndex < 0))
+	if ((current == id) && (xTraceISRGetCurrentNestingReturned() < 0))
 	{
 		(void)xTraceTaskInstanceFinishedNow();
 	}
@@ -934,6 +939,22 @@ traceResult trc_rs_task_get_current(void** task)
 void* trc_rs_task_get_current_return(void)
 {
 	return xTraceTaskGetCurrentReturn();
+}
+
+traceResult trc_rs_task_set_current_on_core(uint32_t core, void* task)
+{
+	return xTraceTaskSetCurrentOnCore(core, task);
+}
+
+traceResult trc_rs_task_get_current_on_core(uint32_t core, void** task)
+{
+	*task = 0;
+	return xTraceTaskGetCurrentOnCore(core, task);
+}
+
+void* trc_rs_task_get_current_on_core_return(uint32_t core)
+{
+	return xTraceTaskGetCurrentOnCoreReturn(core);
 }
 
 traceResult trc_rs_task_find(void* address, TraceTaskHandle_t* task)

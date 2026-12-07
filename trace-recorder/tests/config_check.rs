@@ -66,6 +66,16 @@ fn test_rejects_recorder_data_without_initial_value() {
 }
 
 #[test]
+fn test_rejects_multiple_cores() {
+    let output = check(
+        "two_cores.h",
+        "#define TRC_CFG_CORE_COUNT 2\n#define TRC_CFG_GET_CURRENT_CORE() 0\n",
+    );
+
+    assert_fails_with(&output, "needs TRC_CFG_CORE_COUNT 1");
+}
+
+#[test]
 fn test_disabled_recorder_accepts_any_allocation() {
     let output = check(
         "disabled_custom.h",

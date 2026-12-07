@@ -28,15 +28,17 @@
 #define TRC_UNSIGNED_BASE_TYPE uint64_t
 #endif
 
-#if (defined(TRC_CFG_CORE_COUNT) && ((TRC_CFG_CORE_COUNT) != 1)) || defined(TRC_CFG_GET_CURRENT_CORE)
-#error "Only single core is supported"
+/* The start event holds the current task of every core. Upstream cuts events
+ * off at 16 words of the base type, of which the header takes 8 bytes, so 14
+ * tasks fit with 32-bit words. */
+#if defined(TRC_CFG_CORE_COUNT) && (((TRC_CFG_CORE_COUNT) < 1) || ((TRC_CFG_CORE_COUNT) > 14))
+#error "TRC_CFG_CORE_COUNT must be from 1 to 14"
 #endif
 
-#ifndef TRC_CFG_CORE_COUNT
-#define TRC_CFG_CORE_COUNT 1
+/* Upstream's default getter always returns core 0. */
+#if defined(TRC_CFG_CORE_COUNT) && ((TRC_CFG_CORE_COUNT) > 1) && !defined(TRC_CFG_GET_CURRENT_CORE)
+#error "TRC_CFG_CORE_COUNT above 1 needs TRC_CFG_GET_CURRENT_CORE()"
 #endif
-
-#define TRC_CFG_GET_CURRENT_CORE() 0
 
 #ifndef TRC_CFG_INCLUDE_USER_EVENTS
 #define TRC_CFG_INCLUDE_USER_EVENTS 1
