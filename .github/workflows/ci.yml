@@ -150,7 +150,7 @@ jobs:
       - uses: Swatinem/rust-cache@v2
       - run: cargo llvm-cov nextest -p trace-recorder --all-features
       - run: cargo llvm-cov report -p trace-recorder --lcov --output-path lcov.info
-      - run: cargo crap -p trace-recorder --lcov lcov.info --format markdown --fail-above >> "$GITHUB_STEP_SUMMARY"
+      - run: cargo crap -p trace-recorder --lcov lcov.info --format markdown --threshold 10 --fail-above >> "$GITHUB_STEP_SUMMARY"
       - uses: codecov/codecov-action@v5
         with:
           files: lcov.info
