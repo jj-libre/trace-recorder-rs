@@ -1,5 +1,6 @@
 //! Safe `no_std` API for [Percepio TraceRecorder](https://github.com/percepio/TraceRecorderSource),
-//! which streams traces from bare-metal targets to Tracealyzer.
+//! which streams traces from bare-metal targets to
+//! [Tracealyzer](https://percepio.com/tracealyzer/).
 //!
 //! # Usage
 //!
