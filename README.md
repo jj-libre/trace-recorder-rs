@@ -3,8 +3,9 @@
 [![CI](https://github.com/jj-libre/trace-recorder-rs/actions/workflows/ci.yml/badge.svg)](https://github.com/jj-libre/trace-recorder-rs/actions/workflows/ci.yml)
 [![coverage](https://codecov.io/gh/jj-libre/trace-recorder-rs/graph/badge.svg)](https://app.codecov.io/gh/jj-libre/trace-recorder-rs)
 
-Rust support for [Percepio TraceRecorder](https://github.com/percepio/TraceRecorderSource),
-which streams traces from bare-metal targets to Tracealyzer.
+Rust support for [TraceRecorder](https://github.com/percepio/TraceRecorderSource),
+which streams traces from embedded targets to
+[Tracealyzer](https://percepio.com/tracealyzer/).
 
 ![Overview](resources/img/overview/overview.svg)
 

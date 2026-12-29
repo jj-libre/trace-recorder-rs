@@ -1,4 +1,4 @@
-//! Raw FFI bindings to [Percepio TraceRecorder](https://github.com/percepio/TraceRecorderSource)
+//! Raw FFI bindings to [TraceRecorder](https://github.com/percepio/TraceRecorderSource)
 //! v4.12.0. Builds the bundled recorder with its BareMetal kernel port.
 //!
 //! Use [`trace-recorder`](https://docs.rs/trace-recorder) instead, which
@@ -10,15 +10,18 @@
 //! # Configuration
 //!
 //! `TRACE_RECORDER_CONFIG` names a C header that sets TraceRecorder options,
-//! like a C project's `trcConfig.h`, e.g. in `.cargo/config.toml`:
+//! like a C project's `trcConfig.h`:
 //!
 //! ```toml
+//! # .cargo/config.toml
 //! [env]
 //! TRACE_RECORDER_CONFIG = { value = "trc_config.h", relative = true }
 //! ```
 //!
 //! ```c
+//! // trc_config.h
 //! #define TRC_CFG_ENTRY_SLOTS 16
+//! // ...
 //! ```
 //!
 //! The header is included before the default configuration headers under

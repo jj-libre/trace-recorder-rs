@@ -1,5 +1,6 @@
-//! Safe `no_std` API for [Percepio TraceRecorder](https://github.com/percepio/TraceRecorderSource),
-//! which streams traces from bare-metal targets to Tracealyzer.
+//! Safe `no_std` API for [TraceRecorder](https://github.com/percepio/TraceRecorderSource),
+//! which streams traces from embedded targets to
+//! [Tracealyzer](https://percepio.com/tracealyzer/).
 //!
 //! # Usage
 //!
@@ -99,6 +100,7 @@
 //! ```c
 //! // trc_config.h
 //! #define TRC_CFG_ENTRY_SLOTS 16
+//! // ...
 //! ```
 //!
 //! See [`trace-recorder-sys`](sys) for what it may set. This crate needs
